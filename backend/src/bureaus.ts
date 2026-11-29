@@ -330,6 +330,7 @@ type PayprimeV1Body = {
   billable?: boolean;
   charged?: unknown;
   mode?: string;
+  detected_ip?: string;
   data?: {
     score?: string | number | null;
     name?: string | null;
@@ -366,8 +367,10 @@ const fromV1Response = (body: PayprimeV1Body | null): PayprimeBody | null => {
     status: ok ? true : body.status || "failed",
     txn_id: body.request_id,
     txn_status: ok ? "success" : body.status,
-    message: body.message,
+    // Payprime reports the caller IP when a live key is used from a non-whitelisted address.
+    message: body.code === "IP_NOT_WHITELISTED" && body.detected_ip ? `${body.message} Server IP: ${body.detected_ip}` : body.message,
     code: body.code,
+    detected_ip: body.detected_ip,
     mode: body.mode,
     billable: body.billable,
     charged: body.charged,
@@ -425,7 +428,7 @@ export const fetchBureauReport = async (bureau: Bureau, applicant: Applicant, co
 
   const body = call.body;
   const safeResponseBody = body && Object.fromEntries(
-    ["status", "statuscode", "txn_id", "txn_status", "message", "error", "error_code", "code", "mode", "billable", "charged"]
+    ["status", "statuscode", "txn_id", "txn_status", "message", "error", "error_code", "code", "mode", "billable", "charged", "detected_ip"]
       .filter((key) => key in body)
       .map((key) => [key, body[key as keyof typeof body]]),
   );

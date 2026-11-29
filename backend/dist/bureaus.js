@@ -307,8 +307,10 @@ const fromV1Response = (body) => {
         status: ok ? true : body.status || "failed",
         txn_id: body.request_id,
         txn_status: ok ? "success" : body.status,
-        message: body.message,
+        // Payprime reports the caller IP when a live key is used from a non-whitelisted address.
+        message: body.code === "IP_NOT_WHITELISTED" && body.detected_ip ? `${body.message} Server IP: ${body.detected_ip}` : body.message,
         code: body.code,
+        detected_ip: body.detected_ip,
         mode: body.mode,
         billable: body.billable,
         charged: body.charged,
@@ -361,7 +363,7 @@ export const fetchBureauReport = async (bureau, applicant, consentIpAddress) => 
         return { ok: false, message: `Unable to reach the ${bureauNames[bureau]} report provider.`, raw: null, diagnostics };
     }
     const body = call.body;
-    const safeResponseBody = body && Object.fromEntries(["status", "statuscode", "txn_id", "txn_status", "message", "error", "error_code", "code", "mode", "billable", "charged"]
+    const safeResponseBody = body && Object.fromEntries(["status", "statuscode", "txn_id", "txn_status", "message", "error", "error_code", "code", "mode", "billable", "charged", "detected_ip"]
         .filter((key) => key in body)
         .map((key) => [key, body[key]]));
     diagnostics.response = { httpStatus: call.httpStatus, body: safeResponseBody ?? null };
