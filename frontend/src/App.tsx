@@ -326,7 +326,7 @@ function SiteFooter() {
           margin: 0 auto;
           padding: 40px 24px 24px;
           display: grid;
-          grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(210px, 1.3fr) minmax(0, 1.3fr);
+          grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(240px, 1.3fr) minmax(0, 1.3fr);
           gap: 24px;
         }
 
@@ -377,18 +377,21 @@ function SiteFooter() {
           transition: color 0.2s;
         }
 
+        footer.site-footer h4.site-footer-social-title {
+          margin: 24px 0 12px;
+        }
+
         .footer-social {
-          display: flex;
-          flex-wrap: nowrap;
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 38px));
           align-items: center;
-          gap: 14px;
-          margin-top: 10px;
+          gap: 10px;
         }
 
         .footer-social a {
-          flex: 0 0 auto;
-          width: 40px;
-          height: 40px;
+          width: 100%;
+          height: auto;
+          aspect-ratio: 1;
           border: 1px solid #2c428a;
           border-radius: 50%;
           display: grid;
@@ -403,10 +406,10 @@ function SiteFooter() {
         }
 
         .footer-social svg {
-          width: 18px;
-          height: 18px;
+          width: 45%;
+          height: 45%;
           fill: currentColor;
-          stroke: currentColor;
+          stroke: none;
         }
 
         .site-footer-apps {
@@ -522,7 +525,7 @@ function SiteFooter() {
         <section><h4>Policies</h4><ul><li><a href="/terms">Terms &amp; conditions</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/refund-policy">Cancellation &amp; refund policy</a></li><li><a href="/disclaimer">Disclaimer</a></li><li><a href="/privacy#data-security">Security</a></li><li><a href="/grievance">Grievance redressal</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></section>
         <section className="site-footer-mail"><h4>Mail us</h4>
           <address>Tgs Consumer Services Private Limited,<br />Bapuji Nagar, Pani Tanki Lane<br />Bhubaneswar, Odisha – 751009<br />India</address>
-          <h4 className="site-footer-reach">Social</h4>
+          <h4 className="site-footer-social-title">Social</h4>
           <SocialLinks />
         </section>
         <section><h4>Registered office</h4>
