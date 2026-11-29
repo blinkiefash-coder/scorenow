@@ -306,8 +306,9 @@ function Brand({ href = '#home' }: { href?: string }) {
 const socialLinks = [
   { label: 'WhatsApp', href: 'https://wa.me/919114141011', icon: 'whatsapp' },
   { label: 'YouTube', href: 'https://youtube.com/@scorenow_india?si=foNJLnRma08ohcVV', icon: 'youtube' },
-  { label: 'Instagram', href: 'https://www.instagram.com/scorenow_official?obrf=MTM3a2xmaWNtcTlqZg==', icon: 'instagram' },
-  { label: 'Twitter (X)', href: 'https://x.com/Scorenow_', icon: 'x' },
+  { label: 'Instagram', href: 'https://www.instagram.com/scorenow_india?mdxt=MTM3a2xmaWNtcTlqZg==', icon: 'instagram' },
+  { label: 'Facebook', href: 'https://www.facebook.com/share/1C3ZnKmG8o/', icon: 'facebook' },
+  { label: 'Twitter (X)', href: 'https://x.com/Scorenow_india', icon: 'x' },
 ]
 
 function SiteFooter() {

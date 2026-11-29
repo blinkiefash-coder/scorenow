@@ -16,11 +16,11 @@ class SocialFooter extends StatelessWidget {
 
   static const _socialLinks = {
     'web': 'https://scorenow.in',
-    'instagram': 'https://instagram.com/scorenow',
-    'facebook': 'https://facebook.com/scorenow',
+    'instagram': 'https://www.instagram.com/scorenow_india?mdxt=MTM3a2xmaWNtcTlqZg==',
+    'facebook': 'https://www.facebook.com/share/1C3ZnKmG8o/',
     'linkedin': 'https://linkedin.com/company/scorenow',
-    'twitter': 'https://twitter.com/scorenow',
-    'youtube': 'https://youtube.com/@scorenow',
+    'twitter': 'https://x.com/Scorenow_india',
+    'youtube': 'https://youtube.com/@scorenow_india',
   };
 
   Future<void> _launchUrl(String url) async {
