@@ -20,7 +20,7 @@ Authenticated testing was stopped after confirming sign-in and seeing account-sp
 ### SN-WEB-01: Login dialog does not manage keyboard focus
 
 **Severity:** P2 — Major accessibility/usability issue
-**Status:** Fixed (pending deploy): the dialog now takes focus when it opens, Tab/Shift+Tab stay inside it, Escape closes it, and focus returns to the button that opened it. Verified locally.
+**Status:** Fixed and verified live on 29 Nov 2026: the dialog now takes focus when it opens, Tab/Shift+Tab stay inside it, Escape closes it, and focus returns to the button that opened it. Verified locally.
 
 **Observed:** Opening the login dialog did not move keyboard focus inside it. Pressing Tab did not place focus in the dialog, and closing with Escape did not restore focus to the trigger.
 
@@ -31,7 +31,7 @@ Authenticated testing was stopped after confirming sign-in and seeing account-sp
 ### SN-WEB-02: Font asset URLs return HTML instead of font files
 
 **Severity:** P2 — Visual quality issue
-**Status:** Fixed (pending deploy): Poppins font files are now committed and bundled, and `.htaccess` returns a real 404 for missing assets instead of the homepage HTML.
+**Status:** Fixed and verified live on 29 Nov 2026: Poppins font files are now committed and bundled, and `.htaccess` returns a real 404 for missing assets instead of the homepage HTML.
 
 **Observed:** Three Poppins `.woff`/`.woff2` asset URLs returned HTTP 200 with `Content-Type: text/html` and a 7,023-byte response, rather than font data. Chromium reported font decoding / `OTS parsing` errors and used fallback fonts.
 
@@ -40,7 +40,7 @@ Authenticated testing was stopped after confirming sign-in and seeing account-sp
 ### SN-WEB-03: Signed-out dashboard deep link silently returns to the homepage
 
 **Severity:** P2 — Navigation issue
-**Status:** Fixed (pending deploy): signed-out visitors to `/dashboard` see a "Sign in required" card and the login dialog; the dashboard loads in place after sign-in. Verified locally.
+**Status:** Fixed and verified live on 29 Nov 2026: signed-out visitors to `/dashboard` see a "Sign in required" card and the login dialog; the dashboard loads in place after sign-in. Verified locally.
 
 **Observed:** A signed-out direct visit to `/dashboard` returned to `/` without a sign-in explanation or a preserved destination.
 
@@ -49,7 +49,7 @@ Authenticated testing was stopped after confirming sign-in and seeing account-sp
 ### SN-WEB-04: Unknown paths render the homepage with HTTP 200
 
 **Severity:** P3 — Routing/diagnostic issue
-**Status:** Fixed (pending deploy): unknown paths show a branded "Page not found" page (noindex), and `.htaccess` only rewrites known routes, so the server returns HTTP 404. Verified locally.
+**Status:** Fixed and verified live on 29 Nov 2026: unknown paths show a branded "Page not found" page (noindex), and `.htaccess` only rewrites known routes, so the server returns HTTP 404. Verified locally.
 
 **Observed:** `/not-a-real-page` rendered the homepage and returned HTTP 200 rather than a not-found view.
 
@@ -58,7 +58,7 @@ Authenticated testing was stopped after confirming sign-in and seeing account-sp
 ### SN-WEB-05: Security-header hardening needs review
 
 **Severity:** Informational — hardening review, not evidence of an exploitable vulnerability
-**Status:** Fixed (pending deploy): the website sends HSTS, nosniff, X-Frame-Options, frame-ancestors and Referrer-Policy via `.htaccess`. The API sends the same headers, hides `X-Powered-By`, and only allows CORS from scorenow.in, www.scorenow.in, localhost and any extra `CORS_ORIGINS`. Verified locally.
+**Status:** Fixed and verified live on 29 Nov 2026: the website sends HSTS, nosniff, X-Frame-Options, frame-ancestors and Referrer-Policy via `.htaccess`. The API sends the same headers, hides `X-Powered-By`, and only allows CORS from scorenow.in, www.scorenow.in, localhost and any extra `CORS_ORIGINS`. Verified locally.
 
 The homepage/API health responses did not expose common headers including `Strict-Transport-Security`, `X-Content-Type-Options`, a Content Security Policy, or frame protection. The API health response exposed `Access-Control-Allow-Origin: *`. This check covered public responses only; it did not assess authenticated API behavior or prove an exploitable issue.
 
@@ -67,7 +67,7 @@ The homepage/API health responses did not expose common headers including `Stric
 ### SN-ADM-01: Neha Assistant section fails to load for admins
 
 **Severity:** P2 — Admin feature broken
-**Status:** Fixed (pending deploy): Neha routes now accept admin sessions. Owner/manager/support see every conversation; agents/partners see only assigned ones. A customer can no longer use `?role=` to see other conversations. Verified locally (superadmin gets 200).
+**Status:** Fixed and verified live on 29 Nov 2026: Neha routes now accept admin sessions. Owner/manager/support see every conversation; agents/partners see only assigned ones. A customer can no longer use `?role=` to see other conversations. Verified locally (superadmin gets 200).
 
 **Observed:** Opening **Neha Assistant** in the superadmin console shows "Could not load conversations". `GET /api/neha/conversations` returns HTTP 401.
 
@@ -78,7 +78,7 @@ The homepage/API health responses did not expose common headers including `Stric
 ### SN-ADM-02: Failed admin sign-in returns a misleading 503 and is not audited
 
 **Severity:** P2 — Security/operability issue
-**Status:** Fixed (pending deploy): a wrong admin sign-in returns 401 "Invalid admin credentials." and writes a `login_failed` audit entry; 503 is only returned when no administrator exists at all. Verified locally.
+**Status:** Fixed and verified live on 29 Nov 2026: a wrong admin sign-in returns 401 "Invalid admin credentials." and writes a `login_failed` audit entry; 503 is only returned when no administrator exists at all. Verified locally.
 
 **Observed:** Submitting wrong credentials on `/admin` or `/superadmin` shows "No administrator credentials are configured." (HTTP 503) instead of "Invalid admin credentials." (HTTP 401).
 
