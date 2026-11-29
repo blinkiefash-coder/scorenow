@@ -5,7 +5,7 @@ import express from "express";
 import multer from "multer";
 import nodemailer from "nodemailer";
 import path from "node:path";
-import { BUREAUS, bureauNames, fetchBureauReport, isBureau, isBureauAvailable, missingApplicantFields, scoreBand, stateCodes, downloadReportPdf, payprimeUrl, reportPdfUrl, } from "./bureaus.js";
+import { BUREAUS, bureauNames, fetchBureauReport, isBureau, isBureauAvailable, missingApplicantFields, scoreBand, stateCodes, downloadReportPdf, callPayprime, isPayprimeV1, reportPdfUrl, } from "./bureaus.js";
 import { completeReportRequest, authenticateCustomerByEmail, authenticateDatabaseAdmin, createDemoReportRequest, createAdminReportAudit, addSupportTicketComment, createAdminSession, completeAdminReportAudit, createOtp, createCustomerInvitation, createAdminInvitation, acceptAdminInvitation, createReportPayment, createSession, failReportRequest, findReportPayment, findReportRequest, findSessionUser, withVerifiedName, findAdminSession, customerScopeOwners, isCustomerInScope, updateAdminAccess, getAdminAccount, assignCustomerToStaff, unassignCustomerFromStaff, listStaffAssignments, listPartnerAgents, setPartnerAgentStatus, assignPartnerCustomer, addCustomerInteraction, listCustomerInteractions, INTERACTION_CHANNELS, INTERACTION_OUTCOMES, extendAdminSession, ADMIN_SESSION_TTL_MS, findUserByEmail, getApplicant, getAdminActivity, getAdminAnalytics, getRevenueReport, getAdminCustomers, getAdminReportDocument, getDashboardStatus, getPrimaryAdminEmail, getPrimaryAdminRow, createPrimaryAdmin, updateAdminCredentials, getReportDetail, getReportPdf, initializeDatabase, listAdminAccounts, listAdminUsers, listCustomerInvitations, listSupportTickets, markEmailVerified, markPaymentFailed, markPaymentPaidAndCreateRequest, recordPaymentFailure, markReportProcessing, revokeSession, revokeAdminSession, setAdminAccountStatus, setCustomerPassword, setCustomerAccountStatus, updateSupportTicket, createSupportTicket, cancelCustomerInvitation, saveAssessment, saveReportPdf, createSubscriptionPayment, findSubscriptionPayment, activateSubscription, getUserSubscriptions, saveReportDocument, saveAdminReportDocument, saveWebsiteInquiry, saveKycProfile, setUserEmailIfMissing, upsertUserByMobile, verifyOtp, exportAdminActivity, recordAdminAudit, listAdminAudit, getAdminCustomerDetail, getCustomerProfileForEdit, updateCustomerProfile, CustomerEditError, findCustomerForFollowUp, findAdminRetryableReport, getAdminAttention, getFailedOperations, getHealthStats, listPartnerAccounts, getPortalCustomers, getPortalEarnings, getPayoutProfile, savePayoutProfile, listCommissions, createCommission, markCommissionPaid, assignCustomerToOwner, unassignCustomer, CRM_ACTIVITY_KINDS, CRM_STAGES, CrmApplicationConflict, addCrmActivity, closeCrmCustomerCase, createCrmApplication, createCrmTask, createCrmVerificationTask, getCrmApplicationDetail, getCrmApplicationDocument, getCrmExportRows, getCrmPipeline, getCrmTimeline, listCrmApplicationAssignees, listCrmApplications, listCrmCustomers, listMyCrmVerificationTasks, listOpenCrmTasks, resubmitCrmApplication, reviewCrmVerificationTask, getMyCrmVerificationTask, addMyCrmVerificationComment, setCrmTaskStatus, transitionCrmApplication, updateMyCrmVerificationTask, updateCrmProfile, submitHealthAssessmentRequest, listHealthAssessmentRequests, updateHealthAssessmentStatus, submitTestimonial, listTestimonials, updateTestimonial, getTestimonialPhoto, setTestimonialPublished, createTestimonial, deleteTestimonial, listSiteContent, saveSiteContent, deleteSiteContent, listPartnerActivity, listCustomerNames, recordPartnerActivity, deleteCustomerAccount, recordConsent, getCurrentConsents, listConsentHistory, getPaymentForUser, listCustomerPayments, createRefundRequest, listRefundRequests, decideRefundRequest, listCustomerNotifications, markCustomerNotificationsRead, savePushToken, listCannedReplies, saveCannedReply, deleteCannedReply, createAdminPasswordReset, acceptAdminPasswordReset, exportRows, getSupportTicketAssignee, createNehaConversation, getNehaConversation, listNehaConversations, saveNehaMessage, getNehaMessages, updateAgentStatus, getAvailableAgents, shareAdminReportWithCustomer, shareCustomerProgress, getCustomerSharedItems, getSharedReportForCustomer, changeCustomerPassword, CustomerShareError, DEFAULT_CUSTOMER_PASSWORD, listAgentTypes, createAgentType, updateAgentType, deleteAgentType, listAgentsWithTypes, setAgentType, } from "./database.js";
 import { notifyCustomer } from "./notifications.js";
 import { ticketSla } from "./sla.js";
@@ -3461,8 +3461,8 @@ app.post("/api/cibil-report", async (request, response) => {
         return;
     }
     const token = process.env.CIBIL_API_TOKEN;
-    if (!token) {
-        response.status(503).json({ message: "CIBIL API is not configured. Set CIBIL_API_TOKEN on the backend." });
+    if (!token && !isPayprimeV1()) {
+        response.status(503).json({ message: "CIBIL API is not configured. Set PAYPRIME_CLIENT_ID/PAYPRIME_CLIENT_SECRET or CIBIL_API_TOKEN on the backend." });
         return;
     }
     const firstName = String(request.body.first_name || "").trim();
@@ -3485,31 +3485,30 @@ app.post("/api/cibil-report", async (request, response) => {
         return;
     }
     try {
-        const upstream = await fetch(payprimeUrl("/api/cibil-report"), {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                token,
-                first_name: firstName,
-                last_name: lastName,
-                id_type: "TaxId",
-                id_number: idNumber,
-                street_address: streetAddress,
-                city,
-                postal_code: Number(postalCode),
-                region,
-                address_type: 1,
-                email,
-                phone: Number(phone),
-                dob,
-                gender,
-                legal_copy_status: "Accept",
-                user_consent_data_share: true,
-            }),
-            signal: AbortSignal.timeout(60000),
-        });
-        const result = await upstream.json().catch(() => null);
-        response.status(upstream.status).json(result ?? { message: "The CIBIL provider returned an unreadable response." });
+        const { httpStatus, body } = await callPayprime("cibil", {
+            token,
+            first_name: firstName,
+            last_name: lastName,
+            id_type: "TaxId",
+            id_number: idNumber,
+            street_address: streetAddress,
+            city,
+            postal_code: Number(postalCode),
+            region,
+            address_type: 1,
+            email,
+            phone: Number(phone),
+            dob,
+            gender,
+            legal_copy_status: "Accept",
+            user_consent_data_share: true,
+        }, 60000);
+        const reportData = body?.data?.data;
+        // The page links to data.data.htmlUrl; v1 only returns a PDF link, so expose that instead.
+        if (reportData && !reportData.htmlUrl && typeof reportData.pdf_report_url === "string")
+            reportData.htmlUrl = reportData.pdf_report_url;
+        const result = body && "payprime_v1" in body ? { ...body, payprime_v1: undefined } : body;
+        response.status(httpStatus).json(result ?? { message: "The CIBIL provider returned an unreadable response." });
     }
     catch (error) {
         console.error("CIBIL report request failed", error);

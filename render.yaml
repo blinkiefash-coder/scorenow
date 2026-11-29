@@ -40,3 +40,7 @@ services:
         sync: false
       - key: CIBIL_PAGE_PIN
         sync: false
+      - key: PAYPRIME_CLIENT_ID
+        sync: false
+      - key: PAYPRIME_CLIENT_SECRET
+        sync: false

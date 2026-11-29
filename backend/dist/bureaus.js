@@ -8,7 +8,30 @@ export const bureauNames = {
 export const isBureau = (value) => typeof value === "string" && BUREAUS.includes(value);
 const payprimeToken = () => process.env.PAYPRIME_API_TOKEN || process.env.CIBIL_API_TOKEN;
 export const payprimeUrl = (path) => `${(process.env.PAYPRIME_API_BASE_URL || "https://api.payprime.in").replace(/\/+$/, "")}${path}`;
+// Payprime v1 (/api/v1/credit-reports/:bureau) authenticates with client headers instead of a body token.
+// It is used whenever both credentials are set; otherwise the legacy token endpoints stay in use.
+const payprimeV1Credentials = () => {
+    const clientId = process.env.PAYPRIME_CLIENT_ID?.trim();
+    const clientSecret = process.env.PAYPRIME_CLIENT_SECRET?.trim();
+    return clientId && clientSecret ? { clientId, clientSecret } : null;
+};
+export const isPayprimeV1 = () => payprimeV1Credentials() !== null;
+const payprimeV1Headers = () => {
+    const credentials = payprimeV1Credentials();
+    return credentials ? { "X-Client-Id": credentials.clientId, "X-Client-Secret": credentials.clientSecret } : null;
+};
+const isPayprimeHost = (hostname) => {
+    try {
+        return hostname === new URL(payprimeUrl("/")).hostname;
+    }
+    catch {
+        return false;
+    }
+};
 const providerConfig = (bureau) => {
+    if (isPayprimeV1()) {
+        return { url: payprimeUrl(`/api/v1/credit-reports/${bureau}`), token: "v1" };
+    }
     if (bureau === "cibil") {
         return { url: process.env.CIBIL_API_URL || payprimeUrl("/api/cibil-report"), token: process.env.CIBIL_API_TOKEN || payprimeToken() };
     }
@@ -171,15 +194,25 @@ export const downloadReportPdf = async (url, bureau) => {
     const parsed = new URL(url);
     const allowedCibilHost = bureau === "cibil" &&
         (parsed.hostname === "cibil.co.in" || parsed.hostname.endsWith(".cibil.co.in"));
-    if (parsed.protocol !== "https:" || (!/\.amazonaws\.com$/i.test(parsed.hostname) && !allowedCibilHost)) {
+    const payprimeHost = isPayprimeHost(parsed.hostname);
+    if (parsed.protocol !== "https:" || (!/\.amazonaws\.com$/i.test(parsed.hostname) && !allowedCibilHost && !payprimeHost)) {
         console.error(`Unsupported bureau PDF host: ${parsed.hostname}`);
         return null;
     }
     try {
-        const response = await fetch(parsed, {
+        let response = await fetch(parsed, {
+            headers: payprimeHost ? { Accept: "application/pdf", ...(payprimeV1Headers() ?? {}) } : undefined,
             signal: AbortSignal.timeout(30000),
-            redirect: allowedCibilHost ? "error" : "follow",
+            redirect: allowedCibilHost ? "error" : payprimeHost ? "manual" : "follow",
         });
+        // Payprime may redirect to signed storage; follow once without forwarding the client secret.
+        const location = payprimeHost && response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
+        if (location) {
+            const target = new URL(location, parsed);
+            if (target.protocol !== "https:")
+                return null;
+            response = await fetch(target, { signal: AbortSignal.timeout(30000) });
+        }
         if (!response.ok) {
             console.error(`Bureau PDF link returned HTTP ${response.status}; it may have expired.`);
             return null;
@@ -252,52 +285,88 @@ const buildPayload = (bureau, token, applicant, consentIpAddress) => {
         user_consent_data_share: true,
     };
 };
+// v1 example payloads send every scalar as a string; nested objects (Equifax consent) are kept as-is.
+const toV1Input = (payload) => Object.fromEntries(Object.entries(payload)
+    .filter(([key, value]) => key !== "token" && value !== null && value !== undefined)
+    .map(([key, value]) => [key, typeof value === "number" || typeof value === "boolean" ? String(value) : value]));
+// Reshape a v1 response into the legacy layout ({ status, txn_id, data: { data } }) that the parsers and document capture read.
+const fromV1Response = (body) => {
+    if (!body)
+        return null;
+    const data = body.data ?? {};
+    const report = data.report && typeof data.report === "object" ? data.report : {};
+    const pdfUrl = data.official_pdf_url || data.pdf_url || data.pdfs?.find((item) => item.url)?.url || null;
+    const ok = body.status === "success";
+    return {
+        status: ok ? true : body.status || "failed",
+        txn_id: body.request_id,
+        txn_status: ok ? "success" : body.status,
+        message: body.message,
+        code: body.code,
+        mode: body.mode,
+        billable: body.billable,
+        charged: body.charged,
+        payprime_v1: body,
+        data: {
+            data: {
+                ...report,
+                pdf_report_url: pdfUrl,
+                provider_score: data.score ?? null,
+                provider_name: data.name ?? null,
+                sample: data.sample ?? false,
+            },
+        },
+    };
+};
+// Sends one bureau request to Payprime (v1 when client credentials are set, legacy token endpoint otherwise).
+export const callPayprime = async (bureau, payload, timeoutMs = 90000) => {
+    const { url } = providerConfig(bureau);
+    const v1Headers = payprimeV1Headers();
+    const body = v1Headers ? { input: { ...toV1Input(payload), ...(bureau === "cibil" ? { pdf_format: process.env.PAYPRIME_PDF_FORMAT || "both" } : {}) } } : payload;
+    if (!v1Headers && !("token" in payload && payload.token))
+        throw new Error("Token field missing from request payload");
+    const jsonBody = JSON.stringify(body);
+    console.log(`[${bureau.toUpperCase()}] Sending ${v1Headers ? "v1" : "legacy"} request to ${url}, payload size: ${jsonBody.length} bytes`);
+    const response = await fetch(url, {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json", ...(v1Headers ?? {}) },
+        body: jsonBody,
+        signal: AbortSignal.timeout(timeoutMs),
+    });
+    const json = await response.json().catch(() => null);
+    return { httpStatus: response.status, body: v1Headers ? fromV1Response(json) : json, url };
+};
 export const fetchBureauReport = async (bureau, applicant, consentIpAddress) => {
     const { url, token } = providerConfig(bureau);
     if (!url || !token)
         return { ok: false, message: `${bureauNames[bureau]} API is not configured.`, raw: null, diagnostics: null };
     const payload = buildPayload(bureau, token, applicant, consentIpAddress);
-    console.log(`[${bureau.toUpperCase()}] Sending payload to ${url}`, {
-        hasToken: 'token' in payload && !!payload.token,
-        keys: Object.keys(payload),
-    });
     const diagnostics = {
         request: Object.fromEntries(Object.entries(payload).filter(([key]) => key !== "token")),
         response: { httpStatus: null, body: null },
     };
-    let response;
+    let call;
     try {
-        const jsonBody = JSON.stringify(payload);
-        // Verify token was actually serialized into the JSON
-        if (!jsonBody.includes('"token"')) {
-            throw new Error("Token field missing from request payload");
-        }
-        console.log(`[${bureau.toUpperCase()}] Sending request to ${url}, payload size: ${jsonBody.length} bytes`);
-        response = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: jsonBody,
-            signal: AbortSignal.timeout(90000),
-        });
+        call = await callPayprime(bureau, payload);
     }
     catch (error) {
         console.error(`${bureau} report request failed`, error);
         diagnostics.response.body = { message: `Unable to reach the ${bureauNames[bureau]} report provider.` };
         return { ok: false, message: `Unable to reach the ${bureauNames[bureau]} report provider.`, raw: null, diagnostics };
     }
-    const body = await response.json().catch(() => null);
-    const safeResponseBody = body && Object.fromEntries(["status", "statuscode", "txn_id", "txn_status", "message", "error", "error_code"]
+    const body = call.body;
+    const safeResponseBody = body && Object.fromEntries(["status", "statuscode", "txn_id", "txn_status", "message", "error", "error_code", "code", "mode", "billable", "charged"]
         .filter((key) => key in body)
         .map((key) => [key, body[key]]));
-    diagnostics.response = { httpStatus: response.status, body: safeResponseBody ?? null };
+    diagnostics.response = { httpStatus: call.httpStatus, body: safeResponseBody ?? null };
     // Payprime errors come back as HTTP 200 with `status` set to an error string, so only `status: true` counts as success.
-    if (!response.ok || !body || body.status !== true || (body.txn_status && body.txn_status !== "success")) {
+    if (call.httpStatus < 200 || call.httpStatus >= 300 || !body || body.status !== true || (body.txn_status && body.txn_status !== "success")) {
         return { ok: false, message: body?.message || `The ${bureauNames[bureau]} provider could not generate your report.`, raw: body, diagnostics };
     }
     return {
         ok: true,
         providerTxnId: body.txn_id ?? null,
-        reportUrl: body.data?.data?.htmlUrl ?? null,
+        reportUrl: body.data?.data?.htmlUrl ?? (typeof body.data?.data?.pdf_report_url === "string" ? body.data.data.pdf_report_url : null),
         raw: body,
         diagnostics,
     };

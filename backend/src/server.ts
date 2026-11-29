@@ -18,7 +18,8 @@ import {
   type Bureau,
   type ProviderDiagnostics,
   downloadReportPdf,
-  payprimeUrl,
+  callPayprime,
+  isPayprimeV1,
   reportPdfUrl,
 } from "./bureaus.js";
 import {
@@ -3800,8 +3801,8 @@ app.post("/api/cibil-report", async (request, response) => {
   }
 
   const token = process.env.CIBIL_API_TOKEN;
-  if (!token) {
-    response.status(503).json({ message: "CIBIL API is not configured. Set CIBIL_API_TOKEN on the backend." });
+  if (!token && !isPayprimeV1()) {
+    response.status(503).json({ message: "CIBIL API is not configured. Set PAYPRIME_CLIENT_ID/PAYPRIME_CLIENT_SECRET or CIBIL_API_TOKEN on the backend." });
     return;
   }
 
@@ -3829,31 +3830,29 @@ app.post("/api/cibil-report", async (request, response) => {
   }
 
   try {
-    const upstream = await fetch(payprimeUrl("/api/cibil-report"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        token,
-        first_name: firstName,
-        last_name: lastName,
-        id_type: "TaxId",
-        id_number: idNumber,
-        street_address: streetAddress,
-        city,
-        postal_code: Number(postalCode),
-        region,
-        address_type: 1,
-        email,
-        phone: Number(phone),
-        dob,
-        gender,
-        legal_copy_status: "Accept",
-        user_consent_data_share: true,
-      }),
-      signal: AbortSignal.timeout(60000),
-    });
-    const result: unknown = await upstream.json().catch(() => null);
-    response.status(upstream.status).json(result ?? { message: "The CIBIL provider returned an unreadable response." });
+    const { httpStatus, body } = await callPayprime("cibil", {
+      token,
+      first_name: firstName,
+      last_name: lastName,
+      id_type: "TaxId",
+      id_number: idNumber,
+      street_address: streetAddress,
+      city,
+      postal_code: Number(postalCode),
+      region,
+      address_type: 1,
+      email,
+      phone: Number(phone),
+      dob,
+      gender,
+      legal_copy_status: "Accept",
+      user_consent_data_share: true,
+    }, 60000);
+    const reportData = body?.data?.data;
+    // The page links to data.data.htmlUrl; v1 only returns a PDF link, so expose that instead.
+    if (reportData && !reportData.htmlUrl && typeof reportData.pdf_report_url === "string") reportData.htmlUrl = reportData.pdf_report_url;
+    const result = body && "payprime_v1" in body ? { ...body, payprime_v1: undefined } : body;
+    response.status(httpStatus).json(result ?? { message: "The CIBIL provider returned an unreadable response." });
   } catch (error) {
     console.error("CIBIL report request failed", error);
     response.status(502).json({ message: "Unable to reach the CIBIL report provider. Please try again." });

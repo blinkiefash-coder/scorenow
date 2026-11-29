@@ -505,5 +505,12 @@ const parseCrif = (raw) => {
 };
 export const normalizeReport = (bureau, raw) => {
     const parsed = bureau === "experian" ? parseExperian(raw) : bureau === "equifax" ? parseEquifax(raw) : bureau === "crif" ? parseCrif(raw) : parseCibil(raw);
+    // Payprime v1 always returns the headline score and name, even when the full bureau payload is absent.
+    const provider = raw?.data?.data;
+    const providerScore = Number(provider?.provider_score);
+    if (parsed.score === null && Number.isFinite(providerScore) && providerScore > 0)
+        parsed.score = providerScore;
+    if (!parsed.personal.name && typeof provider?.provider_name === "string" && provider.provider_name)
+        parsed.personal.name = provider.provider_name;
     return { parserVersion: PARSER_VERSION, bureau, ...parsed };
 };
