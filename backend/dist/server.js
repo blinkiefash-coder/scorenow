@@ -6,7 +6,7 @@ import multer from "multer";
 import nodemailer from "nodemailer";
 import path from "node:path";
 import { BUREAUS, bureauNames, fetchBureauReport, isBureau, isBureauAvailable, missingApplicantFields, scoreBand, stateCodes, downloadReportPdf, callPayprime, isPayprimeV1, reportPdfUrl, } from "./bureaus.js";
-import { completeReportRequest, authenticateCustomerByEmail, authenticateDatabaseAdmin, createDemoReportRequest, createAdminReportAudit, addSupportTicketComment, createAdminSession, completeAdminReportAudit, createOtp, createCustomerInvitation, createAdminInvitation, acceptAdminInvitation, createReportPayment, createSession, failReportRequest, findReportPayment, findReportRequest, findSessionUser, withVerifiedName, findAdminSession, customerScopeOwners, isCustomerInScope, updateAdminAccess, getAdminAccount, assignCustomerToStaff, unassignCustomerFromStaff, listStaffAssignments, listPartnerAgents, setPartnerAgentStatus, assignPartnerCustomer, addCustomerInteraction, listCustomerInteractions, INTERACTION_CHANNELS, INTERACTION_OUTCOMES, extendAdminSession, ADMIN_SESSION_TTL_MS, findUserByEmail, getApplicant, getAdminActivity, getAdminAnalytics, getRevenueReport, getAdminCustomers, getAdminReportDocument, getDashboardStatus, getPrimaryAdminEmail, getPrimaryAdminRow, createPrimaryAdmin, updateAdminCredentials, getReportDetail, getReportPdf, initializeDatabase, listAdminAccounts, listAdminUsers, listCustomerInvitations, listSupportTickets, markEmailVerified, markPaymentFailed, markPaymentPaidAndCreateRequest, recordPaymentFailure, markReportProcessing, revokeSession, revokeAdminSession, setAdminAccountStatus, setCustomerPassword, setCustomerAccountStatus, updateSupportTicket, createSupportTicket, cancelCustomerInvitation, saveAssessment, saveReportPdf, createSubscriptionPayment, findSubscriptionPayment, activateSubscription, getUserSubscriptions, saveReportDocument, saveAdminReportDocument, saveWebsiteInquiry, saveKycProfile, setUserEmailIfMissing, upsertUserByMobile, verifyOtp, exportAdminActivity, recordAdminAudit, listAdminAudit, getAdminCustomerDetail, getCustomerProfileForEdit, updateCustomerProfile, CustomerEditError, findCustomerForFollowUp, findAdminRetryableReport, getAdminAttention, getFailedOperations, getHealthStats, listPartnerAccounts, getPortalCustomers, getPortalEarnings, getPayoutProfile, savePayoutProfile, listCommissions, createCommission, markCommissionPaid, assignCustomerToOwner, unassignCustomer, CRM_ACTIVITY_KINDS, CRM_STAGES, CrmApplicationConflict, addCrmActivity, closeCrmCustomerCase, createCrmApplication, createCrmTask, createCrmVerificationTask, getCrmApplicationDetail, getCrmApplicationDocument, getCrmExportRows, getCrmPipeline, getCrmTimeline, listCrmApplicationAssignees, listCrmApplications, listCrmCustomers, listMyCrmVerificationTasks, listOpenCrmTasks, resubmitCrmApplication, reviewCrmVerificationTask, getMyCrmVerificationTask, addMyCrmVerificationComment, setCrmTaskStatus, transitionCrmApplication, updateMyCrmVerificationTask, updateCrmProfile, submitHealthAssessmentRequest, listHealthAssessmentRequests, updateHealthAssessmentStatus, submitTestimonial, listTestimonials, updateTestimonial, getTestimonialPhoto, setTestimonialPublished, createTestimonial, deleteTestimonial, listSiteContent, saveSiteContent, deleteSiteContent, listPartnerActivity, listCustomerNames, recordPartnerActivity, deleteCustomerAccount, recordConsent, getCurrentConsents, listConsentHistory, getPaymentForUser, listCustomerPayments, createRefundRequest, listRefundRequests, decideRefundRequest, listCustomerNotifications, markCustomerNotificationsRead, savePushToken, listCannedReplies, saveCannedReply, deleteCannedReply, createAdminPasswordReset, acceptAdminPasswordReset, exportRows, getSupportTicketAssignee, createNehaConversation, getNehaConversation, listNehaConversations, saveNehaMessage, getNehaMessages, updateAgentStatus, getAvailableAgents, shareAdminReportWithCustomer, shareCustomerProgress, getCustomerSharedItems, getSharedReportForCustomer, changeCustomerPassword, CustomerShareError, DEFAULT_CUSTOMER_PASSWORD, listAgentTypes, createAgentType, updateAgentType, deleteAgentType, listAgentsWithTypes, setAgentType, } from "./database.js";
+import { completeReportRequest, authenticateCustomerByEmail, authenticateDatabaseAdmin, createDemoReportRequest, createAdminReportAudit, addSupportTicketComment, createAdminSession, completeAdminReportAudit, createOtp, createCustomerInvitation, createAdminInvitation, acceptAdminInvitation, createReportPayment, createSession, failReportRequest, findReportPayment, findReportRequest, findSessionUser, withVerifiedName, findAdminSession, customerScopeOwners, isCustomerInScope, updateAdminAccess, getAdminAccount, assignCustomerToStaff, unassignCustomerFromStaff, listStaffAssignments, listPartnerAgents, setPartnerAgentStatus, assignPartnerCustomer, addCustomerInteraction, listCustomerInteractions, INTERACTION_CHANNELS, INTERACTION_OUTCOMES, extendAdminSession, ADMIN_SESSION_TTL_MS, findUserByEmail, getApplicant, getAdminActivity, getAdminAnalytics, getRevenueReport, getAdminCustomers, getAdminReportDocument, getDashboardStatus, getPrimaryAdminEmail, getPrimaryAdminRow, createPrimaryAdmin, updateAdminCredentials, getReportDetail, getReportPdf, initializeDatabase, listAdminAccounts, listAdminUsers, listCustomerInvitations, listSupportTickets, markEmailVerified, markPaymentFailed, markPaymentPaidAndCreateRequest, recordPaymentFailure, markReportProcessing, revokeSession, revokeAdminSession, setAdminAccountStatus, setCustomerPassword, setCustomerAccountStatus, updateSupportTicket, createSupportTicket, cancelCustomerInvitation, saveAssessment, saveReportPdf, createSubscriptionPayment, findSubscriptionPayment, activateSubscription, getUserSubscriptions, saveReportDocument, saveAdminReportDocument, saveWebsiteInquiry, saveKycProfile, setUserEmailIfMissing, upsertUserByMobile, verifyOtp, exportAdminActivity, recordAdminAudit, listAdminAudit, getAdminCustomerDetail, getCustomerProfileForEdit, updateCustomerProfile, CustomerEditError, findCustomerForFollowUp, findAdminRetryableReport, getAdminAttention, getFailedOperations, getHealthStats, listPartnerAccounts, getPortalCustomers, getPortalEarnings, getPayoutProfile, savePayoutProfile, listCommissions, createCommission, markCommissionPaid, assignCustomerToOwner, unassignCustomer, CRM_ACTIVITY_KINDS, CRM_STAGES, CrmApplicationConflict, addCrmActivity, closeCrmCustomerCase, createCrmApplication, createCrmTask, createCrmVerificationTask, getCrmApplicationDetail, getCrmApplicationDocument, getCrmExportRows, getCrmPipeline, getCrmTimeline, listCrmApplicationAssignees, listCrmApplications, listCrmCustomers, listMyCrmVerificationTasks, listOpenCrmTasks, resubmitCrmApplication, reviewCrmVerificationTask, getMyCrmVerificationTask, addMyCrmVerificationComment, setCrmTaskStatus, transitionCrmApplication, updateMyCrmVerificationTask, updateCrmProfile, submitHealthAssessmentRequest, listHealthAssessmentRequests, updateHealthAssessmentStatus, submitTestimonial, listTestimonials, updateTestimonial, getTestimonialPhoto, setTestimonialPublished, createTestimonial, deleteTestimonial, listSiteContent, saveSiteContent, deleteSiteContent, listPartnerActivity, listCustomerNames, recordPartnerActivity, deleteCustomerAccount, recordConsent, getCurrentConsents, listConsentHistory, getPaymentForUser, listCustomerPayments, createRefundRequest, listRefundRequests, decideRefundRequest, listCustomerNotifications, markCustomerNotificationsRead, savePushToken, listCannedReplies, saveCannedReply, deleteCannedReply, createAdminPasswordReset, acceptAdminPasswordReset, exportRows, getSupportTicketAssignee, createNehaConversation, getNehaConversation, listNehaConversations, listAllNehaConversations, saveNehaMessage, getNehaMessages, updateAgentStatus, getAvailableAgents, shareAdminReportWithCustomer, shareCustomerProgress, getCustomerSharedItems, getSharedReportForCustomer, changeCustomerPassword, CustomerShareError, DEFAULT_CUSTOMER_PASSWORD, listAgentTypes, createAgentType, updateAgentType, deleteAgentType, listAgentsWithTypes, setAgentType, } from "./database.js";
 import { notifyCustomer } from "./notifications.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents } from "./realtime.js";
@@ -24,7 +24,23 @@ import { createLead, deleteLead, getLead, initializeLeads, LeadError, listLeads,
 const app = express();
 const port = Number(process.env.PORT) || 3000;
 app.set("trust proxy", 1);
-app.use(cors());
+app.disable("x-powered-by");
+// Browsers may only call the API from the Scorenow site, local development, and any extra origins in CORS_ORIGINS
+// (comma-separated). Requests without an Origin header (webhooks, server-to-server, curl) are unaffected.
+const allowedCorsOrigins = new Set([
+    "https://scorenow.in",
+    "https://www.scorenow.in",
+    ...(process.env.CORS_ORIGINS || "").split(",").map((origin) => origin.trim().replace(/\/+$/, "")).filter(Boolean),
+]);
+const isAllowedCorsOrigin = (origin) => allowedCorsOrigins.has(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+app.use(cors({ origin: (origin, callback) => callback(null, !origin || isAllowedCorsOrigin(origin)) }));
+app.use((_request, response, next) => {
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("X-Frame-Options", "DENY");
+    response.setHeader("Referrer-Policy", "no-referrer");
+    response.setHeader("Strict-Transport-Security", "max-age=31536000");
+    next();
+});
 app.use(express.json());
 const bearerToken = (request) => (request.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
 const requestIpAddress = (request) => request.ip || request.socket.remoteAddress || "0.0.0.0";
@@ -306,13 +322,16 @@ app.post("/api/admin/login", async (request, response) => {
     const submittedPassword = String(request.body.password || "");
     const submittedPin = String(request.body.pin || "");
     const databaseAdmin = await authenticateDatabaseAdmin(submittedId, submittedPassword, submittedPin);
-    const rootConfigured = Boolean(adminId && password.length >= 12 && /^\d{6}$/.test(pin)) && !(await getPrimaryAdminRow());
+    const envRootValid = Boolean(adminId && password.length >= 12 && /^\d{6}$/.test(pin));
+    const hasPrimaryAdmin = Boolean(await getPrimaryAdminRow());
+    const rootConfigured = envRootValid && !hasPrimaryAdmin;
     const isRootAdmin = rootConfigured &&
         equalSecret(submittedId, adminId) &&
         equalSecret(submittedPassword, password) &&
         equalSecret(submittedPin, pin);
     if (!databaseAdmin && !isRootAdmin) {
-        if (!rootConfigured) {
+        // Only report a configuration problem when no administrator exists at all; otherwise this is an ordinary failed sign-in.
+        if (!hasPrimaryAdmin && !envRootValid) {
             response.status(503).json({ message: "No administrator credentials are configured." });
             return;
         }
@@ -3550,7 +3569,35 @@ app.post("/api/inquiries", requireUser, async (request, response) => {
         response.status(503).json({ message: "We could not save your callback request. Please contact us on WhatsApp instead." });
     }
 });
-// Neha Assistant - Shared Messaging Endpoints
+// Neha routes are shared by customers (customer session) and the admin console (admin session).
+const resolveNehaActor = async (request) => {
+    const token = bearerToken(request);
+    if (!token)
+        return null;
+    const user = await findSessionUser(token).catch(() => null);
+    if (user)
+        return { kind: "customer", user };
+    const admin = await findAdminSession(token).catch(() => null);
+    return admin ? { kind: "staff", adminId: admin.admin_id, role: admin.role } : null;
+};
+// Owners, managers and support see every conversation; agents and partners only those assigned to them.
+const NEHA_INBOX_ROLES = ["owner", "manager", "support"];
+const NEHA_STAFF_ROLES = [...NEHA_INBOX_ROLES, "agent", "partner"];
+const nehaStaffCanAccess = (actor, conversation) => NEHA_INBOX_ROLES.includes(actor.role) || conversation.assigned_to_id === actor.adminId;
+const requireNehaActor = async (request, response, next) => {
+    const actor = await resolveNehaActor(request);
+    if (!actor) {
+        response.status(401).json({ message: "Please log in or sign up to continue." });
+        return;
+    }
+    if (actor.kind === "staff" && !NEHA_STAFF_ROLES.includes(actor.role)) {
+        response.status(403).json({ message: "Your account does not have access to Neha Assistant." });
+        return;
+    }
+    response.locals.nehaActor = actor;
+    next();
+};
+const nehaActor = (response) => response.locals.nehaActor;
 app.post("/api/neha/start-conversation", requireUser, async (request, response) => {
     const user = sessionUser(response);
     try {
@@ -3566,11 +3613,14 @@ app.post("/api/neha/start-conversation", requireUser, async (request, response) 
         response.status(503).json({ message: "Could not start a conversation right now." });
     }
 });
-app.get("/api/neha/conversations", requireUser, async (request, response) => {
-    const user = sessionUser(response);
-    const role = request.query.role || 'customer';
+app.get("/api/neha/conversations", requireNehaActor, async (_request, response) => {
+    const actor = nehaActor(response);
     try {
-        const conversations = await listNehaConversations(user.id, role);
+        const conversations = actor.kind === "customer"
+            ? await listNehaConversations(actor.user.id, "customer")
+            : NEHA_INBOX_ROLES.includes(actor.role)
+                ? await listAllNehaConversations()
+                : await listNehaConversations(actor.adminId, actor.role === "partner" ? "partner" : "admin");
         response.json({ conversations });
     }
     catch (error) {
@@ -3578,18 +3628,22 @@ app.get("/api/neha/conversations", requireUser, async (request, response) => {
         response.status(503).json({ message: "Could not load conversations." });
     }
 });
-app.get("/api/neha/messages/:conversationId", requireUser, async (request, response) => {
-    const user = sessionUser(response);
+app.get("/api/neha/messages/:conversationId", requireNehaActor, async (request, response) => {
+    const actor = nehaActor(response);
     const conversationId = String(request.params.conversationId);
+    if (!/^[0-9a-f-]{36}$/i.test(conversationId)) {
+        response.status(404).json({ message: "Conversation not found." });
+        return;
+    }
     try {
         const conversation = await getNehaConversation(conversationId);
         if (!conversation) {
             response.status(404).json({ message: "Conversation not found." });
             return;
         }
-        // Check if user has access to this conversation
-        const hasAccess = conversation.customer_id === user.id ||
-            conversation.assigned_to_id === user.id;
+        const hasAccess = actor.kind === "customer"
+            ? conversation.customer_id === actor.user.id
+            : nehaStaffCanAccess(actor, conversation);
         if (!hasAccess) {
             response.status(403).json({ message: "Access denied." });
             return;
@@ -3602,11 +3656,11 @@ app.get("/api/neha/messages/:conversationId", requireUser, async (request, respo
         response.status(503).json({ message: "Could not load messages." });
     }
 });
-app.post("/api/neha/send-message", requireUser, async (request, response) => {
-    const user = sessionUser(response);
+app.post("/api/neha/send-message", requireNehaActor, async (request, response) => {
+    const actor = nehaActor(response);
     const conversationId = String(request.body.conversationId || "").trim();
     const message = String(request.body.message || "").trim();
-    if (!conversationId || !message || message.length > 5000) {
+    if (!/^[0-9a-f-]{36}$/i.test(conversationId) || !message || message.length > 5000) {
         response.status(400).json({ message: "Invalid message." });
         return;
     }
@@ -3616,17 +3670,17 @@ app.post("/api/neha/send-message", requireUser, async (request, response) => {
             response.status(404).json({ message: "Conversation not found." });
             return;
         }
-        // Customer can message their own conversation
-        // Admin/Partner can message any conversation assigned to them
-        const hasAccess = conversation.customer_id === user.id ||
-            conversation.assigned_to_id === user.id;
+        const hasAccess = actor.kind === "customer"
+            ? conversation.customer_id === actor.user.id
+            : nehaStaffCanAccess(actor, conversation);
         if (!hasAccess) {
             response.status(403).json({ message: "Access denied." });
             return;
         }
-        const senderType = conversation.customer_id === user.id ? 'customer' : conversation.assigned_to_role;
-        const senderName = user.full_name;
-        const saved = await saveNehaMessage(conversationId, user.id, senderType, senderName, message);
+        // neha_messages.sender_id is a customer UUID, so staff messages carry their login ID in sender_name instead.
+        const saved = actor.kind === "customer"
+            ? await saveNehaMessage(conversationId, actor.user.id, "customer", actor.user.full_name || "Customer", message)
+            : await saveNehaMessage(conversationId, null, actor.role === "partner" ? "partner" : "admin", actor.adminId, message);
         // Emit real-time event
         partnerEvents.emit(NEHA_MESSAGE_CHANNEL, { conversationId, message: saved });
         response.status(201).json({ message: saved });
@@ -3673,7 +3727,6 @@ app.get("/api/neha/stream/:conversationId", requireUser, (request, response) => 
     response.setHeader("Content-Type", "text/event-stream");
     response.setHeader("Cache-Control", "no-cache");
     response.setHeader("Connection", "keep-alive");
-    response.setHeader("Access-Control-Allow-Origin", "*");
     const onNewMessage = (event) => {
         if (event.conversationId === conversationId) {
             response.write(`data: ${JSON.stringify(event.message)}\n\n`);

@@ -1,8 +1,20 @@
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Content-Security-Policy "frame-ancestors 'self'"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Unknown paths (and missing assets such as stale hashed fonts) return a real 404; the SPA renders its not-found view.
+ErrorDocument 404 /index.html
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
   RewriteRule ^index\.html$ - [L]
+  # Client-side routes; keep in sync with App() in src/App.tsx.
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule . /index.html [L]
+  RewriteRule ^(business|creditscore|dashboard|admin|superadmin|partner|employee|terms|privacy|refund-policy|disclaimer|grievance|guides/[A-Za-z0-9-]+)/?$ /index.html [L]
 </IfModule>

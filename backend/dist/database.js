@@ -2946,6 +2946,13 @@ export const listNehaConversations = async (userId, role) => {
     const { rows } = await pool.query(query, params);
     return rows;
 };
+export const listAllNehaConversations = async (limit = 200) => {
+    const { rows } = await pool.query(`SELECT id, customer_id, assigned_to_id, assigned_to_role, status, created_at, closed_at
+     FROM neha_conversations
+     ORDER BY created_at DESC
+     LIMIT $1`, [limit]);
+    return rows;
+};
 export const saveNehaMessage = async (conversationId, senderId, senderType, senderName, message) => {
     const { rows } = await pool.query(`INSERT INTO neha_messages (conversation_id, sender_id, sender_type, sender_name, message)
      VALUES ($1, $2, $3, $4, $5)

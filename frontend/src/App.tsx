@@ -814,6 +814,9 @@ function AuthModal({ open, notice, onClose, onSuccess }: { open: boolean; notice
   const pendingFullNameRef = useRef('')
   const pendingEmailRef = useRef('')
   const pendingPasswordRef = useRef('')
+  const dialogRef = useRef<HTMLDivElement | null>(null)
+  const onCloseRef = useRef(onClose)
+  useEffect(() => { onCloseRef.current = onClose }, [onClose])
   useEffect(() => {
     if (!open) return
     setView('login')
@@ -825,16 +828,49 @@ function AuthModal({ open, notice, onClose, onSuccess }: { open: boolean; notice
 
   useEffect(() => {
     if (!open) return
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const focusables = () => Array.from(dialogRef.current?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ) ?? []).filter((element) => element.offsetParent !== null)
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onCloseRef.current()
+        return
+      }
+      // Keep keyboard focus inside the dialog while it is open.
+      if (event.key !== 'Tab' || !dialogRef.current) return
+      const items = focusables()
+      if (!items.length) {
+        event.preventDefault()
+        dialogRef.current.focus()
+        return
+      }
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement
+      if (!dialogRef.current.contains(active)) {
+        event.preventDefault()
+        ;(event.shiftKey ? last : first).focus()
+      } else if (event.shiftKey && (active === first || active === dialogRef.current)) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
     document.addEventListener('keydown', onKeyDown)
     document.body.style.overflow = 'hidden'
     document.documentElement.classList.add('auth-open')
+    const focusFrame = window.requestAnimationFrame(() => dialogRef.current?.focus())
     return () => {
+      window.cancelAnimationFrame(focusFrame)
       document.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = ''
       document.documentElement.classList.remove('auth-open')
+      if (opener?.isConnected) opener.focus()
     }
-  }, [open, onClose])
+  }, [open])
 
   useEffect(() => {
     if (view !== 'otp') return
@@ -963,6 +999,8 @@ function AuthModal({ open, notice, onClose, onSuccess }: { open: boolean; notice
     <div className="auth-overlay" role="presentation" onClick={onClose}>
       <div
         className="auth-modal"
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={view === 'login' ? 'Sign in to Scorenow' : view === 'signup' ? 'Create a Scorenow account' : 'Verify your mobile number'}
@@ -4071,9 +4109,36 @@ function BusinessPage() {
 }
 
 function DashboardRoute() {
-  const { user, logout, requireLogin, authModal } = useLoginGate({ promptOnScroll: false })
-  useEffect(() => { if (!user) window.location.replace('/') }, [user])
-  if (!user) return null
+  const { user, logout, requireLogin, openAuth, authModal } = useLoginGate({ promptOnScroll: false })
+  const promptedRef = useRef(false)
+  const wasSignedInRef = useRef(false)
+  // Signed-out visitors stay on /dashboard and are asked to sign in, so the dashboard opens right after login.
+  // Logging out from the dashboard still returns to the homepage.
+  useEffect(() => {
+    if (user) {
+      wasSignedInRef.current = true
+      return
+    }
+    if (wasSignedInRef.current) {
+      window.location.replace('/')
+      return
+    }
+    if (promptedRef.current) return
+    promptedRef.current = true
+    requireLogin('Please sign in to view your dashboard.', () => undefined)
+  }, [user, requireLogin])
+  if (!user) return <>
+    <main className="guide-not-found">
+      <Brand href="/" />
+      <h1>Sign in required</h1>
+      <p>Your dashboard is private. Sign in to see your credit reports and account details.</p>
+      <div className="not-found-actions">
+        <button className="button button-primary" type="button" onClick={openAuth}>Sign in <ArrowRight /></button>
+        <a className="button button-outline" href="/">Go to homepage</a>
+      </div>
+    </main>
+    {authModal}
+  </>
   return <>
     <DashboardPage user={user} onLogout={logout} />
     <ChatAssistant requireLogin={requireLogin} isDashboard />
@@ -5735,7 +5800,14 @@ function App() {
   const guideSlug = pathname.startsWith('/guides/') ? pathname.slice('/guides/'.length) : ''
   const currentGuide = creditGuides[guideSlug as CreditGuideSlug]
   const legalDocument = legalDocumentForPath(pathname)
+  const isKnownPath = ['', '/index.html', '/business', '/creditscore', '/dashboard'].includes(pathname) ||
+    pathname.startsWith('/guides/') || Boolean(legalDocument) || portalForPath(pathname) !== null
   useEffect(() => {
+    if (!isKnownPath) {
+      document.title = 'Page not found | Scorenow'
+      document.querySelector<HTMLMetaElement>('meta[name="robots"]')?.setAttribute('content', 'noindex,nofollow')
+      return
+    }
     const isBusinessPage = pathname === '/business'
     const isCreditScorePage = pathname === '/creditscore'
     const isAdminPage = portalForPath(pathname) !== null
@@ -5778,7 +5850,7 @@ function App() {
     updateMeta('meta[name="twitter:title"]', 'content', title)
     updateMeta('meta[name="twitter:description"]', 'content', description)
     document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.setAttribute('href', canonicalUrl)
-  }, [pathname, currentGuide, legalDocument])
+  }, [pathname, currentGuide, legalDocument, isKnownPath])
 
   if (pathname === '/creditscore') return <CreditScorePage />
   if (pathname === '/dashboard') return <DashboardRoute />
@@ -5786,7 +5858,20 @@ function App() {
   if (adminPortal) return <AdminPage portal={adminPortal} />
   if (legalDocument) return <LegalPage document={legalDocument} />
   if (pathname.startsWith('/guides/')) return <CreditGuidePage slug={guideSlug} />
-  return pathname === '/business' ? <BusinessPage /> : <HomePage />
+  if (pathname === '/business') return <BusinessPage />
+  if (pathname === '' || pathname === '/index.html') return <HomePage />
+  return <NotFoundPage />
+}
+
+function NotFoundPage() {
+  return (
+    <main className="guide-not-found">
+      <Brand href="/" />
+      <h1>Page not found</h1>
+      <p>The page you are looking for does not exist or may have moved.</p>
+      <a className="button button-primary" href="/">Go to homepage <ArrowRight /></a>
+    </main>
+  )
 }
 
 export default App
