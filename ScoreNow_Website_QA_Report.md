@@ -13,7 +13,7 @@ The public website and API health endpoint were available. The homepage, busines
 
 Authenticated testing was stopped after confirming sign-in and seeing account-specific credit information and payment controls. No payment, report retrieval, account changes, or personal-data submissions were attempted.
 
-**Admin/superadmin:** 20 of 21 superadmin sections and all tested read-only buttons work, with no overflow at 390px. Neha Assistant is broken for admins (SN-ADM-01). Failed admin logins return a misleading 503 and are not audited (SN-ADM-02). The manager role could not be tested because its credentials were rejected (SN-ADM-03).
+**Admin/superadmin:** 20 of 21 superadmin sections and all tested read-only buttons work, with no overflow at 390px. Neha Assistant is broken for admins (SN-ADM-01). Failed admin logins return a misleading 503 and are not audited (SN-ADM-02). The manager, partner and agent roles were tested after their credentials were reset (SN-ADM-03 closed).
 
 ## Findings
 
@@ -89,7 +89,7 @@ The homepage/API health responses did not expose common headers including `Stric
 ### SN-ADM-03: Manager (admin) role could not be tested — credentials out of date
 
 **Severity:** Test blocker
-**Status:** Open: needs current manager credentials to complete the test (not a code defect).
+**Status:** Closed and verified live on 29 Nov 2026 after credentials were reset. The manager sees 18 sections; Manage admins, Testimonials and Partners & agents are hidden. Agent types is view-only. Owner-only APIs (`/api/admin/team`, `/api/admin/partners`, `/api/admin/commissions`) return 403. Partner (6 sections) and agent (6 sections) portals load with own/assigned data only.
 
 **Observed:** `admin1@scorenow.in` is listed as **Active, Admin, 13/13 modules** in *Manage admins*, but the test password recorded in the earlier setup session was rejected on production. The test was stopped after one attempt to avoid lockout and extra unaudited failures (see SN-ADM-02).
 
@@ -144,7 +144,9 @@ Tested on production (`/admin`, `/superadmin`) on 29 November 2026. Only read-on
 | Operations | Pass (view) | Refund queue, revenue (₹912.8, 8 payments), canned replies (*Save reply* disabled when empty) |
 | Analytics, Helpline, System health, People & HR, Partner Application Review, Site content, Partner monitor, Credit score checker | Pass (load) | Sections render without API errors; live streams close cleanly on navigation |
 | Mobile layout (390px) | Pass | All 20 working sections checked; no horizontal overflow |
-| Manager (admin) role | Blocked | Credentials rejected (SN-ADM-03) |
+| Manager (admin) role | Pass | 18 sections, owner-only sections hidden, owner APIs return 403 (SN-ADM-03 closed) |
+| Partner portal | Pass | Sign-in and all 6 sections load; own data only |
+| Agent portal | Pass | Sign-in and all 6 sections load; assigned data only |
 | Partner / agent portals | Not tested | Depends on valid credentials and a non-production environment |
 
 **Not exercised (write actions on production):** Add/Save/Publish/Delete, Block, Disable, Edit credentials, Edit details, Create follow-up, Reset to default, Retry report/fetch, Fetch TransUnion CIBIL report, all Export/Download buttons, Create link, Save reply, Save page access, Add commission, Record invitation. Run these on a staging deployment or a Neon branch of the database with sandbox integrations.
@@ -168,4 +170,4 @@ Tested on production (`/admin`, `/superadmin`) on 29 November 2026. Only read-on
 6. Review production security headers and API CORS policy.
 7. Retest report, payment, submission, and account-management workflows only on a verified staging deployment with synthetic data and sandbox integrations.
 8. Fix the Neha Assistant admin authorisation (SN-ADM-01) and the admin login 503/audit path (SN-ADM-02).
-9. Restore manager, partner and agent test credentials, then run the role-restriction and write-action tests on staging.
+9. Run write-action tests for the manager, partner and agent roles on staging (read-only role tests are done).
