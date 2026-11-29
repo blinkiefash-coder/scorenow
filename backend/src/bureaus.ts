@@ -342,12 +342,18 @@ type PayprimeV1Body = {
   };
 };
 
-// v1 example payloads send every scalar as a string; nested objects (Equifax consent) are kept as-is.
-const toV1Input = (payload: Record<string, unknown>) => Object.fromEntries(
-  Object.entries(payload)
-    .filter(([key, value]) => key !== "token" && value !== null && value !== undefined)
-    .map(([key, value]) => [key, typeof value === "number" || typeof value === "boolean" ? String(value) : value]),
-);
+// v1 example payloads send every scalar as a string; nested objects are kept as-is.
+const toV1Input = (bureau: Bureau, payload: Record<string, unknown>) => {
+  // Equifax v1 takes `pan` and a plain consent flag instead of id_type/id_number and the consent object.
+  const source = bureau === "equifax"
+    ? { name: payload.name, phone: payload.phone, pan: payload.id_number, dob: payload.dob, address: payload.address, state: payload.state, pincode: payload.pincode, consent: true }
+    : payload;
+  return Object.fromEntries(
+    Object.entries(source)
+      .filter(([key, value]) => key !== "token" && value !== null && value !== undefined)
+      .map(([key, value]) => [key, typeof value === "number" || typeof value === "boolean" ? String(value) : value]),
+  );
+};
 
 // Reshape a v1 response into the legacy layout ({ status, txn_id, data: { data } }) that the parsers and document capture read.
 const fromV1Response = (body: PayprimeV1Body | null): PayprimeBody | null => {
@@ -384,7 +390,7 @@ export type PayprimeCall = { httpStatus: number; body: PayprimeBody | null; url:
 export const callPayprime = async (bureau: Bureau, payload: Record<string, unknown>, timeoutMs = 90000): Promise<PayprimeCall> => {
   const { url } = providerConfig(bureau);
   const v1Headers = payprimeV1Headers();
-  const body = v1Headers ? { input: { ...toV1Input(payload), ...(bureau === "cibil" ? { pdf_format: process.env.PAYPRIME_PDF_FORMAT || "both" } : {}) } } : payload;
+  const body = v1Headers ? { input: { ...toV1Input(bureau, payload), ...(bureau === "cibil" ? { pdf_format: process.env.PAYPRIME_PDF_FORMAT || "both" } : {}) } } : payload;
   if (!v1Headers && !("token" in payload && payload.token)) throw new Error("Token field missing from request payload");
   const jsonBody = JSON.stringify(body);
   console.log(`[${bureau.toUpperCase()}] Sending ${v1Headers ? "v1" : "legacy"} request to ${url}, payload size: ${jsonBody.length} bytes`);

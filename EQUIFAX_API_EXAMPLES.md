@@ -1,6 +1,31 @@
 # Equifax API Request/Response Examples
 
-## Request Example
+## Payprime v1 (used when `PAYPRIME_CLIENT_ID` and `PAYPRIME_CLIENT_SECRET` are set)
+
+```
+POST https://api.payprime.in/api/v1/credit-reports/equifax
+Accept: application/json
+Content-Type: application/json
+X-Client-Id: <PAYPRIME_CLIENT_ID>
+X-Client-Secret: <PAYPRIME_CLIENT_SECRET>
+```
+```json
+{
+  "input": {
+    "name": "Asha Menon",
+    "phone": "9812345678",
+    "pan": "ABCDE1234F",
+    "dob": "1990-04-12",
+    "address": "12 MG Road",
+    "state": "OR",
+    "pincode": "751010",
+    "consent": "true"
+  }
+}
+```
+CIBIL, Experian and CRIF use `/api/v1/credit-reports/cibil|experian|crif` with the same headers and an `input` object. The legacy token request below is used only when the v1 credentials are not set.
+
+## Legacy Request Example
 
 ### Endpoint
 ```
