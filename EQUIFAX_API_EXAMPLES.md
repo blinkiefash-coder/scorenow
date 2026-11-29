@@ -4,7 +4,7 @@
 
 ### Endpoint
 ```
-POST https://b2b.payprime.in/api/equifax-ccr
+POST https://api.payprime.in/api/equifax-ccr
 Content-Type: application/json
 ```
 

@@ -1,6 +1,6 @@
 const String apiBaseUrl = String.fromEnvironment(
   'EXPO_PUBLIC_API_URL',
-  defaultValue: 'https://api.payprime.in',
+  defaultValue: 'https://api.scorenow.in',
 );
 
 const String googleWebClientId = String.fromEnvironment(

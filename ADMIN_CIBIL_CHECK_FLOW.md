@@ -678,7 +678,7 @@ Consent: ☑ Checked
 **STEP 2: Frontend sends POST request**
 ```
 POST /api/admin/reports HTTP/1.1
-Host: api.payprime.in
+Host: api.scorenow.in
 Content-Type: application/json
 Authorization: Bearer eyJhbGci...
 

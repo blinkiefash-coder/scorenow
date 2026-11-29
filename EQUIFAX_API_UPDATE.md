@@ -122,7 +122,7 @@ No changes needed - the existing response handler in `fetchBureauReport()` alrea
 
 ## API Documentation Reference
 
-**Endpoint**: `POST https://b2b.payprime.in/api/equifax-ccr`  
+**Endpoint**: `POST https://api.payprime.in/api/equifax-ccr`  
 **Content-Type**: `application/json`  
 **Authentication**: Bearer token in request payload
 

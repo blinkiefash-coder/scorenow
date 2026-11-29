@@ -13,17 +13,20 @@ export const isBureau = (value: unknown): value is Bureau =>
 
 const payprimeToken = () => process.env.PAYPRIME_API_TOKEN || process.env.CIBIL_API_TOKEN;
 
+export const payprimeUrl = (path: string) =>
+  `${(process.env.PAYPRIME_API_BASE_URL || "https://api.payprime.in").replace(/\/+$/, "")}${path}`;
+
 const providerConfig = (bureau: Bureau) => {
   if (bureau === "cibil") {
-    return { url: process.env.CIBIL_API_URL || "https://b2b.payprime.in/api/cibil-report", token: process.env.CIBIL_API_TOKEN || payprimeToken() };
+    return { url: process.env.CIBIL_API_URL || payprimeUrl("/api/cibil-report"), token: process.env.CIBIL_API_TOKEN || payprimeToken() };
   }
   if (bureau === "equifax") {
-    return { url: process.env.EQUIFAX_API_URL || "https://b2b.payprime.in/api/equifax-ccr", token: process.env.EQUIFAX_API_TOKEN || payprimeToken() };
+    return { url: process.env.EQUIFAX_API_URL || payprimeUrl("/api/equifax-ccr"), token: process.env.EQUIFAX_API_TOKEN || payprimeToken() };
   }
   if (bureau === "experian") {
-    return { url: process.env.EXPERIAN_API_URL || "https://b2b.payprime.in/api/experian-report", token: process.env.EXPERIAN_API_TOKEN || payprimeToken() };
+    return { url: process.env.EXPERIAN_API_URL || payprimeUrl("/api/experian-report"), token: process.env.EXPERIAN_API_TOKEN || payprimeToken() };
   }
-  return { url: process.env.CRIF_API_URL || "https://b2b.payprime.in/api/crif-report", token: process.env.CRIF_API_TOKEN || payprimeToken() };
+  return { url: process.env.CRIF_API_URL || payprimeUrl("/api/crif-report"), token: process.env.CRIF_API_TOKEN || payprimeToken() };
 };
 
 export const isBureauAvailable = (bureau: Bureau) => {

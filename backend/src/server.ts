@@ -18,6 +18,7 @@ import {
   type Bureau,
   type ProviderDiagnostics,
   downloadReportPdf,
+  payprimeUrl,
   reportPdfUrl,
 } from "./bureaus.js";
 import {
@@ -3828,7 +3829,7 @@ app.post("/api/cibil-report", async (request, response) => {
   }
 
   try {
-    const upstream = await fetch("https://b2b.payprime.in/api/cibil-report", {
+    const upstream = await fetch(payprimeUrl("/api/cibil-report"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
