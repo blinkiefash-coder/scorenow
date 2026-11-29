@@ -281,6 +281,12 @@ const collectByKeysDeep = (value, keys) => {
     walk(value);
     return results;
 };
+// Identifier may be a single object or a list (internal ID, PANId, passport, …); pick the PAN entry.
+const cibilPan = (borrower) => {
+    const ids = asArray(get(borrower, "IdentifierPartition.Identifier")).filter(isObject)
+        .map((entry) => ({ name: text(get(entry, "ID.IdentifierName")), id: text(firstOf(entry, "ID.Id", "ID.id")) }));
+    return (ids.find((entry) => entry.name?.toLowerCase() === "panid") ?? ids.find((entry) => entry.id && /^[A-Z]{5}\d{4}[A-Z]$/i.test(entry.id)))?.id ?? null;
+};
 const parseCibil = (raw) => {
     const data = firstOf(raw, "data.data", "data") ?? {};
     const report = firstOf(data, "cibilData.GetCustomerAssetsResponse.GetCustomerAssetsSuccess.Asset.TrueLinkCreditReport", "cibilData.TrueLinkCreditReport");
@@ -420,7 +426,7 @@ const parseCibil = (raw) => {
         reportDate,
         personal: {
             name: name || null,
-            pan: maskPan(firstOf(borrower, "IdentifierPartition.Identifier.ID.Id", "IdentifierPartition.Identifier.ID.id")),
+            pan: maskPan(cibilPan(borrower)),
             dateOfBirth: isoDate(get(borrower, "Birth.date")),
             gender: text(get(borrower, "Gender")),
             phones: asArray(get(borrower, "BorrowerTelephone")).filter(isObject).map((phone) => text(get(phone, "PhoneNumber.Number"))).filter((value) => Boolean(value)),

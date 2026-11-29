@@ -194,14 +194,16 @@ export const downloadReportPdf = async (url, bureau) => {
     const parsed = new URL(url);
     const allowedCibilHost = bureau === "cibil" &&
         (parsed.hostname === "cibil.co.in" || parsed.hostname.endsWith(".cibil.co.in"));
-    const payprimeHost = isPayprimeHost(parsed.hostname);
+    const payprimeApiHost = isPayprimeHost(parsed.hostname);
+    // v1 returns signed file links on other Payprime hosts (e.g. login.payprime.in) that need no credentials.
+    const payprimeHost = payprimeApiHost || parsed.hostname === "payprime.in" || parsed.hostname.endsWith(".payprime.in");
     if (parsed.protocol !== "https:" || (!/\.amazonaws\.com$/i.test(parsed.hostname) && !allowedCibilHost && !payprimeHost)) {
         console.error(`Unsupported bureau PDF host: ${parsed.hostname}`);
         return null;
     }
     try {
         let response = await fetch(parsed, {
-            headers: payprimeHost ? { Accept: "application/pdf", ...(payprimeV1Headers() ?? {}) } : undefined,
+            headers: payprimeHost ? { Accept: "application/pdf", ...(payprimeApiHost ? payprimeV1Headers() ?? {} : {}) } : undefined,
             signal: AbortSignal.timeout(30000),
             redirect: allowedCibilHost ? "error" : payprimeHost ? "manual" : "follow",
         });
@@ -300,7 +302,11 @@ const fromV1Response = (body) => {
     if (!body)
         return null;
     const data = body.data ?? {};
-    const report = data.report && typeof data.report === "object" ? data.report : {};
+    const wrapped = data.report && typeof data.report === "object" ? data.report : {};
+    // v1 nests the bureau payload one level deeper (report.data.cibilData…) than the legacy data.data the parsers read.
+    const report = wrapped.data && typeof wrapped.data === "object" && !Array.isArray(wrapped.data)
+        ? { ...wrapped, ...wrapped.data }
+        : wrapped;
     const pdfUrl = data.official_pdf_url || data.pdf_url || data.pdfs?.find((item) => item.url)?.url || null;
     const ok = body.status === "success";
     return {
