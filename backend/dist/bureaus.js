@@ -182,8 +182,22 @@ const reportData = (raw) => {
     const data = raw?.data?.data;
     return data && typeof data === "object" ? data : null;
 };
-// The signed provider PDF URL expires, so callers should save its contents on completion.
-export const reportPdfUrl = (raw) => liveDocumentUrl(reportData(raw)?.pdf_report_url);
+export const reportPdfUrls = (raw) => {
+    const data = reportData(raw);
+    const v1Data = raw?.payprime_v1?.data;
+    const urls = [
+        data?.official_pdf_url,
+        ...(Array.isArray(data?.pdfs) ? data.pdfs.map((item) => item?.url) : []),
+        v1Data?.official_pdf_url,
+        ...(Array.isArray(v1Data?.pdfs) ? v1Data.pdfs.map((item) => item?.url) : []),
+        data?.pdf_report_url,
+        data?.pdf_url,
+        v1Data?.pdf_url,
+    ];
+    return [...new Set(urls.map(liveDocumentUrl).filter((url) => Boolean(url)))];
+};
+// The provider's signed PDF URL expires, so callers should save its contents on completion.
+export const reportPdfUrl = (raw) => reportPdfUrls(raw)[0] ?? null;
 export const livePdfUrl = (raw) => {
     const data = reportData(raw);
     return liveDocumentUrl(data?.pdf_report_url) ?? liveDocumentUrl(data?.htmlUrl);
@@ -230,6 +244,14 @@ export const downloadReportPdf = async (url, bureau) => {
         console.error("Report PDF download failed", error);
         return null;
     }
+};
+export const downloadReportPdfFromResponse = async (raw, bureau) => {
+    for (const url of reportPdfUrls(raw)) {
+        const pdf = await downloadReportPdf(url, bureau);
+        if (pdf)
+            return pdf;
+    }
+    return null;
 };
 const buildPayload = (bureau, token, applicant, consentIpAddress) => {
     const nameParts = applicant.fullName.trim().split(/\s+/);
@@ -307,7 +329,7 @@ const fromV1Response = (body) => {
     const report = wrapped.data && typeof wrapped.data === "object" && !Array.isArray(wrapped.data)
         ? { ...wrapped, ...wrapped.data }
         : wrapped;
-    const pdfUrl = data.official_pdf_url || data.pdf_url || data.pdfs?.find((item) => item.url)?.url || null;
+    const pdfUrl = data.official_pdf_url || data.pdfs?.find((item) => item.url)?.url || data.pdf_url || null;
     const ok = body.status === "success";
     return {
         status: ok ? true : body.status || "failed",

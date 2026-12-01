@@ -200,9 +200,23 @@ const reportData = (raw: unknown): Record<string, unknown> | null => {
   return data && typeof data === "object" ? data as Record<string, unknown> : null;
 };
 
-// The signed provider PDF URL expires, so callers should save its contents on completion.
-export const reportPdfUrl = (raw: unknown): string | null =>
-  liveDocumentUrl(reportData(raw)?.pdf_report_url);
+export const reportPdfUrls = (raw: unknown): string[] => {
+  const data = reportData(raw);
+  const v1Data = (raw as { payprime_v1?: { data?: Record<string, unknown> } } | null)?.payprime_v1?.data;
+  const urls = [
+    data?.official_pdf_url,
+    ...(Array.isArray(data?.pdfs) ? data.pdfs.map((item) => (item as { url?: unknown } | null)?.url) : []),
+    v1Data?.official_pdf_url,
+    ...(Array.isArray(v1Data?.pdfs) ? v1Data.pdfs.map((item) => (item as { url?: unknown } | null)?.url) : []),
+    data?.pdf_report_url,
+    data?.pdf_url,
+    v1Data?.pdf_url,
+  ];
+  return [...new Set(urls.map(liveDocumentUrl).filter((url): url is string => Boolean(url)))];
+};
+
+// The provider's signed PDF URL expires, so callers should save its contents on completion.
+export const reportPdfUrl = (raw: unknown): string | null => reportPdfUrls(raw)[0] ?? null;
 
 export const livePdfUrl = (raw: unknown): string | null => {
   const data = reportData(raw);
@@ -246,6 +260,14 @@ export const downloadReportPdf = async (url: string | null, bureau?: Bureau): Pr
     console.error("Report PDF download failed", error);
     return null;
   }
+};
+
+export const downloadReportPdfFromResponse = async (raw: unknown, bureau?: Bureau): Promise<Buffer | null> => {
+  for (const url of reportPdfUrls(raw)) {
+    const pdf = await downloadReportPdf(url, bureau);
+    if (pdf) return pdf;
+  }
+  return null;
 };
 
 export type BureauResult =
@@ -367,7 +389,7 @@ const fromV1Response = (body: PayprimeV1Body | null): PayprimeBody | null => {
   const report = wrapped.data && typeof wrapped.data === "object" && !Array.isArray(wrapped.data)
     ? { ...wrapped, ...wrapped.data as Record<string, unknown> }
     : wrapped;
-  const pdfUrl = data.official_pdf_url || data.pdf_url || data.pdfs?.find((item) => item.url)?.url || null;
+  const pdfUrl = data.official_pdf_url || data.pdfs?.find((item) => item.url)?.url || data.pdf_url || null;
   const ok = body.status === "success";
   return {
     status: ok ? true : body.status || "failed",

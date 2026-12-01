@@ -1,4 +1,4 @@
-import { downloadReportPdf, livePdfUrl, reportPdfUrl } from "./bureaus.js";
+import { downloadReportPdf, downloadReportPdfFromResponse, livePdfUrl } from "./bureaus.js";
 const MAX_HTML_BYTES = 15 * 1024 * 1024;
 const INLINE_HTML_KEYS = ["html", "htmlContent", "html_content", "report_html", "reportHtml"];
 const isPublicHttps = (value) => {
@@ -85,10 +85,14 @@ export const htmlToPdf = async (html) => {
 // Called once, right after a successful bureau hit, so later downloads never depend on the provider again.
 export const captureBureauDocument = async (raw, bureau, saveHtml) => {
     // The bureau PDF link's signing credentials can expire within hours, so it is fetched right away too.
-    const pdfUrl = bureau === "cibil" ? reportPdfUrl(raw) : livePdfUrl(raw);
+    const pdfUrl = livePdfUrl(raw);
     const [linked, bureauPdf] = await Promise.all([
         bureau === "cibil" ? Promise.resolve({ pdf: null, html: null }) : extractBureauLinkDocument(raw),
-        pdfUrl && (bureau === "cibil" || pdfUrl !== htmlUrlOf(raw)) ? downloadReportPdf(pdfUrl, bureau) : Promise.resolve(null),
+        bureau === "cibil"
+            ? downloadReportPdfFromResponse(raw, bureau)
+            : pdfUrl && pdfUrl !== htmlUrlOf(raw)
+                ? downloadReportPdf(pdfUrl, bureau)
+                : Promise.resolve(null),
     ]);
     const html = linked.html;
     // Persist before the slow PDF render so a render failure cannot lose the only copy.

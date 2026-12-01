@@ -18,6 +18,7 @@ import {
   type Bureau,
   type ProviderDiagnostics,
   downloadReportPdf,
+  downloadReportPdfFromResponse,
   callPayprime,
   isPayprimeV1,
   reportPdfUrl,
@@ -2944,7 +2945,9 @@ const sendReportFile = async (response: Response, record: ReportFileRecord, save
   let pdf = record.pdf;
   if (record.bureau === "cibil" && record.pdfSource !== "bureau") pdf = null;
   if (!pdf && record.raw) {
-    pdf = await downloadReportPdf(reportPdfUrl(record.raw), record.bureau);
+    pdf = record.bureau === "cibil"
+      ? await downloadReportPdfFromResponse(record.raw, record.bureau)
+      : await downloadReportPdf(reportPdfUrl(record.raw), record.bureau);
   }
   if (record.bureau === "cibil" && !pdf) {
     response.status(502).json({ message: "The original CIBIL PDF is unavailable. Please request a new report." });
@@ -3537,7 +3540,7 @@ app.get("/api/reports/:requestId/pdf", requireUser, async (request, response) =>
       response.status(404).json({ message: "Report not found." });
       return;
     }
-    await sendReportFile(response, record, (pdf) => saveReportPdf(record.requestId, pdf));
+    await sendReportFile(response, record, (pdf, pdfSource) => saveReportPdf(record.requestId, pdf, pdfSource));
   } catch (error) {
     console.error("Report PDF lookup failed", error);
     response.status(500).json({ message: "Unable to download the PDF right now." });
