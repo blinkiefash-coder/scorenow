@@ -41,6 +41,12 @@ Set `VITE_API_URL` in `frontend/.env` if the API is hosted somewhere other than 
 
 Customers can continue using mobile OTP or choose email and password. On the web app, mobile OTP verification is handled only through the backend 2Factor SMS flow (no Firebase fallback). Account creation verifies the mobile number and requires an email and a password of at least 8 characters. Passwords are stored in PostgreSQL only as per-account salted scrypt hashes, never as plain text; the backend adds the password-hash columns to the existing `users` table on startup. Existing customers can create/set a password by choosing **Create Account** and verifying the mobile number and email already on their account. Email OTP sign-in remains available as a fallback.
 
+## Legal Team access
+
+The Super Admin can invite a Legal Team account from **Manage admins** and set its login ID, password, and 6-digit PIN or send a one-time invitation. Legal Team members sign in at `/legal`; their session is restricted by the API to legal case and document endpoints. Admins and Super Admins can also access the case register, while customer, partner, and other staff roles cannot.
+
+Legal cases and uploaded PDF/JPG/PNG documents are stored in PostgreSQL. Documents are limited to 5 MB each and are served only through authenticated, role-checked API requests. The legal case tables are created automatically when the backend starts.
+
 ## Credit report PDF downloads
 
 The customer dashboard downloads a bureau-provided PDF when one is available. If a bureau response does not include a usable PDF, the backend generates a Scorenow-formatted PDF from the normalized report data. Admin-initiated bureau checks can also download a Scorenow report copy. Generated copies are explicitly labeled as not issued or endorsed by the bureau and are served only to the authenticated report owner or authorized admin.

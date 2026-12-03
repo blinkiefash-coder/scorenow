@@ -132,7 +132,7 @@ export const initializeDatabase = async () => {
     await pool.query(`ALTER TABLE admin_accounts ADD COLUMN IF NOT EXISTS parent_email TEXT`);
     await pool.query(`ALTER TABLE admin_accounts ADD COLUMN IF NOT EXISTS is_primary BOOLEAN NOT NULL DEFAULT FALSE`);
     await pool.query(`ALTER TABLE admin_accounts DROP CONSTRAINT IF EXISTS admin_accounts_role_check`);
-    await pool.query(`ALTER TABLE admin_accounts ADD CONSTRAINT admin_accounts_role_check CHECK (role IN ('owner', 'manager', 'support', 'analyst', 'partner', 'agent'))`);
+    await pool.query(`ALTER TABLE admin_accounts ADD CONSTRAINT admin_accounts_role_check CHECK (role IN ('owner', 'manager', 'support', 'analyst', 'partner', 'agent', 'legal_team'))`);
     await pool.query(`
     CREATE TABLE IF NOT EXISTS agent_types (
       key TEXT PRIMARY KEY,
@@ -704,7 +704,13 @@ export const updateAdminAccess = async (email, access) => {
     const { rows } = await pool.query(`UPDATE admin_accounts SET role = $2, permissions = $3, customer_scope = $4, parent_email = $5, updated_at = NOW()
      WHERE email = $1 AND is_primary = FALSE
        AND ($5::text IS NULL OR EXISTS (SELECT 1 FROM admin_accounts p WHERE p.email = $5 AND p.role = 'partner'))
-     RETURNING email, role`, [email.toLowerCase(), access.role, access.permissions, access.customerScope, access.parentEmail]);
+     RETURNING email, role`, [
+        email.toLowerCase(),
+        access.role,
+        access.role === "legal_team" ? [] : access.permissions,
+        access.role === "legal_team" ? "assigned" : access.customerScope,
+        access.role === "agent" ? access.parentEmail : null,
+    ]);
     return rows[0] ?? null;
 };
 export const getAdminAccount = async (email) => {
@@ -716,6 +722,8 @@ export const customerScopeOwners = async (adminEmail, role, customerScope) => {
     const email = adminEmail.toLowerCase();
     if (role === "owner")
         return null;
+    if (role === "legal_team")
+        return [];
     if (role === "partner") {
         const { rows } = await pool.query(`SELECT email FROM admin_accounts WHERE parent_email = $1 AND role = 'agent'`, [email]);
         return [email, ...rows.map((row) => row.email)];

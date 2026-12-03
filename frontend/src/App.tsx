@@ -19,6 +19,7 @@ import { AdminTestimonials } from './AdminTestimonials'
 import { AccessEditor, FollowUpsPanel, PartnerAgentsPanel, StaffAssignmentPanel, type TeamMember } from './AdminAccess'
 import { accessSummary, roleLabel } from './adminAccessShared'
 import { CrmHub } from './AdminLeads'
+import { LegalCases } from './LegalCases'
 import { PeopleHub } from './AdminHr'
 import { CustomerEditDialog } from './CustomerEditDialog'
 import { AdminOpsPanel, AdminSessionExpiryBanner, CannedReplyPicker, CustomerPaymentsPanel, CustomerPrivacyPanel } from './AccountOps'
@@ -1046,7 +1047,7 @@ function AuthModal({ open, notice, onClose, onSuccess }: { open: boolean; notice
               <form className="auth-form" onSubmit={submitLogin}>
                 {loginMethod === 'mobile' ? (
                   <label><span>Mobile Number</span>
-                    <div className="auth-phone-input"><span className="country-code">🇮🇳 +91<ChevronDown /></span><input name="mobile" type="tel" inputMode="numeric" pattern="[0-9]{10}" placeholder="Enter your mobile number" required /></div>
+                    <div className="auth-phone-input"><span className="country-code">🇮🇳 +91<ChevronDown /></span><input name="mobile" type="tel" inputMode="numeric" pattern="[0-9]{10}" placeholder="Enter 10 digits" required /></div>
                   </label>
                 ) : (
                   <>
@@ -1061,13 +1062,18 @@ function AuthModal({ open, notice, onClose, onSuccess }: { open: boolean; notice
             ) : (
               <form className="auth-form" onSubmit={submitSignup}>
                 <label><span>Full Name</span><div className="auth-input-icon"><UserRound /><input name="name" required placeholder="Enter your full name" autoComplete="name" /></div></label>
-                <label><span>Mobile Number</span><div className="auth-phone-input"><span className="country-code">🇮🇳 +91<ChevronDown /></span><input name="mobile" type="tel" inputMode="numeric" pattern="[0-9]{10}" placeholder="Enter your mobile number" required /></div></label>
+                <label><span>Mobile Number</span><div className="auth-phone-input"><span className="country-code">🇮🇳 +91<ChevronDown /></span><input name="mobile" type="tel" inputMode="numeric" pattern="[0-9]{10}" placeholder="Enter 10 digits" required /></div></label>
                 <label><span>Email Address</span><div className="auth-input-icon"><Mail /><input name="email" type="email" placeholder="Enter your email address" autoComplete="email" required /></div></label>
                 <label><span>Create Password</span><div className="auth-password-input"><LockKeyhole /><input name="password" type={showPassword ? 'text' : 'password'} minLength={8} maxLength={128} required placeholder="Minimum 8 characters" autoComplete="new-password" /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff /> : <Eye />}</button></div></label>
                 <label className="auth-terms"><input type="checkbox" required /><span>I agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms &amp; Conditions</a> and <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a></span></label>
                 <button className="button button-primary" type="submit" disabled={authLoading}>{authLoading ? 'Sending…' : <>Create Account <ArrowRight /></>}</button>
               </form>
             )}
+
+            {view === 'login' && <>
+              <p className="auth-security"><LockKeyhole /> Your information is protected and handled according to our Privacy Policy.</p>
+              <p className="auth-login-terms">By logging in, you agree to our <a href="/terms" target="_blank" rel="noreferrer">Terms &amp; Conditions</a> and <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</p>
+            </>}
 
             <p className="auth-switch">
               {view === 'login'
@@ -3135,6 +3141,7 @@ function DashboardPage({ user, onLogout }: { user: AuthUser; onLogout: () => voi
   const initialHash = standalonePages[window.location.hash] ? window.location.hash : '#dashboard-overview'
   const [activeNav, setActiveNav] = useState(initialHash)
   const [page, setPage] = useState<DashboardPage>(standalonePages[initialHash] ?? 'overview')
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => (localStorage.getItem('scorenow-dashboard-theme') === 'dark' ? 'dark' : 'light'))
   const toggleTheme = () => setTheme((current) => {
     const next = current === 'dark' ? 'light' : 'dark'
@@ -3142,6 +3149,7 @@ function DashboardPage({ user, onLogout }: { user: AuthUser; onLogout: () => voi
     return next
   })
   const openNav = (event: ReactMouseEvent<HTMLAnchorElement>, href: string) => {
+    setMobileMoreOpen(false)
     setActiveNav(href)
     const standalone = standalonePages[href]
     if (standalone) {
@@ -3292,28 +3300,34 @@ function DashboardPage({ user, onLogout }: { user: AuthUser; onLogout: () => voi
   }
   // Report-only sections fall back to the bureau purchase section until a report exists.
   const reportLink = (target: string) => (activeReport ? target : '#credit-reports')
-  const navItems: { label: string; href: string; sub?: boolean }[] = [
-    { label: 'Credit score', href: '#dashboard-overview' },
+  const navItems: { label: string; href: string; sub?: boolean; icon?: string }[] = [
+    { label: 'Credit score', href: '#dashboard-overview', icon: '/icons-3d/image-953d8caf7b33e789.png' },
     { label: 'Score predictor', href: reportLink('#predictor') },
-    { label: 'Download report', href: reportLink('#my-report') },
+    { label: 'Download report', href: reportLink('#my-report'), icon: '/icons-3d/image-595dc8b28b982a37.png' },
     { label: 'Report insights', href: reportLink('#all-accounts') },
     { label: 'All accounts', href: reportLink('#all-accounts'), sub: true },
     { label: 'Credit card utilisation', href: reportLink('#utilisation'), sub: true },
     { label: 'Credit enquiries', href: reportLink('#enquiries'), sub: true },
     { label: 'Payment history', href: reportLink('#payments'), sub: true },
     { label: 'Credit age', href: reportLink('#age'), sub: true },
-    { label: 'Personal details', href: reportLink('#personal-details') },
-    { label: 'Offers', href: '#credit-cards' },
+    { label: 'Personal details', href: reportLink('#personal-details'), icon: '/icons-3d/image-323f6902b5183bba.png' },
+    { label: 'Offers', href: '#credit-cards', icon: '/icons-3d/image-1d4a9bf1ec71ab79.png' },
     { label: 'My plan', href: '#my-plan' },
-    { label: 'Improve score', href: '#credit-learning' },
+    { label: 'Improve score', href: '#credit-learning', icon: '/icons-3d/image-8fb4f1c790ba8c5a.png' },
     { label: 'Loan payment', href: '#loan-payment' },
     { label: 'Fixed deposits', href: '#fixed-deposits' },
     { label: 'Payments & invoices', href: '#payments-invoices' },
     { label: 'Plans & services', href: '#plans-services' },
     { label: 'Health assessment', href: '#health-assessment' },
     { label: 'My profile', href: '#settings' },
-    { label: 'FAQs', href: '#help-support' },
+    { label: 'FAQs', href: '#help-support', icon: '/icons-3d/image-7e7a446b84557e61.png' },
     { label: 'Contact us', href: '#help-support' },
+  ]
+  const mobileNavItems = [
+    { label: 'Home', href: '#dashboard-overview', icon: '/icons-3d/image-953d8caf7b33e789.png' },
+    { label: 'Reports', href: '#credit-reports', icon: '/icons-3d/image-595dc8b28b982a37.png' },
+    { label: 'Offers', href: '#credit-cards', icon: '/icons-3d/image-1d4a9bf1ec71ab79.png' },
+    { label: 'Help', href: '#help-support', icon: '/icons-3d/image-7e7a446b84557e61.png' },
   ]
 
   const applyReportResult = (result: DashboardStatus, bureau: BureauId) => {
@@ -3474,9 +3488,10 @@ function DashboardPage({ user, onLogout }: { user: AuthUser; onLogout: () => voi
       </header>
 
       <div className="sn-wrap">
-        <nav className="sn-nav" aria-label="Dashboard">
-          {navItems.map(({ label, href, sub }) => (
-            <a key={label} href={href} className={`${sub ? 'sub' : ''}${activeNav === href && !sub ? ' active' : ''}`} aria-current={activeNav === href ? 'page' : undefined} onClick={(event) => openNav(event, href)}>{label}</a>
+        {mobileMoreOpen && <button className="sn-nav-backdrop" type="button" aria-label="Close all sections menu" onClick={() => setMobileMoreOpen(false)} />}
+        <nav id="mobile-dashboard-sections" className={`sn-nav${mobileMoreOpen ? ' is-open' : ''}`} aria-label="Dashboard">
+          {navItems.map(({ label, href, sub, icon }) => (
+            <a key={label} href={href} className={`${sub ? 'sub' : ''}${activeNav === href && !sub ? ' active' : ''}`} aria-current={activeNav === href ? 'page' : undefined} onClick={(event) => openNav(event, href)}>{icon && <img className="sn-nav-icon" src={icon} alt="" aria-hidden="true" />}{label}</a>
           ))}
         </nav>
 
@@ -3842,6 +3857,18 @@ function DashboardPage({ user, onLogout }: { user: AuthUser; onLogout: () => voi
           </>}
         </main>
       </div>
+      <nav className="sn-mobile-nav" aria-label="Mobile dashboard navigation">
+        {mobileNavItems.map(({ label, href, icon }) => (
+          <a key={label} href={href} className={activeNav === href ? 'active' : ''} aria-current={activeNav === href ? 'page' : undefined} onClick={(event) => openNav(event, href)}>
+            <img src={icon} alt="" aria-hidden="true" />
+            <span>{label}</span>
+          </a>
+        ))}
+        <button type="button" className={mobileMoreOpen ? 'active' : ''} aria-expanded={mobileMoreOpen} aria-controls="mobile-dashboard-sections" onClick={() => setMobileMoreOpen((open) => !open)}>
+          <img src="/icons-3d/image-595dc8b28b982a37.png" alt="" aria-hidden="true" />
+          <span>More</span>
+        </button>
+      </nav>
       {simCheckout && <SimulatedCheckout
         checkout={simCheckout}
         onDismiss={() => { simCheckout.done(); setSimCheckout(null) }}
@@ -4279,7 +4306,7 @@ function CreditScorePage() {
   )
 }
 
-type AdminRole = 'owner' | 'manager' | 'support' | 'analyst' | 'partner' | 'agent'
+type AdminRole = 'owner' | 'manager' | 'support' | 'analyst' | 'partner' | 'agent' | 'legal_team'
 
 type AdminActivity = {
   summary: {
@@ -4354,8 +4381,8 @@ type AdminAnalytics = {
   bureaus: { bureau: string; paid_orders: number; revenue: number; completed: number; failed: number }[]
 }
 
-type AdminSectionId = 'leads' | 'agentTypes' | 'overview' | 'customers' | 'reports' | 'analytics' | 'tickets' | 'journey' | 'team' | 'failed' | 'health' | 'audit' | 'partners' | 'portal' | 'applications' | 'earnings' | 'monitor' | 'crm' | 'partnerApplications' | 'work' | 'content' | 'testimonials' | 'assessments' | 'ops' | 'neha' | 'agents' | 'followups' | 'hr'
-const defaultAdminSection = (role?: AdminRole): AdminSectionId => role === 'support' ? 'customers' : role === 'analyst' ? 'analytics' : role === 'agent' ? 'work' : role === 'partner' ? 'portal' : 'overview'
+type AdminSectionId = 'leads' | 'agentTypes' | 'overview' | 'customers' | 'reports' | 'analytics' | 'tickets' | 'journey' | 'team' | 'failed' | 'health' | 'audit' | 'partners' | 'portal' | 'applications' | 'earnings' | 'monitor' | 'crm' | 'partnerApplications' | 'work' | 'content' | 'testimonials' | 'assessments' | 'ops' | 'neha' | 'agents' | 'followups' | 'hr' | 'legalCases'
+const defaultAdminSection = (role?: AdminRole): AdminSectionId => role === 'legal_team' ? 'legalCases' : role === 'support' ? 'customers' : role === 'analyst' ? 'analytics' : role === 'agent' ? 'work' : role === 'partner' ? 'portal' : 'overview'
 // Falls back to the first page a narrowed staff account can still open.
 const firstAllowedSection = (role: AdminRole | undefined, modules: string[] | null): AdminSectionId => {
   const preferred = defaultAdminSection(role)
@@ -4479,6 +4506,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   const [adminModules, setAdminModules] = useState<string[] | null>(null)
   const [accessTarget, setAccessTarget] = useState<AdminTeamMember | null>(null)
   const [activeSection, setActiveSection] = useState<AdminSectionId>('overview')
+  const [mobileAdminMenuOpen, setMobileAdminMenuOpen] = useState(false)
   const [authState, setAuthState] = useState<'checking' | 'signed-out' | 'signed-in'>(token ? 'checking' : 'signed-out')
   const [loginError, setLoginError] = useState('')
   const [reportError, setReportError] = useState('')
@@ -4635,7 +4663,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   }, [authState, token, isPartnerRole])
 
   useEffect(() => {
-    if (authState !== 'signed-in' || !token || isPartnerRole) return
+    if (authState !== 'signed-in' || !token || isPartnerRole || adminRole === 'legal_team') return
     let cancelled = false
     fetch(`${apiUrl}/api/admin/attention`, { headers: { Authorization: 'Bearer ' + token } })
       .then(async (response) => {
@@ -4645,7 +4673,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
       })
       .catch(() => undefined)
     return () => { cancelled = true }
-  }, [authState, token, activityRefresh, sectionRefresh, activeSection, isPartnerRole])
+  }, [authState, token, activityRefresh, sectionRefresh, activeSection, isPartnerRole, adminRole])
 
   useEffect(() => {
     if (authState !== 'signed-in') return
@@ -5244,6 +5272,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
     { id: 'monitor', label: 'Partner monitor', icon: ShieldCheck, roles: ['owner', 'manager'] },
     { id: 'assessments', label: 'Health assessments', icon: ShieldCheck, roles: ['owner', 'manager', 'support'] },
     { id: 'ops', label: 'Operations', icon: Settings, roles: ['owner', 'manager', 'support', 'analyst'] },
+    { id: 'legalCases', label: 'Legal cases', icon: FileCheck2, roles: ['owner', 'manager', 'legal_team'] },
     { id: 'portal', label: adminRole === 'partner' ? 'Refer a customer' : 'My referrals', icon: Handshake, roles: ['partner', 'agent'] },
     { id: 'applications', label: 'Application progress', icon: Clock3, roles: ['partner'] },
     { id: 'earnings', label: 'Earnings', icon: BadgeIndianRupee, roles: ['partner'] },
@@ -5258,7 +5287,22 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   }
   const sectionAllowedByModules = (id: AdminSectionId) => !adminModules || (sectionModules[id] ?? []).every((module) => adminModules.includes(module))
   const visibleAdminSections = adminSections.filter((section) => (section.roles.includes(adminRole) && sectionAllowedByModules(section.id)) || (isPartnerRole && partnerPages.includes(section.id)))
+  const mobileAdminPriority: AdminSectionId[] = ['overview', 'customers', 'reports', 'tickets', 'legalCases', 'portal', 'applications', 'earnings', 'work', 'crm', 'followups']
+  const mobileAdminSections = [
+    ...mobileAdminPriority.map((id) => visibleAdminSections.find((section) => section.id === id))
+      .filter((section): section is (typeof visibleAdminSections)[number] => Boolean(section)),
+    ...visibleAdminSections.filter((section) => !mobileAdminPriority.includes(section.id)),
+  ].slice(0, 4)
+  const mobileAdminIcons: Partial<Record<AdminSectionId, string>> = {
+    overview: '/icons-3d/image-953d8caf7b33e789.png',
+    customers: '/icons-3d/image-323f6902b5183bba.png',
+    reports: '/icons-3d/image-595dc8b28b982a37.png',
+    tickets: '/icons-3d/image-7e7a446b84557e61.png',
+    legalCases: '/icons-3d/image-595dc8b28b982a37.png',
+    portal: '/icons-3d/image-1d4a9bf1ec71ab79.png',
+  }
   const changeAdminSection = (section: AdminSectionId) => {
+    setMobileAdminMenuOpen(false)
     setSectionError('')
     setActionNotice(null)
     // Re-selecting the current section triggers a refresh instead of a loading state that never resolves.
@@ -5271,11 +5315,12 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
       return
     }
     setActiveSection(section)
+    if (window.matchMedia('(max-width: 800px)').matches) window.scrollTo({ top: 0 })
     if (section !== 'overview' && section !== 'reports') setSectionLoading(true)
   }
   const sectionHasData: Record<AdminSectionId, boolean> = {
     overview: Boolean(activity), reports: Boolean(report), customers: customers.length > 0, analytics: Boolean(analytics),
-    journey: Boolean(analytics) && journeyCustomers.length > 0, tickets: tickets.length > 0, team: team.length > 0 || Boolean(primaryAdmin), neha: nehaConversations.length > 0,
+    journey: Boolean(analytics) && journeyCustomers.length > 0, tickets: tickets.length > 0, team: team.length > 0 || Boolean(primaryAdmin), neha: nehaConversations.length > 0, legalCases: true,
     failed: Boolean(failedOps), health: Boolean(health), audit: Boolean(auditLog), partners: true, portal: true, applications: true, earnings: true, monitor: true, crm: true, leads: true, partnerApplications: true, agentTypes: true, work: true, content: true, agents: true, followups: true, testimonials: true, assessments: true, ops: true, hr: true,
   }
   const sectionIsLoading = activeSection === 'overview' ? activityLoading : activeSection === 'reports' ? loading : sectionLoading
@@ -5343,10 +5388,11 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
           </form>
         </> : <PortalLogin portal={portal} loading={loading} error={loginError} onSubmit={signIn} />}
       </section> : <div className="admin-layout">
-        <aside className="admin-sidebar">
+        {mobileAdminMenuOpen && <button className="admin-mobile-backdrop" type="button" aria-label="Close all sections menu" onClick={() => setMobileAdminMenuOpen(false)} />}
+        <aside className={`admin-sidebar${mobileAdminMenuOpen ? ' is-mobile-menu-open' : ''}`}>
           <div className="admin-sidebar-identity"><span>ADMINISTRATOR</span><strong>{adminId}</strong><small>{adminRole}{adminRole === 'agent' && agentAccess.label ? ` · ${agentAccess.label}` : ''}</small></div>
           <AdminSessionExpiryBanner token={token} onExpired={signOut} />
-          <nav aria-label="Admin sections">{visibleAdminSections.map((section) => { const Icon = section.icon; return <button key={section.id} type="button" className={activeSection === section.id ? 'active' : ''} onClick={() => changeAdminSection(section.id)}><Icon /><span>{section.label}</span>{Boolean(section.badge) && <em className="admin-nav-badge" aria-label={`${section.badge} need attention`}>{section.badge}</em>}</button> })}</nav>
+          <nav id="admin-mobile-sections" aria-label="Admin sections">{visibleAdminSections.map((section) => { const Icon = section.icon; return <button key={section.id} type="button" className={activeSection === section.id ? 'active' : ''} onClick={() => changeAdminSection(section.id)}><Icon /><span>{section.label}</span>{Boolean(section.badge) && <em className="admin-nav-badge" aria-label={`${section.badge} need attention`}>{section.badge}</em>}</button> })}</nav>
           <p>Private operations workspace</p>
         </aside>
         <div className="admin-content">
@@ -5693,6 +5739,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
           )}
         </>
         : activeSection === 'work' ? <AgentWorkQueue token={token} />
+        : activeSection === 'legalCases' ? <LegalCases token={token} refreshKey={sectionRefresh} />
         : activeSection === 'hr' ? <PeopleHub token={token} role={adminRole} who={agentAccess.label ? `${adminId} · ${agentAccess.label}` : adminId} refreshKey={sectionRefresh} />
         : activeSection === 'crm' || activeSection === 'leads' ? <CrmHub token={token} refreshKey={sectionRefresh} role={adminRole} who={agentAccess.label ? `${adminId} · ${agentAccess.label}` : adminId}
             customers={['owner', 'manager', 'support'].includes(adminRole) ? <CrmManagement token={token} role={adminRole} refreshKey={sectionRefresh} /> : undefined} />        : activeSection === 'partnerApplications' ? <><div className="admin-heading"><span>PARTNER OPERATIONS</span><h1>Partner Application Review</h1><p>Review customer data submitted by partners, verify documents, and approve or return applications.</p></div><PartnerApplications token={token} role={adminRole === 'owner' ? 'owner' : 'manager'} /></>        : activeSection === 'agentTypes' ? <AgentTypesManager token={token} canEditTypes={adminRole === 'owner'} />        : activeSection === 'content' ? <AdminSiteContent token={token} refreshKey={sectionRefresh} />        : activeSection === 'testimonials' ? <AdminTestimonials token={token} refreshKey={sectionRefresh} />        : activeSection === 'partners' ? <PartnerManagement token={token} refreshKey={sectionRefresh} />
@@ -5708,7 +5755,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
             <form className="admin-management-form" onSubmit={(event) => void inviteAdmin(event)}>
               <label>Full name<input name="fullName" minLength={2} maxLength={120} required /></label>
               <label>Email (login ID)<input name="email" type="email" required /></label>
-              <label>Role<select name="role" value={inviteRole} onChange={(event) => setInviteRole(event.target.value as AdminRole)}><option value="manager">Manager — customers, analytics, tickets, reports</option><option value="support">Support — customer help and tickets</option><option value="analyst">Analyst — analytics and funnel</option><option value="partner">Partner — own referred customers and earnings</option><option value="agent">Agent — referred customers under a partner</option></select></label>
+              <label>Role<select name="role" value={inviteRole} onChange={(event) => setInviteRole(event.target.value as AdminRole)}><option value="manager">Manager — customers, analytics, tickets, reports</option><option value="support">Support — customer help and tickets</option><option value="analyst">Analyst — analytics and funnel</option><option value="partner">Partner — own referred customers and earnings</option><option value="agent">Agent — referred customers under a partner</option><option value="legal_team">Legal Team — legal cases and documents only</option></select></label>
               {inviteRole === 'agent' && <AgentTypeSelect token={token} />}
               {inviteRole === 'agent' && <label>Partner (optional)<select name="partnerEmail" defaultValue=""><option value="">No partner</option>{partnerOptions.map((partner) => <option value={partner.email} key={partner.email}>{partner.full_name} ({partner.email})</option>)}</select></label>}
               <label>Password (min 12 characters, optional)<input name="password" type="password" minLength={12} autoComplete="new-password" /></label>
@@ -5790,6 +5837,21 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
             <div className="admin-dialog-actions"><button className="button button-outline" type="button" onClick={closeDialogs}>Cancel</button><button className="button button-primary" type="submit" disabled={dialogBusy}>{dialogBusy ? 'Creating…' : 'Create follow-up'}</button></div>
           </form>}
         </div>}
+        <nav className="admin-mobile-nav" aria-label="Mobile operations navigation">
+          {mobileAdminSections.map((section) => {
+            const Icon = section.icon
+            const icon3d = mobileAdminIcons[section.id]
+            return <button key={section.id} type="button" className={activeSection === section.id ? 'active' : ''} aria-current={activeSection === section.id ? 'page' : undefined} aria-label={section.label} onClick={() => changeAdminSection(section.id)}>
+              {icon3d ? <img src={icon3d} alt="" aria-hidden="true" /> : <Icon aria-hidden="true" />}
+              <span>{section.label}</span>
+              {Boolean(section.badge) && <em>{section.badge}</em>}
+            </button>
+          })}
+          {visibleAdminSections.length > mobileAdminSections.length && <button type="button" className={mobileAdminMenuOpen ? 'active' : ''} aria-expanded={mobileAdminMenuOpen} aria-controls="admin-mobile-sections" aria-label="Show all admin sections" onClick={() => setMobileAdminMenuOpen((open) => !open)}>
+            <img src="/icons-3d/image-595dc8b28b982a37.png" alt="" aria-hidden="true" />
+            <span>More</span>
+          </button>}
+        </nav>
       </div>}
     </main>
   )

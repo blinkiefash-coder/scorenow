@@ -1,4 +1,4 @@
-export type PortalId = 'admin' | 'superadmin' | 'partner' | 'employee'
+export type PortalId = 'admin' | 'superadmin' | 'partner' | 'employee' | 'legal'
 
 export type PortalConfig = {
   id: PortalId
@@ -71,6 +71,20 @@ export const portals: Record<PortalId, PortalConfig> = {
     description: 'Manage customer cases, track tasks and collaborate with your team through one protected employee portal.',
     stats: [{ value: 'Cases', label: 'Track & update' }, { value: 'Reports', label: 'Daily insights' }, { value: 'Support', label: 'Internal help' }],
     footer: '🔒 Employee sessions are protected',
+  },
+  legal: {
+    id: 'legal',
+    path: '/legal',
+    roles: ['legal_team'],
+    title: 'Legal Team sign in',
+    badge: '⚖️ Restricted legal workspace',
+    subtitle: 'Use your Legal Team email or ID, password and PIN.',
+    idLabel: 'Legal Team email or ID',
+    idPlaceholder: 'legal@scorenow.in',
+    headline: 'A focused workspace for legal casework.',
+    description: 'Review assigned legal cases, update case progress, and securely manage supporting documents.',
+    stats: [{ value: 'Cases', label: 'Legal matters' }, { value: 'Documents', label: 'Protected records' }, { value: 'Access', label: 'Role restricted' }],
+    footer: '🔒 Legal Team sessions are protected',
   },
 }
 

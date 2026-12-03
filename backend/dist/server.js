@@ -21,6 +21,7 @@ import { PayoutError, payPendingCommissions } from "./payouts.js";
 import { normalizeReport } from "./reportParser.js";
 import { addHoliday, adjustPayroll, applyLeave, attendanceRegister, cancelLeave, cancelRequest, createRequest, decideLeave, decideRequest, generatePayroll, getHrDashboard, getPayroll, HrError, initializeHr, isHrEmployee, markOwnAttendance, payPayroll, postAnnouncement, removeAnnouncement, removeHoliday, setAttendance, setHrMailer, updateEmployee, updatePolicy, } from "./hr.js";
 import { createLead, deleteLead, getLead, initializeLeads, LeadError, listLeads, runLeadAction, setPartnerArea, runLeadEscalation, setLeadMailer } from "./leads.js";
+import { addLegalCaseDocument, createLegalCase, getLegalCase, getLegalCaseDocument, getLegalCaseDocuments, initializeLegalCases, LEGAL_CASE_CATEGORIES, LEGAL_CASE_ESCALATIONS, LEGAL_CASE_PRIORITIES, LEGAL_CASE_STATUSES, LEGAL_DOCUMENT_TYPES, legalCaseDatabaseId, listLegalCases, updateLegalCase, } from "./legalCases.js";
 const app = express();
 const port = Number(process.env.PORT) || 3000;
 app.set("trust proxy", 1);
@@ -74,6 +75,11 @@ const requireAdmin = async (request, response, next) => {
     response.locals.adminAgentType = admin.agent_type ?? null;
     response.locals.adminAgentTypeLabel = admin.agent_type_label ?? null;
     response.locals.adminCanCheckBureau = admin.role === "owner" || admin.role === "manager" || (admin.role === "agent" && admin.can_check_bureau);
+    const path = request.baseUrl + request.path;
+    if (admin.role === "legal_team" && !/^\/api\/admin\/(?:session(?:\/extend)?|logout|legal(?:\/|$))$/.test(path)) {
+        response.status(403).json({ message: "Legal Team accounts can only access legal cases and documents." });
+        return;
+    }
     // Staff accounts may be narrowed to specific modules by the Super Admin; enforced here for every admin route.
     const module = adminModuleForPath(request.baseUrl + request.path);
     if (module && isStaffRole(admin.role) && !staffModules(admin.role, admin.permissions ?? null).includes(module)) {
@@ -157,7 +163,7 @@ const requireBureauAccess = (request, response, next) => {
     }
     next();
 };
-const portalPathForRole = (role) => role === "partner" ? "/partner" : ["agent", "support", "analyst"].includes(role) ? "/employee" : role === "owner" ? "/superadmin" : "/admin";
+const portalPathForRole = (role) => role === "partner" ? "/partner" : role === "legal_team" ? "/legal" : ["agent", "support", "analyst"].includes(role) ? "/employee" : role === "owner" ? "/superadmin" : "/admin";
 // Pages the superadmin can open to partner and agent logins. Ids match the admin sidebar section ids.
 // Only customer pages can be opened to partners and agents, and those are scoped to their own customers.
 const PARTNER_PAGE_IDS = ["customers"];
@@ -357,7 +363,7 @@ app.post("/api/admin/login", async (request, response) => {
 });
 app.get("/api/admin/session", requireAdmin, async (request, response) => {
     const role = sessionAdminRole(response);
-    const hrAccess = role === "owner" || role === "manager" ? "admin" : role !== "partner" && await isHrEmployee(sessionAdminId(response)).catch(() => false) ? "self" : null;
+    const hrAccess = role === "owner" || role === "manager" ? "admin" : role !== "partner" && role !== "legal_team" && await isHrEmployee(sessionAdminId(response)).catch(() => false) ? "self" : null;
     response.json({
         adminId: sessionAdminId(response), role, expiresAt: response.locals.adminExpiresAt,
         modules: isStaffRole(role) ? staffModules(role, sessionPermissions(response)) : null,
@@ -1032,7 +1038,7 @@ app.post("/api/admin/team/invitations", requireAdmin, requireAdminRoles("owner")
     const parentEmail = role === "agent" && request.body.partnerEmail ? String(request.body.partnerEmail).trim().toLowerCase() : null;
     const primaryEmail = await getPrimaryAdminEmail();
     if (fullName.length < 2 || fullName.length > 120 || !/^\S+@\S+\.\S+$/.test(email) ||
-        !["manager", "support", "analyst", "partner", "agent"].includes(role) || email === primaryEmail ||
+        !["manager", "support", "analyst", "partner", "agent", "legal_team"].includes(role) || email === primaryEmail ||
         (role === "agent" && parentEmail !== null && !/^\S+@\S+\.\S+$/.test(parentEmail))) {
         response.status(400).json({ message: "Enter a valid name, email, and non-owner role." });
         return;
@@ -1166,6 +1172,182 @@ app.patch("/api/admin/team/:email/status", requireAdmin, requireAdminRoles("owne
         event: status === "disabled" ? "account_disabled" : "account_enabled", targetEmail: email,
     });
     response.json({ ok: true });
+});
+const LEGAL_CASE_ROLES = ["owner", "manager", "legal_team"];
+const LEGAL_DEPARTMENTS = ["Customer Support", "Accounts & Billing", "Compliance", "Operations"];
+const isLegalOption = (value, options) => options.includes(value);
+const isLegalDate = (value) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value))
+        return false;
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+};
+const legalCaseInputFrom = (body) => {
+    if (!body || typeof body !== "object")
+        return null;
+    const data = body;
+    const clientName = String(data.clientName ?? "").trim();
+    const institution = String(data.institution ?? "").trim();
+    const category = String(data.category ?? "");
+    const status = String(data.status ?? "");
+    const escalation = String(data.escalation ?? "");
+    const priority = String(data.priority ?? "");
+    const assignedTo = String(data.assignedTo ?? "").trim();
+    const openedOn = String(data.openedOn ?? "");
+    const dueOn = String(data.dueOn ?? "");
+    const department = String(data.department ?? "");
+    const notes = String(data.notes ?? "").trim();
+    if (clientName.length < 2 || clientName.length > 120 || institution.length < 2 || institution.length > 120 ||
+        !isLegalOption(category, LEGAL_CASE_CATEGORIES) || !isLegalOption(status, LEGAL_CASE_STATUSES) ||
+        !isLegalOption(escalation, LEGAL_CASE_ESCALATIONS) || !isLegalOption(priority, LEGAL_CASE_PRIORITIES) ||
+        typeof data.rbi !== "boolean" || assignedTo.length > 120 || !isLegalDate(openedOn) || !isLegalDate(dueOn) ||
+        dueOn < openedOn || !isLegalOption(department, ["", ...LEGAL_DEPARTMENTS]) || notes.length > 2000)
+        return null;
+    return { clientName, institution, category, status, escalation, rbi: data.rbi, priority, assignedTo, openedOn, dueOn, department, notes };
+};
+const legalDocumentUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+    fileFilter: (_request, file, callback) => {
+        if (!allowedReportTypes.has(file.mimetype)) {
+            callback(new Error("Only PDF, JPG, and PNG case documents are accepted."));
+            return;
+        }
+        callback(null, true);
+    },
+});
+const parseLegalDocumentUpload = (request, response, next) => {
+    legalDocumentUpload.single("file")(request, response, (error) => {
+        if (!error) {
+            next();
+            return;
+        }
+        if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
+            response.status(413).json({ message: "Case documents must be no larger than 5 MB." });
+            return;
+        }
+        response.status(400).json({ message: error instanceof Error ? error.message : "Unable to read the case document." });
+    });
+};
+app.get("/api/admin/legal/cases", requireAdmin, requireAdminRoles(...LEGAL_CASE_ROLES), async (request, response) => {
+    const q = String(request.query.q ?? "").trim().slice(0, 100);
+    const status = String(request.query.status ?? "");
+    if (status && !isLegalOption(status, LEGAL_CASE_STATUSES)) {
+        response.status(400).json({ message: "Choose a valid case status." });
+        return;
+    }
+    try {
+        response.json({ cases: await listLegalCases({ q, status }) });
+    }
+    catch (error) {
+        console.error("Legal case list failed", error);
+        response.status(500).json({ message: "Unable to load legal cases." });
+    }
+});
+app.post("/api/admin/legal/cases", requireAdmin, requireAdminRoles(...LEGAL_CASE_ROLES), async (request, response) => {
+    const input = legalCaseInputFrom(request.body);
+    if (!input) {
+        response.status(400).json({ message: "Enter valid case details and dates." });
+        return;
+    }
+    try {
+        const legalCase = await createLegalCase(input, sessionAdminId(response));
+        auditAdmin(request, response, "legal_case_created", { type: "legal_case", id: legalCase.id });
+        response.status(201).json({ case: legalCase });
+    }
+    catch (error) {
+        console.error("Legal case creation failed", error);
+        response.status(500).json({ message: "Unable to create the legal case." });
+    }
+});
+app.get("/api/admin/legal/cases/:caseRef", requireAdmin, requireAdminRoles(...LEGAL_CASE_ROLES), async (request, response) => {
+    const caseRef = String(request.params.caseRef);
+    if (!legalCaseDatabaseId(caseRef)) {
+        response.status(400).json({ message: "Choose a valid legal case." });
+        return;
+    }
+    try {
+        const legalCase = await getLegalCase(caseRef);
+        if (!legalCase) {
+            response.status(404).json({ message: "Legal case not found." });
+            return;
+        }
+        response.json({ case: legalCase, documents: await getLegalCaseDocuments(caseRef) });
+    }
+    catch (error) {
+        console.error("Legal case load failed", error);
+        response.status(500).json({ message: "Unable to load this legal case." });
+    }
+});
+app.put("/api/admin/legal/cases/:caseRef", requireAdmin, requireAdminRoles(...LEGAL_CASE_ROLES), async (request, response) => {
+    const caseRef = String(request.params.caseRef);
+    const input = legalCaseInputFrom(request.body);
+    if (!legalCaseDatabaseId(caseRef) || !input) {
+        response.status(400).json({ message: "Enter valid case details and dates." });
+        return;
+    }
+    try {
+        const legalCase = await updateLegalCase(caseRef, input, sessionAdminId(response));
+        if (!legalCase) {
+            response.status(404).json({ message: "Legal case not found." });
+            return;
+        }
+        auditAdmin(request, response, "legal_case_updated", { type: "legal_case", id: caseRef });
+        response.json({ case: legalCase });
+    }
+    catch (error) {
+        console.error("Legal case update failed", error);
+        response.status(500).json({ message: "Unable to update this legal case." });
+    }
+});
+app.post("/api/admin/legal/cases/:caseRef/documents", requireAdmin, requireAdminRoles(...LEGAL_CASE_ROLES), parseLegalDocumentUpload, async (request, response) => {
+    const caseRef = String(request.params.caseRef);
+    const file = request.file;
+    const documentType = String(request.body.type ?? "");
+    if (!legalCaseDatabaseId(caseRef) || !file || !isLegalOption(documentType, LEGAL_DOCUMENT_TYPES)) {
+        response.status(400).json({ message: "Choose a valid legal case, document type, and file." });
+        return;
+    }
+    const fileName = path.basename(file.originalname).replace(/[^\w .()-]/g, "_").slice(0, 180) || "case-document";
+    try {
+        const document = await addLegalCaseDocument(caseRef, {
+            type: documentType, fileName, mimeType: file.mimetype, content: file.buffer,
+        }, sessionAdminId(response));
+        if (!document) {
+            response.status(404).json({ message: "Legal case not found." });
+            return;
+        }
+        auditAdmin(request, response, "legal_case_document_uploaded", { type: "legal_case", id: caseRef, details: { fileName, documentType } });
+        response.status(201).json({ document });
+    }
+    catch (error) {
+        console.error("Legal case document upload failed", error);
+        response.status(500).json({ message: "Unable to save the case document." });
+    }
+});
+app.get("/api/admin/legal/cases/:caseRef/documents/:documentId", requireAdmin, requireAdminRoles(...LEGAL_CASE_ROLES), async (request, response) => {
+    const caseRef = String(request.params.caseRef);
+    const documentId = String(request.params.documentId);
+    if (!legalCaseDatabaseId(caseRef) || !/^\d+$/.test(documentId)) {
+        response.status(400).json({ message: "Choose a valid case document." });
+        return;
+    }
+    try {
+        const document = await getLegalCaseDocument(caseRef, documentId);
+        if (!document) {
+            response.status(404).json({ message: "Case document not found." });
+            return;
+        }
+        const safeName = document.file_name.replace(/["\\\r\n]/g, "_");
+        response.setHeader("Content-Disposition", `attachment; filename="${safeName}"`);
+        response.setHeader("Cache-Control", "private, no-store");
+        response.type(document.mime_type).send(document.content);
+        auditAdmin(request, response, "legal_case_document_downloaded", { type: "legal_case", id: caseRef, details: { fileName: safeName } });
+    }
+    catch (error) {
+        console.error("Legal case document download failed", error);
+        response.status(500).json({ message: "Unable to download this case document." });
+    }
 });
 const CRM_CUSTOMER_ROLES = ["owner", "manager", "support"];
 const crmCsvCell = (value) => {
@@ -2244,19 +2426,19 @@ app.patch("/api/admin/team/:email/access", requireAdmin, requireAdminRoles("owne
         response.status(400).json({ message: "Choose another account. You cannot change your own access or the primary Super Admin." });
         return;
     }
-    if (!["manager", "support", "analyst", "partner", "agent"].includes(role) || (parentEmail !== null && !EMAIL_PATTERN.test(parentEmail))) {
+    if (!["manager", "support", "analyst", "partner", "agent", "legal_team"].includes(role) || (parentEmail !== null && !EMAIL_PATTERN.test(parentEmail))) {
         response.status(400).json({ message: "Choose a valid role." });
         return;
     }
     const allowed = isStaffRole(role) ? STAFF_ROLE_MODULES[role]
         : role === "partner" ? PARTNER_ABILITIES : [];
-    let permissions = null;
+    let permissions = role === "legal_team" ? [] : null;
     if (rawPermissions !== null && rawPermissions !== undefined) {
         if (!Array.isArray(rawPermissions) || rawPermissions.some((item) => !allowed.includes(String(item)))) {
             response.status(400).json({ message: "Choose permissions from the list for this role." });
             return;
         }
-        permissions = [...new Set(rawPermissions.map(String))];
+        permissions = role === "legal_team" ? [] : [...new Set(rawPermissions.map(String))];
     }
     try {
         const before = await getAdminAccount(email);
@@ -4210,6 +4392,7 @@ const startServer = async () => {
     try {
         await initializeDatabase();
         await initializeLeads();
+        await initializeLegalCases();
         await initializeHr();
         setHrMailer(async (to, subject, text) => {
             const transport = createMailTransport();

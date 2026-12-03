@@ -5,7 +5,7 @@ import { roleLabel } from './adminAccessShared'
 
 type Notice = { tone: 'info' | 'error'; text: string }
 type StaffRole = 'manager' | 'support' | 'analyst'
-type ManagedRole = StaffRole | 'partner' | 'agent'
+type ManagedRole = StaffRole | 'partner' | 'agent' | 'legal_team'
 
 export type TeamMember = {
   email: string; full_name: string; role: ManagedRole; status: string; created_at: string
@@ -37,7 +37,7 @@ const PARTNER_ABILITY_LABELS: Record<string, string> = {
   manage_agents: 'Create, enable and disable their own agents',
 }
 const DEFAULT_PARTNER_ABILITIES = ['assign_agents']
-const ROLE_LABELS: Record<ManagedRole, string> = { manager: 'Admin', support: 'Support', analyst: 'Analyst', partner: 'Partner', agent: 'Agent' }
+const ROLE_LABELS: Record<ManagedRole, string> = { manager: 'Admin', support: 'Support', analyst: 'Analyst', partner: 'Partner', agent: 'Agent', legal_team: 'Legal Team' }
 
 // Super Admin editor for one account's role, module permissions, customer scope and parent partner.
 export function AccessEditor({ token, member, partners, onSaved, onClose }: {
@@ -50,10 +50,10 @@ export function AccessEditor({ token, member, partners, onSaved, onClose }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  const options = role === 'partner' ? Object.keys(PARTNER_ABILITY_LABELS) : role === 'agent' ? [] : STAFF_ROLE_MODULES[role as StaffRole]
+  const options = role === 'partner' ? Object.keys(PARTNER_ABILITY_LABELS) : role === 'agent' || role === 'legal_team' ? [] : STAFF_ROLE_MODULES[role as StaffRole]
   const changeRole = (next: ManagedRole) => {
     setRole(next)
-    setSelected(next === 'partner' ? DEFAULT_PARTNER_ABILITIES : next === 'agent' ? [] : [...STAFF_ROLE_MODULES[next as StaffRole]])
+    setSelected(next === 'partner' ? DEFAULT_PARTNER_ABILITIES : next === 'agent' || next === 'legal_team' ? [] : [...STAFF_ROLE_MODULES[next as StaffRole]])
   }
   const toggle = (value: string) => setSelected((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value])
 
@@ -100,12 +100,13 @@ export function AccessEditor({ token, member, partners, onSaved, onClose }: {
           {options.map((option) => <label key={option} className="admin-checkbox"><input type="checkbox" checked={selected.includes(option)} onChange={() => toggle(option)} /> {role === 'partner' ? PARTNER_ABILITY_LABELS[option] : MODULE_LABELS[option] ?? option}</label>)}
         </fieldset>}
 
-        {role !== 'partner' && role !== 'agent' && <fieldset className="access-editor-options">
+        {role !== 'partner' && role !== 'agent' && role !== 'legal_team' && <fieldset className="access-editor-options">
           <legend>Customer access</legend>
           <label className="admin-checkbox"><input type="radio" name="scope" checked={customerScope === 'all'} onChange={() => setCustomerScope('all')} /> All customers</label>
           <label className="admin-checkbox"><input type="radio" name="scope" checked={customerScope === 'assigned'} onChange={() => setCustomerScope('assigned')} /> Only customers assigned to this account</label>
         </fieldset>}
 
+        {role === 'legal_team' && <p className="access-editor-hint">Legal Team accounts are limited to legal cases and their documents.</p>}
         {role === 'agent' && <p className="access-editor-hint">Agents only ever see customers assigned to them and their own verification tasks.</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="admin-dialog-actions">

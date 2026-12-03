@@ -15,7 +15,7 @@ export function PortalLogin({ portal, loading, error, onSubmit }: Props) {
     <div className="portal-login">
       <section className="portal-side">
         <a className="portal-logo" href="/"><img src="/scorenow-logo-2026.jpg" alt="Scorenow – Improve Your Credit Score" /></a>
-        <div>
+        <div className="portal-intro">
           <h2>{portal.headline}</h2>
           <p>{portal.description}</p>
         </div>
