@@ -22,6 +22,7 @@ import 'package:scorenow_mobile/features/guides/guide_detail_screen.dart';
 import 'package:scorenow_mobile/features/guides/guides_screen.dart';
 import 'package:scorenow_mobile/features/home/home_screen.dart';
 import 'package:scorenow_mobile/features/landing/landing_page.dart';
+import 'package:scorenow_mobile/features/welcome/welcome_screen.dart';
 import 'package:scorenow_mobile/features/notifications/notifications_screen.dart';
 import 'package:scorenow_mobile/features/products/products_screen.dart';
 import 'package:scorenow_mobile/features/payments/my_payments_screen.dart';
@@ -72,7 +73,8 @@ GoRouter createRouter(AppServices services) {
     refreshListenable: services.auth,
     redirect: (context, state) => _redirect(services, state),
     routes: [
-      GoRoute(path: '/', builder: (context, state) => const GuestHomeScreen()),
+      GoRoute(path: '/', builder: (context, state) => const WelcomeScreen()),
+      GoRoute(path: '/explore', builder: (context, state) => const GuestHomeScreen()),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

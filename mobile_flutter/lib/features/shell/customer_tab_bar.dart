@@ -65,7 +65,7 @@ class CustomerTabBar extends StatelessWidget {
   }
 }
 
-class _TabButton extends StatelessWidget {
+class _TabButton extends StatefulWidget {
   const _TabButton({
     required this.item,
     required this.focused,
@@ -77,30 +77,68 @@ class _TabButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_TabButton> createState() => _TabButtonState();
+}
+
+class _TabButtonState extends State<_TabButton> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    if (widget.focused) _controller.forward();
+  }
+
+  @override
+  void didUpdateWidget(_TabButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.focused && !oldWidget.focused) {
+      _controller.forward();
+    } else if (!widget.focused && oldWidget.focused) {
+      _controller.reverse();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final tint = focused ? AppColors.blue : _idleTint;
-    return InkWell(
-      onTap: onTap,
+    final tint = Color.lerp(_idleTint, AppColors.blue, _controller.value) ?? _idleTint;
+    return GestureDetector(
+      onTap: widget.onTap,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            width: 40,
-            height: 28,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: focused ? const Color(0xFFEAF1FF) : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
+          ScaleTransition(
+            scale: Tween<double>(begin: 1.0, end: 1.1).animate(
+              CurvedAnimation(parent: _controller, curve: Curves.easeOut),
             ),
-            child: Icon(
-              focused ? item.activeIcon : item.icon,
-              size: 24,
-              color: tint,
+            child: Container(
+              width: 40,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Color.lerp(Colors.transparent, const Color(0xFFEAF1FF), _controller.value),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Icon(
+                widget.focused ? widget.item.activeIcon : widget.item.icon,
+                size: 24,
+                color: tint,
+              ),
             ),
           ),
           const SizedBox(height: 2),
           Text(
-            item.label,
+            widget.item.label,
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w700,
