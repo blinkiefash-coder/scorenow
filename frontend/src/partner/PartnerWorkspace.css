@@ -206,11 +206,47 @@ position:fixed;inset:0;z-index:40;display:flex;overflow:hidden;background:var(--
 .pw-mobile-top{display:none}
 
 /* existing admin components rendered inside the workspace */
-.pw .pw-legacy{min-width:0}
-.pw .pw-legacy .admin-heading h1{font-size:28px;font-weight:500;color:var(--brand)}
-.pw .pw-legacy .dashboard-card{background:var(--surface);border:1px solid var(--line);border-radius:26px;box-shadow:7px 7px 16px var(--sh2),-7px -7px 16px var(--sh1)}
-.pw .pw-legacy .button-primary{background:var(--grad);border-color:transparent;color:#fff;border-radius:99px}
-.pw .pw-legacy .button-outline{border-radius:99px}
+.pw .pw-legacy{min-width:0;font-family:inherit;color:var(--ink)}
+.pw .pw-legacy .admin-heading{margin:0 0 22px}
+.pw .pw-legacy .admin-heading>span{display:none}
+.pw .pw-legacy .admin-heading h1{margin:0;font:500 32px/1.2 Poppins,system-ui,sans-serif;color:var(--brand);letter-spacing:-.02em}
+.pw .pw-legacy .admin-heading h1::after{display:none}
+.pw .pw-legacy .admin-heading p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.pw .pw-legacy .admin-activity{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:0 0 16px}
+.pw .pw-legacy .admin-activity>.dashboard-card{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:6px;padding:20px;min-height:0}
+.pw .pw-legacy .admin-activity>.dashboard-card small{color:var(--muted);font-size:12px;font-weight:600}
+.pw .pw-legacy .admin-activity>.dashboard-card strong{font-size:28px;line-height:1.1;color:var(--brand);letter-spacing:-.02em}
+.pw .pw-legacy .dashboard-card{background:var(--surface);border:1px solid var(--line);border-radius:26px;box-shadow:7px 7px 16px var(--sh2),-7px -7px 16px var(--sh1);font-family:inherit}
+.pw .pw-legacy .admin-activity-card,.pw .pw-legacy .admin-management-card{padding:0;overflow:hidden;margin:0 0 16px}
+.pw .pw-legacy .dashboard-card-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:20px 20px 12px;border:0;background:none}
+.pw .pw-legacy .dashboard-card-heading strong{font-size:15px;font-weight:600;color:var(--ink)}
+.pw .pw-legacy .dashboard-card-heading small{font-size:12px;color:var(--muted);font-weight:500}
+.pw .pw-legacy .admin-table-wrap{background:none;border:0}
+.pw .pw-legacy .admin-activity-table{font-family:inherit;font-size:13px}
+.pw .pw-legacy .admin-activity-table th{background:none;color:var(--muted);font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;border-bottom:1px solid var(--line);padding:10px 20px}
+.pw .pw-legacy .admin-activity-table td{padding:14px 20px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px;line-height:1.5;color:var(--ink)}
+.pw .pw-legacy .admin-activity-table tr:last-child td{border-bottom:0}
+.pw .pw-legacy .admin-activity-table td strong{font-weight:600;font-size:13.5px}
+.pw .pw-legacy .admin-activity-table td:nth-child(2){white-space:nowrap}
+.pw .pw-legacy .application-progress li>small{white-space:nowrap}
+.pw .pw-legacy .application-progress li.complete>span{color:#fff}
+.pw .pw-legacy .admin-activity-empty{padding:24px 20px;color:var(--muted);font-size:13px;text-align:center}
+.pw .pw-legacy .application-progress{min-width:300px}
+.pw .pw-legacy .application-progress{border-radius:18px;background:var(--surface);border-color:var(--line)}
+.pw .pw-legacy .application-progress li>small{font-size:11.5px;font-weight:600;line-height:1.3;color:var(--muted)}
+.pw .pw-legacy .application-progress li.active>small,.pw .pw-legacy .application-progress li.complete>small{color:var(--brand)}
+.pw .pw-legacy td .button{margin-top:10px}
+.pw .pw-legacy .button{font-size:14px;font-weight:700;min-height:46px;padding:0 24px}
+.pw .pw-legacy .button-primary{background:var(--grad);border-color:transparent;color:#fff;border-radius:99px;font-family:inherit}
+.pw .pw-legacy .button-outline{border-radius:99px;font-family:inherit;background:var(--surface);border-color:var(--line);color:var(--brand)}
+.pw .pw-legacy details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px}
+.pw .pw-legacy .admin-management-form{padding:0 20px 20px}
+.pw .pw-legacy .admin-management-form label{font-family:inherit;font-size:12px;font-weight:600;color:var(--muted)}
+.pw .pw-legacy .admin-management-form :is(input,select){border-radius:99px;border:1px solid transparent;background:var(--surface);box-shadow:inset 3px 3px 7px var(--sh2),inset -3px -3px 7px var(--sh1);padding:10px 14px;font:inherit;font-size:13px;color:var(--ink);min-height:42px}
+.pw .pw-legacy .admin-management-form input[type=file]{border-radius:14px;padding:8px 12px}
+.pw .pw-legacy .admin-management-form .admin-consent{color:var(--ink);font-weight:500}
+.pw .pw-legacy .partner-referral-help{display:block;padding:0 20px 20px;color:var(--muted)}
+.pw .pw-legacy .dashboard-notice{border-radius:14px}
 
 @media(max-width:860px){
   .pw{flex-direction:column}
