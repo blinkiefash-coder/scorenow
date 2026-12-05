@@ -804,7 +804,7 @@ function maskEmail(email: string) {
 function AuthModal({ open, notice, onClose, onSuccess }: { open: boolean; notice?: string; onClose: () => void; onSuccess: (user: AuthUser) => void }) {
   const [view, setView] = useState<'login' | 'signup' | 'otp'>('login')
   const [loginMethod, setLoginMethod] = useState<'mobile' | 'email'>('mobile')
-  const [emailLoginMode, setEmailLoginMode] = useState<'password' | 'otp'>('password')
+  const [emailLoginMode, setEmailLoginMode] = useState<'password' | 'otp'>('otp')
   const [showPassword, setShowPassword] = useState(false)
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', ''])
   const [resendSeconds, setResendSeconds] = useState(28)
@@ -822,6 +822,7 @@ function AuthModal({ open, notice, onClose, onSuccess }: { open: boolean; notice
     if (!open) return
     setView('login')
     setLoginMethod('mobile')
+    setEmailLoginMode('otp')
     setShowPassword(false)
     setOtpDigits(['', '', '', '', '', ''])
     setAuthError('')
@@ -1007,64 +1008,85 @@ function AuthModal({ open, notice, onClose, onSuccess }: { open: boolean; notice
         aria-label={view === 'login' ? 'Sign in to Scorenow' : view === 'signup' ? 'Create a Scorenow account' : 'Verify your mobile number'}
         onClick={(event) => event.stopPropagation()}
       >
-        {view === 'otp'
-          ? <button className="auth-back" type="button" onClick={() => setView(otpOrigin)} aria-label="Go back"><ArrowLeft /></button>
-          : <button className="auth-close" type="button" onClick={onClose} aria-label="Close"><X /></button>}
-        <img className="auth-brand" src="/scorenow-logo-2026-transparent.png" alt="Scorenow - Improve Your Credit Score" />
+        <button className="auth-close" type="button" onClick={onClose} aria-label="Close"><X /></button>
+        <div className="cs-brand"><span><img src="/scorenow-logo-2026-transparent.png" alt="Scorenow - Improve Your Credit Score" /></span></div>
 
-        {view === 'otp' ? (
+        {view === 'login' && (
           <>
-            <span className="auth-shield"><ShieldCheck /></span>
-            <h3>Verify Your {otpContact.type === 'mobile' ? 'Mobile Number' : 'Email Address'}</h3>
-            <p>Enter the 6-digit code sent to<br /><strong>{maskedContact}</strong></p>
-            {authError && <p className="auth-error">{authError}</p>}
-            <form className="auth-form otp-form" onSubmit={submitOtp}>
-              <OtpInputs digits={otpDigits} onChange={setOtpDigits} />
-              <button className="auth-resend" type="button" disabled={resendSeconds > 0 || authLoading} onClick={resendOtp}>
-                {resendSeconds > 0 ? `Resend OTP in 00:${String(resendSeconds).padStart(2, '0')}` : 'Resend OTP'}
-              </button>
-              <button className="button button-primary" type="submit" disabled={authLoading || otpDigits.some((digit) => !digit)}>{authLoading ? 'Verifying…' : <>Verify &amp; Continue <ArrowRight /></>}</button>
-              <p className="auth-security"><LockKeyhole /> Your information is protected with bank-level security.</p>
-            </form>
-          </>
-        ) : (
-          <>
-            <span className="auth-avatar"><UserRound /></span>
-            <h3>{view === 'login' ? 'Welcome Back' : 'Create Your Account'}</h3>
-            <p>{view === 'login' ? 'Sign in to continue to Scorenow.' : 'Start improving your credit profile in just a few steps.'}</p>
-            {notice && <p className="auth-notice" role="alert"><LockKeyhole /> {notice}</p>}
-
-            {view === 'login' && (
-                <div className="auth-tabs" role="tablist">
-                <button type="button" role="tab" aria-selected={loginMethod === 'mobile'} className={loginMethod === 'mobile' ? 'active' : ''} onClick={() => setLoginMethod('mobile')}><Smartphone /> Mobile Number</button>
-                <button type="button" role="tab" aria-selected={loginMethod === 'email'} className={loginMethod === 'email' ? 'active' : ''} onClick={() => { setLoginMethod('email'); setEmailLoginMode('password') }}><Mail /> Email</button>
+            <h2 className="cs-title">Welcome back</h2>
+            <p className="cs-sub">Sign in to check and improve your credit score.</p>
+            {notice && <p className="cs-notice" role="alert"><LockKeyhole /> {notice}</p>}
+            <div className="cs-tabs" role="tablist">
+              <button type="button" role="tab" aria-selected={loginMethod === 'mobile'} onClick={() => { setLoginMethod('mobile'); setAuthError('') }}>Mobile number</button>
+              <button type="button" role="tab" aria-selected={loginMethod === 'email'} onClick={() => { setLoginMethod('email'); setEmailLoginMode('otp'); setAuthError('') }}>Email</button>
+            </div>
+            <form className="cs-form" onSubmit={submitLogin}>
+              {loginMethod === 'mobile' ? (
+                <>
+                  <label className="cs-label" htmlFor="cs-mobile">Mobile number</label>
+                  <div className="cs-field">
+                    <span className="cs-cc">IN +91</span>
+                    <input id="cs-mobile" name="mobile" type="tel" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit mobile number" placeholder="Enter your mobile number" autoComplete="tel-national" onInput={(event) => { event.currentTarget.value = event.currentTarget.value.replace(/\D/g, '') }} required />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <label className="cs-label" htmlFor="cs-email">Email address</label>
+                  <div className="cs-field"><input id="cs-email" name="email" type="email" maxLength={80} placeholder="Enter your email address" autoComplete="email" required /></div>
+                  {emailLoginMode === 'password' && <>
+                    <label className="cs-label cs-label-gap" htmlFor="cs-password">Password</label>
+                    <div className="cs-field">
+                      <input id="cs-password" name="password" type={showPassword ? 'text' : 'password'} maxLength={128} required placeholder="Enter your password" autoComplete="current-password" />
+                      <button type="button" className="cs-eye" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff /> : <Eye />}</button>
+                    </div>
+                  </>}
+                </>
+              )}
+              <div className={authError ? 'cs-hint err' : 'cs-hint'} role={authError ? 'alert' : undefined}>
+                {authError || (loginMethod === 'email' && emailLoginMode === 'password' ? '' : 'We’ll send a one-time code to verify it’s you.')}
               </div>
-            )}
+              <div className="cs-row">
+                <label><input type="checkbox" name="remember" defaultChecked /> Remember me</label>
+                {loginMethod === 'email' && <button type="button" className="cs-link" onClick={() => { setEmailLoginMode((mode) => mode === 'password' ? 'otp' : 'password'); setAuthError('') }}>{emailLoginMode === 'password' ? 'Use a one-time code' : 'Use password'}</button>}
+              </div>
+              <button className="cs-btn" type="submit" disabled={authLoading}>
+                {loginMethod === 'email' && emailLoginMode === 'password'
+                  ? (authLoading ? 'Signing in…' : 'Sign in')
+                  : (authLoading ? 'Sending…' : 'Send OTP')}
+              </button>
+            </form>
+            <div className="cs-or">or</div>
+            <button className="cs-gbtn" type="button" onClick={() => setAuthError('Google sign-in is coming soon. Please use your mobile number or email.')}>
+              <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+              Continue with Google
+            </button>
+            <p className="cs-foot">New to Scorenow? <button type="button" className="cs-link" onClick={() => { setAuthError(''); setView('signup') }}>Create account</button></p>
+          </>
+        )}
 
+        {view === 'otp' && (
+          <>
+            <h2 className="cs-title">Enter the code</h2>
+            <p className="cs-sub">We sent a 6-digit code to {maskedContact}.</p>
+            <form className="cs-form" onSubmit={submitOtp}>
+              <OtpInputs digits={otpDigits} onChange={setOtpDigits} />
+              <div className={authError ? 'cs-hint err' : 'cs-hint'} style={{ textAlign: 'center' }} role={authError ? 'alert' : undefined}>{authError}</div>
+              <button className="cs-btn" type="submit" disabled={authLoading || otpDigits.some((digit) => !digit)}>{authLoading ? 'Verifying…' : 'Verify and sign in'}</button>
+            </form>
+            <p className="cs-foot">
+              <button type="button" className="cs-link" onClick={() => { setAuthError(''); setView(otpOrigin) }}>Change {otpContact.type === 'mobile' ? 'number' : 'email'}</button>
+              {' · '}
+              <button type="button" className="cs-link" disabled={resendSeconds > 0 || authLoading} onClick={resendOtp}>{resendSeconds > 0 ? `Resend code in 00:${String(resendSeconds).padStart(2, '0')}` : 'Resend code'}</button>
+            </p>
+          </>
+        )}
+
+        {view === 'signup' && (
+          <>
+            <h3>Create Your Account</h3>
+            <p>Start improving your credit profile in just a few steps.</p>
+            {notice && <p className="auth-notice" role="alert"><LockKeyhole /> {notice}</p>}
             {authError && <p className="auth-error">{authError}</p>}
-
-            {view === 'login' ? (
-              <form className="auth-form" onSubmit={submitLogin}>
-                {loginMethod === 'mobile' ? (
-                  <label><span>Mobile Number</span>
-                    <div className="auth-phone-input"><span className="country-code">🇮🇳 +91<ChevronDown /></span><input name="mobile" type="tel" inputMode="numeric" pattern="[0-9]{10}" placeholder="Enter 10 digits" required /></div>
-                  </label>
-                ) : (
-                  <>
-                    <label><span>Email Address</span><div className="auth-input-icon"><Mail /><input name="email" type="email" placeholder="Enter your email" required autoComplete="email" /></div></label>
-                    {emailLoginMode === 'password' && <label><span>Password</span><div className="auth-password-input"><LockKeyhole /><input name="password" type={showPassword ? 'text' : 'password'} maxLength={128} required placeholder="Enter your password" autoComplete="current-password" /><button type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff /> : <Eye />}</button></div></label>}
-                  </>
-                )}
-                {(loginMethod === 'mobile' || emailLoginMode === 'otp') && <p className="auth-otp-note"><ShieldCheck /> We'll send a one-time code to verify it's you.</p>}
-                {loginMethod === 'mobile' && emailLoginMode === 'otp' && <label className="auth-remember"><input type="checkbox" name="remember" defaultChecked /> <span>Remember me</span></label>}
-                <button className="button button-primary" type="submit" disabled={authLoading}>{authLoading ? (loginMethod === 'email' && emailLoginMode === 'password' ? 'Signing in…' : 'Sending…') : loginMethod === 'email' && emailLoginMode === 'password' ? <>Sign In <ArrowRight /></> : <>Send OTP <ArrowRight /></>}</button>
-                {loginMethod === 'mobile' && emailLoginMode === 'otp' && <>
-                  <div className="auth-separator">or</div>
-                  <button type="button" className="button button-google" onClick={() => console.log('Google sign-in')} disabled={authLoading}><svg width="18" height="18" viewBox="0 0 48 48" fill="none"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg> Continue with Google</button>
-                </>}
-                {loginMethod === 'email' && <p className="auth-switch"><button type="button" onClick={() => setEmailLoginMode((mode) => mode === 'password' ? 'otp' : 'password')}>{emailLoginMode === 'password' ? 'Sign in with an email code instead' : 'Sign in with your password instead'}</button></p>}
-              </form>
-            ) : (
               <form className="auth-form" onSubmit={submitSignup}>
                 <label><span>Full Name</span><div className="auth-input-icon"><UserRound /><input name="name" required placeholder="Enter your full name" autoComplete="name" /></div></label>
                 <label><span>Mobile Number</span><div className="auth-phone-input"><span className="country-code">🇮🇳 +91<ChevronDown /></span><input name="mobile" type="tel" inputMode="numeric" pattern="[0-9]{10}" placeholder="Enter 10 digits" required /></div></label>
@@ -1073,20 +1095,14 @@ function AuthModal({ open, notice, onClose, onSuccess }: { open: boolean; notice
                 <label className="auth-terms"><input type="checkbox" required /><span>I agree to the <a href="/terms" target="_blank" rel="noreferrer">Terms &amp; Conditions</a> and <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a></span></label>
                 <button className="button button-primary" type="submit" disabled={authLoading}>{authLoading ? 'Sending…' : <>Create Account <ArrowRight /></>}</button>
               </form>
-            )}
-
-            {view === 'login' && <>
-              <p className="auth-security"><LockKeyhole /> Your data stays private and encrypted.</p>
-              <p className="auth-login-terms">By logging in, you agree to the following <a href="/terms" target="_blank" rel="noreferrer">Credit Report Terms of Use</a>, <a href="/terms" target="_blank" rel="noreferrer">Terms of Use</a> and <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</p>
-            </>}
-
-            <p className="auth-switch">
-              {view === 'login'
-                ? <>New to Scorenow? <button type="button" onClick={() => setView('signup')}>Create Account</button></>
-                : <>Already registered? <button type="button" onClick={() => setView('login')}>Sign In</button></>}
-            </p>
+            <p className="auth-switch">Already registered? <button type="button" onClick={() => { setAuthError(''); setView('login') }}>Sign In</button></p>
           </>
         )}
+
+        {view !== 'signup' && <>
+          <div className="cs-secure"><ShieldCheck />Your data stays private and encrypted.</div>
+          <p className="cs-legal">By logging in, you agree to the following<br /><a href="/terms" target="_blank" rel="noreferrer">Credit Report Terms of Use</a>, <a href="/terms" target="_blank" rel="noreferrer">Terms of Use</a> and <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a></p>
+        </>}
       </div>
     </div>
   )
