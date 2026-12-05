@@ -5694,30 +5694,36 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
 /* Tabs: Mobile/Email toggle */
 .auth-modal.customer-signin .auth-tabs {
   display: flex;
-  gap: 8px;
-  margin-bottom: 20px;
-  background: #f1f3f7;
-  padding: 6px;
-  border-radius: 10px;
+  gap: 16px;
+  margin-bottom: 24px;
+  border-bottom: 2px solid #d9deea;
+  padding-bottom: 0;
+  position: relative;
 }
 
 .auth-modal.customer-signin .auth-tabs button {
-  flex: 1;
-  padding: 10px 16px;
+  flex: 0;
+  padding: 12px 0;
   border: 0;
-  border-radius: 8px;
   background: transparent;
   color: #6b7694;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
+  position: relative;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+}
+
+.auth-modal.customer-signin .auth-tabs button:hover {
+  color: #0b1f6b;
 }
 
 .auth-modal.customer-signin .auth-tabs button.active {
-  background: #ffffff;
-  color: #0a4fc0;
-  box-shadow: 0 4px 12px rgba(10, 79, 192, 0.1);
+  color: #0b1f6b;
+  border-bottom-color: #ffa500;
+  font-weight: 700;
 }
 
 /* Input field styling */
@@ -5750,7 +5756,7 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
 .auth-modal.customer-signin .btn-send {
   width: 100%;
   min-height: 50px;
-  margin-top: 8px;
+  margin-top: 16px;
   padding: 12px 20px;
   border: 0;
   border-radius: 10px;
@@ -5762,6 +5768,10 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
   cursor: pointer;
   transition: all 0.2s ease;
   box-shadow: 0 8px 16px rgba(10, 79, 192, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 .auth-modal.customer-signin .auth-form button[type=submit]:hover,
@@ -5771,24 +5781,66 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
   transform: translateY(-2px);
 }
 
-/* OR divider */
-.auth-modal.customer-signin .auth-divider {
-  margin: 20px 0 16px;
-  position: relative;
-  text-align: center;
+.auth-modal.customer-signin .auth-form button[type=submit]:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
 }
 
-.auth-modal.customer-signin .auth-divider::before {
+/* Remember me checkbox */
+.auth-modal.customer-signin .auth-remember {
+  display: flex;
+  align-items: center;
+  margin: 12px 0 0;
+  padding: 0;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0b1f6b;
+  cursor: pointer;
+}
+
+.auth-modal.customer-signin .auth-remember input[type=checkbox] {
+  width: 18px;
+  height: 18px;
+  min-height: auto;
+  min-width: auto;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  accent-color: #0a4fc0;
+  border: 1.5px solid #d9deea;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.auth-modal.customer-signin .auth-remember span {
+  flex: 1;
+}
+
+/* OR separator */
+.auth-modal.customer-signin .auth-separator {
+  margin: 16px 0;
+  position: relative;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b7694;
+}
+
+.auth-modal.customer-signin .auth-separator::before {
   content: '';
   position: absolute;
   top: 50%;
   left: 0;
-  right: 0;
+  width: 100%;
   height: 1px;
   background: #d9deea;
+  z-index: 0;
 }
 
-.auth-modal.customer-signin .auth-divider span {
+.auth-modal.customer-signin .auth-separator::after {
+  content: 'or';
   position: relative;
   display: inline-block;
   padding: 0 12px;
@@ -5796,12 +5848,15 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
   color: #6b7694;
   font-size: 12px;
   font-weight: 700;
+  z-index: 1;
 }
 
 /* Google sign-in button */
-.auth-modal.customer-signin .auth-google {
+.auth-modal.customer-signin .button-google {
   width: 100%;
   min-height: 50px;
+  margin-top: 12px;
+  margin-bottom: 0;
   border: 1.5px solid #d9deea;
   border-radius: 10px;
   background: #ffffff;
@@ -5814,12 +5869,27 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
   gap: 10px;
   cursor: pointer;
   transition: all 0.2s ease;
+  box-shadow: none;
+  padding: 12px 20px;
 }
 
-.auth-modal.customer-signin .auth-google:hover {
+.auth-modal.customer-signin .button-google:hover:not(:disabled) {
   border-color: #cbd9e8;
   background: #f8fbff;
   box-shadow: 0 8px 16px rgba(5, 20, 55, 0.08);
+  transform: translateY(-2px);
+}
+
+.auth-modal.customer-signin .button-google:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.auth-modal.customer-signin .button-google svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 /* Footer link */

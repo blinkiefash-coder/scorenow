@@ -1056,7 +1056,12 @@ function AuthModal({ open, notice, onClose, onSuccess }: { open: boolean; notice
                   </>
                 )}
                 {(loginMethod === 'mobile' || emailLoginMode === 'otp') && <p className="auth-otp-note"><ShieldCheck /> We'll send a one-time code to verify it's you.</p>}
+                {loginMethod === 'mobile' && emailLoginMode === 'otp' && <label className="auth-remember"><input type="checkbox" name="remember" defaultChecked /> <span>Remember me</span></label>}
                 <button className="button button-primary" type="submit" disabled={authLoading}>{authLoading ? (loginMethod === 'email' && emailLoginMode === 'password' ? 'Signing in…' : 'Sending…') : loginMethod === 'email' && emailLoginMode === 'password' ? <>Sign In <ArrowRight /></> : <>Send OTP <ArrowRight /></>}</button>
+                {loginMethod === 'mobile' && emailLoginMode === 'otp' && <>
+                  <div className="auth-separator">or</div>
+                  <button type="button" className="button button-google" onClick={() => console.log('Google sign-in')} disabled={authLoading}><svg width="18" height="18" viewBox="0 0 48 48" fill="none"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7a14.5 14.5 0 010-9.4l-7.9-6.1a24 24 0 000 21.6l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg> Continue with Google</button>
+                </>}
                 {loginMethod === 'email' && <p className="auth-switch"><button type="button" onClick={() => setEmailLoginMode((mode) => mode === 'password' ? 'otp' : 'password')}>{emailLoginMode === 'password' ? 'Sign in with an email code instead' : 'Sign in with your password instead'}</button></p>}
               </form>
             ) : (
@@ -1071,8 +1076,8 @@ function AuthModal({ open, notice, onClose, onSuccess }: { open: boolean; notice
             )}
 
             {view === 'login' && <>
-              <p className="auth-security"><LockKeyhole /> Your information is protected and handled according to our Privacy Policy.</p>
-              <p className="auth-login-terms">By logging in, you agree to our <a href="/terms" target="_blank" rel="noreferrer">Terms &amp; Conditions</a> and <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</p>
+              <p className="auth-security"><LockKeyhole /> Your data stays private and encrypted.</p>
+              <p className="auth-login-terms">By logging in, you agree to the following <a href="/terms" target="_blank" rel="noreferrer">Credit Report Terms of Use</a>, <a href="/terms" target="_blank" rel="noreferrer">Terms of Use</a> and <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.</p>
             </>}
 
             <p className="auth-switch">
