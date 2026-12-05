@@ -22,7 +22,7 @@ import { AdminSiteContent } from './AdminSiteContent'
 import { AdminTestimonials } from './AdminTestimonials'
 import { AccessEditor, FollowUpsPanel, PartnerAgentsPanel, StaffAssignmentPanel, type TeamMember } from './AdminAccess'
 import { accessSummary, roleLabel } from './adminAccessShared'
-import { CrmHub } from './AdminLeads'
+import { CrmHub, LeadDesk } from './AdminLeads'
 import { LegalCases } from './LegalCases'
 import { PeopleHub } from './AdminHr'
 import { CustomerEditDialog } from './CustomerEditDialog'
@@ -4410,7 +4410,7 @@ type AdminAnalytics = {
 }
 
 type AdminSectionId = 'leads' | 'agentTypes' | 'overview' | 'customers' | 'reports' | 'analytics' | 'tickets' | 'journey' | 'team' | 'failed' | 'health' | 'audit' | 'partners' | 'portal' | 'applications' | 'earnings' | 'monitor' | 'crm' | 'partnerApplications' | 'work' | 'content' | 'testimonials' | 'assessments' | 'ops' | 'neha' | 'agents' | 'followups' | 'hr' | 'legalCases' | 'partnerOnboarding'
-const defaultAdminSection = (role?: AdminRole): AdminSectionId => role === 'legal_team' ? 'legalCases' : role === 'support' ? 'customers' : role === 'analyst' ? 'analytics' : role === 'agent' ? 'work' : role === 'partner' ? 'portal' : 'overview'
+const defaultAdminSection = (role?: AdminRole): AdminSectionId => role === 'legal_team' ? 'legalCases' : role === 'support' ? 'customers' : role === 'analyst' ? 'analytics' : role === 'agent' ? 'crm' : role === 'partner' ? 'portal' : 'overview'
 // Falls back to the first page a narrowed staff account can still open.
 const firstAllowedSection = (role: AdminRole | undefined, modules: string[] | null): AdminSectionId => {
   const preferred = defaultAdminSection(role)
@@ -4528,6 +4528,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   const [hrAccess, setHrAccess] = useState<'admin' | 'self' | null>(null)
   const [partnerOptions, setPartnerOptions] = useState<PartnerAccountOption[]>([])
   const [partnerPages, setPartnerPages] = useState<string[]>([])
+  const [agentLeadsTab, setAgentLeadsTab] = useState(false)
   const [inviteRole, setInviteRole] = useState<AdminRole>('support')
   const isPartnerRole = adminRole === 'partner' || adminRole === 'agent'
   // Module list from the server for Admin/Support/Analyst accounts; null means no per-account narrowing applies.
@@ -5402,6 +5403,17 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   }
 
   if (authState === 'checking') return <BrandLoader label="Opening your secure workspace…" />
+  const isAgentShell = authState === 'signed-in' && adminRole === 'agent'
+  const agentPills = isAgentShell ? [
+    ...(visibleAdminSections.some((section) => section.id === 'crm') ? [
+      { key: 'dash', label: 'Dashboard', badge: 0, active: activeSection === 'crm' && !agentLeadsTab, onClick: () => { setAgentLeadsTab(false); changeAdminSection('crm'); window.scrollTo({ top: 0, behavior: 'smooth' }) } },
+      { key: 'leads', label: 'Leads', badge: 0, active: activeSection === 'crm' && agentLeadsTab, onClick: () => { setAgentLeadsTab(true); changeAdminSection('crm'); window.setTimeout(() => document.getElementById('ld-leads')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80) } },
+    ] : []),
+    ...visibleAdminSections.filter((section) => section.id !== 'crm').map((section) => ({
+      key: section.id, label: section.id === 'work' ? 'Verification tasks' : section.label, badge: section.badge ?? 0,
+      active: activeSection === section.id, onClick: () => { setAgentLeadsTab(false); changeAdminSection(section.id) },
+    })),
+  ] : []
 
   if (authState === 'signed-in' && adminRole === 'partner') {
     const enabled = new Set(visibleAdminSections.map((section) => section.id))
@@ -5417,8 +5429,15 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   }
 
   return (
-    <main className="admin-shell">
-      <header className="admin-header"><Brand href="/" />{authState === 'signed-in' && serviceMode && (serviceMode.paymentsMode === 'simulated' || serviceMode.demoMode) && <span className="admin-mode-badge" title="Payments or reports are not live. Revenue and reports shown may be test data."><AlertTriangle /> Test mode{serviceMode.paymentsMode === 'simulated' ? ' · simulated payments' : ''}{serviceMode.demoMode ? ' · demo reports' : ''}</span>}<div><span>SECURE OPERATIONS</span><strong>{authState === 'signed-in' ? adminId : 'Administrator access'}</strong></div>{authState === 'signed-in' && <button className="button button-outline" type="button" onClick={() => void signOut()}><LockKeyhole /> Sign out</button>}</header>
+    <main className={`admin-shell${isAgentShell ? ' agent-shell' : ''}`}>
+      {isAgentShell ? <header className="agent-top">
+        <a className="agent-brand" href="/"><img src="/scorenow-logo-2026-transparent.png" alt="Scorenow – Improve Your Credit Score" /></a>
+        <nav className="agent-pills" aria-label="Agent sections">
+          {agentPills.map((pill) => <button key={pill.key} type="button" className={pill.active ? 'on' : ''} aria-current={pill.active ? 'page' : undefined} onClick={pill.onClick}>{pill.label}{Boolean(pill.badge) && <em>{pill.badge}</em>}</button>)}
+        </nav>
+        <div className="agent-desk"><b>Agent desk</b><span>{agentAccess.label || adminId}</span></div>
+        <button className="agent-signout" type="button" onClick={() => void signOut()}><LockKeyhole /> Sign out</button>
+      </header> : <header className="admin-header"><Brand href="/" />{authState === 'signed-in' && serviceMode && (serviceMode.paymentsMode === 'simulated' || serviceMode.demoMode) && <span className="admin-mode-badge" title="Payments or reports are not live. Revenue and reports shown may be test data."><AlertTriangle /> Test mode{serviceMode.paymentsMode === 'simulated' ? ' · simulated payments' : ''}{serviceMode.demoMode ? ' · demo reports' : ''}</span>}<div><span>SECURE OPERATIONS</span><strong>{authState === 'signed-in' ? adminId : 'Administrator access'}</strong></div>{authState === 'signed-in' && <button className="button button-outline" type="button" onClick={() => void signOut()}><LockKeyhole /> Sign out</button>}</header>}
       {authState === 'signed-out' ? <section className="admin-login-wrap">
         {teamInviteToken ? <>
           <div className="admin-heading"><span>ADMIN INVITATION</span><h1>Set up your admin account</h1><p>Create your private password and 6-digit PIN to accept this one-time invitation.</p></div>
@@ -5783,6 +5802,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
         : activeSection === 'work' ? <AgentWorkQueue token={token} />
         : activeSection === 'legalCases' ? <LegalCases token={token} refreshKey={sectionRefresh} />
         : activeSection === 'hr' ? <PeopleHub token={token} role={adminRole} who={agentAccess.label ? `${adminId} · ${agentAccess.label}` : adminId} refreshKey={sectionRefresh} />
+        : (activeSection === 'crm' || activeSection === 'leads') && isAgentShell ? <div className="agent-desk-page"><LeadDesk token={token} refreshKey={sectionRefresh} title="Agent dashboard" subtitle="Leads received by source, including franchise partners, plus today’s follow-ups and conversions." /></div>
         : activeSection === 'crm' || activeSection === 'leads' ? <CrmHub token={token} refreshKey={sectionRefresh} role={adminRole} who={agentAccess.label ? `${adminId} · ${agentAccess.label}` : adminId}
             customers={['owner', 'manager', 'support'].includes(adminRole) ? <CrmManagement token={token} role={adminRole} refreshKey={sectionRefresh} /> : undefined} />        : activeSection === 'partnerApplications' ? <><div className="admin-heading"><span>PARTNER OPERATIONS</span><h1>Partner Application Review</h1><p>Review customer data submitted by partners, verify documents, and approve or return applications.</p></div><PartnerApplications token={token} role={adminRole === 'owner' ? 'owner' : 'manager'} /></>        : activeSection === 'agentTypes' ? <AgentTypesManager token={token} canEditTypes={adminRole === 'owner'} />        : activeSection === 'content' ? <AdminSiteContent token={token} refreshKey={sectionRefresh} />        : activeSection === 'testimonials' ? <AdminTestimonials token={token} refreshKey={sectionRefresh} />        : activeSection === 'partnerOnboarding' ? <PartnerOnboarding token={token} refreshKey={sectionRefresh} />
         : activeSection === 'partners' ? <PartnerManagement token={token} refreshKey={sectionRefresh} />

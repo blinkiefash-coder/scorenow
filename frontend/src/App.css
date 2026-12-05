@@ -5758,3 +5758,57 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
 .partner-onboarding-actions textarea { width: 100%; padding: 8px 10px; border: 1px solid #d8e2ee; border-radius: 6px; font: 12px 'Manrope Variable', sans-serif; resize: vertical; }
 .partner-onboarding-reject { border: 1px solid #c0262d; background: #c0262d; color: #fff; }
 .partner-onboarding-reject:disabled { opacity: .55; }
+
+/* Agent workspace: matches the "Scorenow Agent CRM" reference (stripe, logo card, pill nav, agent desk chip) */
+.agent-shell { min-height: 100vh; background: #f4f6fb; font-family: Poppins, system-ui, sans-serif; }
+.agent-shell::before { content: ''; display: block; height: 10px; background: linear-gradient(90deg, #0f3d9c, #0b5fd1 65%, #f2b01e); }
+.agent-top { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; max-width: 1180px; margin: 0 auto; padding: 16px 20px 6px; }
+.agent-brand { display: block; padding: 6px 12px; border-radius: 14px; background: #fff; box-shadow: 0 4px 14px rgba(20, 40, 90, .12); }
+.agent-brand img { display: block; width: 170px; height: auto; }
+.agent-pills { order: 4; display: flex; flex-wrap: wrap; gap: 6px; width: 100%; margin-top: 4px; padding: 5px; border-radius: 99px; background: #e8ecf5; }
+.agent-pills button { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border: 0; border-radius: 99px; background: transparent; color: #0f3d9c; font: 500 14px Poppins, system-ui, sans-serif; cursor: pointer; transition: background .15s, box-shadow .15s; }
+.agent-pills button:hover { background: rgba(15, 61, 156, .06); }
+.agent-pills button.on { background: #fff; box-shadow: 0 3px 10px rgba(20, 40, 90, .16); }
+.agent-pills button em { min-width: 18px; padding: 0 6px; border-radius: 99px; background: #b3261e; color: #fff; font-size: 11px; font-style: normal; font-weight: 700; line-height: 18px; text-align: center; }
+.agent-desk { margin-left: auto; display: flex; gap: 6px; align-items: baseline; padding: 9px 18px; border-radius: 99px; background: #fbfbfc; box-shadow: 0 3px 10px rgba(20, 40, 90, .16); color: #5e6a85; font-size: 13px; }
+.agent-desk b { color: #0c1f55; font-weight: 600; }
+.agent-desk span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-signout { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border: 1px solid #dcdde6; border-radius: 99px; background: transparent; color: #0f3d9c; font: 600 13px Poppins, system-ui, sans-serif; cursor: pointer; }
+.agent-signout svg { width: 15px; height: 15px; }
+.agent-shell .admin-layout { display: block; max-width: 1180px; margin: 0 auto; padding: 10px 20px 40px; }
+.agent-shell .admin-sidebar, .agent-shell .admin-mobile-nav, .agent-shell .admin-mobile-backdrop { display: none !important; }
+.agent-shell .admin-content { width: auto !important; padding: 0; max-width: none; margin: 0; }
+.agent-shell .admin-section-actions { display: none; }
+.agent-shell .admin-heading span { display: none; }
+.agent-shell .admin-heading h1 { font: 500 28px/1.25 Poppins, system-ui, sans-serif; color: #0f3d9c; }
+.agent-shell .admin-heading h1::after { display: none; }
+.agent-shell .admin-heading p { color: #5e6a85; }
+.agent-shell .dashboard-card { border: 1px solid #dcdde6; border-radius: 20px; background: #fbfbfc; box-shadow: 0 8px 24px rgba(20, 40, 90, .07); }
+.agent-shell .button-primary { border-radius: 99px; background: linear-gradient(90deg, #0b5fd1, #0f3d9c); }
+.agent-desk-page .crm { padding-top: 0; }
+@media (max-width: 760px) {
+  .agent-top { padding: 12px 14px 4px; gap: 10px; }
+  .agent-brand img { width: 130px; }
+  .agent-pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; border-radius: 18px; }
+  .agent-pills::-webkit-scrollbar { display: none; }
+  .agent-pills button { flex: none; }
+  .agent-desk { display: none; }
+  .agent-signout { margin-left: auto; }
+  .agent-shell .admin-layout { padding: 8px 14px 32px; }
+}
+.agent-shell .admin-activity { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.agent-shell .admin-activity > .dashboard-card { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; padding: 16px 18px; }
+.agent-shell .admin-activity > .dashboard-card small { color: #5e6a85; font-size: 13px; font-weight: 500; }
+.agent-shell .admin-activity > .dashboard-card strong { color: #0f3d9c; font-size: 28px; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+.agent-shell .admin-activity-card, .agent-shell .admin-management-card { padding: 0; overflow: hidden; margin: 0 0 16px; }
+.agent-shell .dashboard-card-heading { padding: 18px 18px 10px; border: 0; background: none; }
+.agent-shell .dashboard-card-heading strong { color: #0f3d9c; font-size: 18px; font-weight: 500; }
+.agent-shell .admin-activity-table th { background: none; color: #5e6a85; font-size: 12px; font-weight: 600; text-transform: none; letter-spacing: 0; padding: 10px 18px; }
+.agent-shell .admin-activity-table td { padding: 12px 18px; font-size: 13px; vertical-align: top; }
+.agent-shell .admin-activity-table td:nth-child(2) { white-space: nowrap; }
+.agent-shell .admin-activity-table th:last-child, .agent-shell .admin-activity-table td:last-child { min-width: 220px; }
+.agent-shell .admin-activity-table td strong { font-size: 13.5px; font-weight: 600; }
+.agent-shell .application-progress li > small { font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.agent-shell .application-progress li.complete > span { color: #fff; }
+.agent-shell .admin-activity-empty { padding: 22px 18px; text-align: center; color: #5e6a85; }
+.agent-shell .admin-content .crm-stripe { display: none; }

@@ -48,7 +48,7 @@ async function api<T>(token: string, path: string, init: RequestInit = {}): Prom
   return data
 }
 
-export function LeadDesk({ token, refreshKey = 0, title = 'Agent dashboard' }: { token: string; refreshKey?: number; title?: string }) {
+export function LeadDesk({ token, refreshKey = 0, title = 'Agent dashboard', subtitle }: { token: string; refreshKey?: number; title?: string; subtitle?: string }) {
   const [data, setData] = useState<LeadData | null>(null)
   const [version, setVersion] = useState(0)
   const [filters, setFilters] = useState({ q: '', source: '', partner: '', status: '', dispute: '' })
@@ -81,7 +81,7 @@ export function LeadDesk({ token, refreshKey = 0, title = 'Agent dashboard' }: {
   return (
     <div className="crm">
       <header className="crm-top" id="ld-top">
-        <div><h1>{title}</h1><p>{permissions.partnerScoped ? 'Leads you send to Scorenow, with today’s follow-ups and conversions.' : 'Leads received by source, including franchise partners, plus today’s follow-ups and conversions.'}</p></div>
+        <div><h1>{title}</h1><p>{subtitle ?? (permissions.partnerScoped ? 'Leads you send to Scorenow, with today’s follow-ups and conversions.' : 'Leads received by source, including franchise partners, plus today’s follow-ups and conversions.')}</p></div>
         <button className="crm-btn" type="button" onClick={() => setAdding(true)}>Add lead</button>
       </header>
       {notice && <p className={`dashboard-notice ${notice.tone === 'error' ? 'error' : ''}`} role="status">{notice.text}</p>}
