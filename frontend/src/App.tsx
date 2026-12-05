@@ -11,6 +11,7 @@ import {
 import { PartnerManagement, PartnerMonitor, PartnerPortal } from './AdminPartners'
 import { AgentWorkQueue, CrmManagement, PartnerApplications } from './AdminCrm'
 import { PortalLogin } from './PortalLogin'
+import { preventPrefill } from './preventPrefill'
 import { ForcePasswordReset, SharedUpdatesCard } from './CustomerShared'
 import { AgentTypeSelect, AgentTypesManager, ShareReportButton } from './AgentTypes'
 import { portalForPath, portalForRole, type PortalConfig } from './portalConfig'
@@ -1020,23 +1021,23 @@ function AuthModal({ open, notice, onClose, onSuccess }: { open: boolean; notice
               <button type="button" role="tab" aria-selected={loginMethod === 'mobile'} onClick={() => { setLoginMethod('mobile'); setAuthError('') }}>Mobile number</button>
               <button type="button" role="tab" aria-selected={loginMethod === 'email'} onClick={() => { setLoginMethod('email'); setEmailLoginMode('otp'); setAuthError('') }}>Email</button>
             </div>
-            <form className="cs-form" onSubmit={submitLogin}>
+            <form className="cs-form" onSubmit={submitLogin} {...preventPrefill}>
               {loginMethod === 'mobile' ? (
                 <>
                   <label className="cs-label" htmlFor="cs-mobile">Mobile number</label>
                   <div className="cs-field">
                     <span className="cs-cc">IN +91</span>
-                    <input id="cs-mobile" name="mobile" type="tel" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit mobile number" placeholder="Enter your mobile number" autoComplete="tel-national" onInput={(event) => { event.currentTarget.value = event.currentTarget.value.replace(/\D/g, '') }} required />
+                    <input id="cs-mobile" data-no-prefill readOnly name="mobile" type="tel" inputMode="numeric" maxLength={10} pattern="[6-9][0-9]{9}" title="Enter a valid 10-digit mobile number" placeholder="Enter your mobile number" autoComplete="tel-national" onInput={(event) => { event.currentTarget.value = event.currentTarget.value.replace(/\D/g, '') }} required />
                   </div>
                 </>
               ) : (
                 <>
                   <label className="cs-label" htmlFor="cs-email">Email address</label>
-                  <div className="cs-field"><input id="cs-email" name="email" type="email" maxLength={80} placeholder="Enter your email address" autoComplete="email" required /></div>
+                  <div className="cs-field"><input id="cs-email" data-no-prefill readOnly name="email" type="email" maxLength={80} placeholder="Enter your email address" autoComplete="email" required /></div>
                   {emailLoginMode === 'password' && <>
                     <label className="cs-label cs-label-gap" htmlFor="cs-password">Password</label>
                     <div className="cs-field">
-                      <input id="cs-password" name="password" type={showPassword ? 'text' : 'password'} maxLength={128} required placeholder="Enter your password" autoComplete="current-password" />
+                      <input id="cs-password" data-no-prefill readOnly name="password" type={showPassword ? 'text' : 'password'} maxLength={128} required placeholder="Enter your password" autoComplete="current-password" />
                       <button type="button" className="cs-eye" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? <EyeOff /> : <Eye />}</button>
                     </div>
                   </>}

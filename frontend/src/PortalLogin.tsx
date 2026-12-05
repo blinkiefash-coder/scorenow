@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { PortalConfig } from './portalConfig'
 import './PortalLogin.css'
+import { preventPrefill } from './preventPrefill'
 
 type Props = {
   portal: PortalConfig
@@ -25,25 +26,25 @@ export function PortalLogin({ portal, loading, error, onSubmit }: Props) {
         </div>
       </section>
       <section className="portal-main">
-        <form className="portal-card" onSubmit={onSubmit}>
+        <form className="portal-card" onSubmit={onSubmit} {...preventPrefill}>
           <h1>{portal.title}</h1>
           <span className="portal-badge">{portal.badge}</span>
           <p className="portal-sub">{portal.subtitle}</p>
           <label htmlFor="portal-id">{portal.idLabel}</label>
           <div className="portal-field">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 4-6 8-6s8 2 8 6" /></svg>
-            <input id="portal-id" name="id" autoComplete="username" placeholder={portal.idPlaceholder} required />
+            <input id="portal-id" data-no-prefill readOnly name="id" autoComplete="username" placeholder={portal.idPlaceholder} required />
           </div>
           <label htmlFor="portal-password">Password</label>
           <div className="portal-field">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>
-            <input id="portal-password" name="password" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter password" required />
+            <input id="portal-password" data-no-prefill readOnly name="password" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Enter password" required />
             <button type="button" className="portal-eye" onClick={() => setShow((value) => !value)}>{show ? 'Hide' : 'Show'}</button>
           </div>
           <label htmlFor="portal-pin">Security PIN</label>
           <div className="portal-field">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></svg>
-            <input id="portal-pin" name="pin" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" placeholder="6-digit PIN" required />
+            <input id="portal-pin" data-no-prefill readOnly name="pin" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" placeholder="6-digit PIN" required />
           </div>
           {(portal.rememberLabel || portal.forgotPassword) && <div className="portal-row">
             {portal.rememberLabel ? <label className="portal-chk"><input type="checkbox" name="remember" /> {portal.rememberLabel}</label> : <span />}
