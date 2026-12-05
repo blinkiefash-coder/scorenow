@@ -999,7 +999,7 @@ function AuthModal({ open, notice, onClose, onSuccess }: { open: boolean; notice
   return (
     <div className="auth-overlay" role="presentation" onClick={onClose}>
       <div
-        className="auth-modal"
+        className="auth-modal customer-signin"
         ref={dialogRef}
         tabIndex={-1}
         role="dialog"
