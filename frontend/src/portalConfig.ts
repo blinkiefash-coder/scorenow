@@ -13,6 +13,8 @@ export type PortalConfig = {
   description: string
   stats: Array<{ value: string; label: string }>
   footer: string
+  rememberDevice?: boolean
+  forgotPassword?: boolean
 }
 
 export const portals: Record<PortalId, PortalConfig> = {
@@ -50,13 +52,15 @@ export const portals: Record<PortalId, PortalConfig> = {
     roles: ['partner'],
     title: 'Partner sign in',
     badge: '🔒 Secure partner access',
-    subtitle: 'Use your partner email or ID, password and PIN.',
+    subtitle: 'Sign in with your email or ID, password and security PIN.',
     idLabel: 'Partner email or ID',
     idPlaceholder: 'partner@yourcompany.com',
     headline: 'Grow your credit business with confidence.',
     description: 'Track referrals, manage clients and view earnings in one secure workspace built for our partners.',
-    stats: [{ value: 'Leads', label: 'Submit & track' }, { value: 'Status', label: 'Live progress' }, { value: '24/7', label: 'Secure access' }],
-    footer: '🔒 Partner sessions are protected',
+    stats: [{ value: '2,400+', label: 'Active partners' }, { value: '98%', label: 'Uptime' }, { value: '24/7', label: 'Secure access' }],
+    footer: '🔒 256-bit encrypted · Partner sessions are protected',
+    rememberDevice: true,
+    forgotPassword: true,
   },
   employee: {
     id: 'employee',
