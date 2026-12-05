@@ -53,6 +53,7 @@ export function PortalLogin({ portal, loading, error, onSubmit }: Props) {
           <div className={error || !helpNotice ? 'portal-msg' : 'portal-msg info'} role="alert">{error || helpNotice}</div>
           <button className="portal-go" type="submit" disabled={loading}>{loading ? 'Signing in…' : 'Sign in →'}</button>
           {portal.notice && <div className="portal-notice">{portal.notice}</div>}
+          {portal.applyLink && <p className="portal-apply">{portal.applyLink.text} <a href={portal.applyLink.href}>{portal.applyLink.label} →</a></p>}
           <div className="portal-foot">{portal.footer}</div>
         </form>
       </section>

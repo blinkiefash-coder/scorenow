@@ -209,6 +209,21 @@ import {
   changeCustomerPassword, CustomerShareError, DEFAULT_CUSTOMER_PASSWORD,
   listAgentTypes, createAgentType, updateAgentType, deleteAgentType, listAgentsWithTypes, setAgentType,
 } from "./database.js";
+import {
+  createPartnerApplication,
+  getPartnerApplication,
+  getPartnerApplicationDocument,
+  initializePartnerApplications,
+  listPartnerApplications,
+  PARTNER_APPLICATION_STATUSES,
+  PARTNER_TYPES,
+  PartnerApplicationConflict,
+  partnerApplicationDatabaseId,
+  reviewPartnerApplication,
+  type PartnerApplicationDocumentInput,
+  type PartnerApplicationStatus,
+  type PartnerDocumentType,
+} from "./partnerApplications.js";
 import { notifyCustomer } from "./notifications.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents, type PartnerActivityEvent } from "./realtime.js";
@@ -4805,11 +4820,275 @@ app.delete("/api/admin/site-content/:key", requireAdmin, requireAdminRoles("owne
 });
 
 
+// ---------- Partner onboarding & KYC ----------
+const partnerApplicationAttempts = new Map<string, { count: number; resetAt: number }>();
+const canSubmitPartnerApplication = (ipAddress: string) => {
+  const now = Date.now();
+  const attempt = partnerApplicationAttempts.get(ipAddress);
+  if (!attempt || attempt.resetAt <= now) {
+    partnerApplicationAttempts.set(ipAddress, { count: 1, resetAt: now + 60 * 60 * 1000 });
+    return true;
+  }
+  if (attempt.count >= 5) return false;
+  attempt.count += 1;
+  return true;
+};
+
+const PARTNER_DOCUMENT_FIELDS: Record<PartnerDocumentType, { required: boolean; imagesOnly: boolean }> = {
+  pan_card: { required: true, imagesOnly: false },
+  aadhaar: { required: true, imagesOnly: false },
+  selfie: { required: true, imagesOnly: true },
+  address_proof: { required: false, imagesOnly: false },
+  bank_proof: { required: true, imagesOnly: false },
+};
+
+const partnerApplicationUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 5, fields: 30 },
+  fileFilter: (_request, file, callback) => {
+    if (!allowedReportTypes.has(file.mimetype)) {
+      callback(new Error("Only PDF, JPG, and PNG documents are accepted."));
+      return;
+    }
+    callback(null, true);
+  },
+}).fields(Object.keys(PARTNER_DOCUMENT_FIELDS).map((name) => ({ name, maxCount: 1 })));
+
+const parsePartnerApplicationUpload = (request: Request, response: Response, next: NextFunction) => {
+  if (!canSubmitPartnerApplication(requestIpAddress(request))) {
+    response.status(429).json({ message: "Too many applications from this network. Please try again in an hour." });
+    return;
+  }
+  partnerApplicationUpload(request, response, (error: unknown) => {
+    if (!error) {
+      next();
+      return;
+    }
+    if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
+      response.status(413).json({ message: "Each document must be no larger than 5 MB." });
+      return;
+    }
+    response.status(400).json({ message: error instanceof Error ? error.message : "Unable to read the uploaded documents." });
+  });
+};
+
+// The declared MIME type comes from the browser, so confirm the bytes really are a PDF, JPEG, or PNG.
+const fileMatchesType = (file: Express.Multer.File) => {
+  const bytes = file.buffer;
+  if (file.mimetype === "application/pdf") return bytes.subarray(0, 5).toString("latin1") === "%PDF-";
+  if (file.mimetype === "image/jpeg") return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (file.mimetype === "image/png") return bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  return false;
+};
+
+const partnerApplicationInputFrom = (body: Record<string, unknown>) => {
+  const text = (key: string, max: number) => String(body[key] ?? "").trim().replace(/\s+/g, " ").slice(0, max + 1);
+  const input = {
+    fullName: text("fullName", 120),
+    mobile: String(body.mobile ?? "").replace(/\D/g, ""),
+    email: String(body.email ?? "").trim().toLowerCase(),
+    partnerType: text("partnerType", 60),
+    businessName: text("businessName", 160),
+    city: text("city", 100),
+    pinCode: String(body.pinCode ?? "").trim(),
+    address: text("address", 300),
+    pan: String(body.pan ?? "").trim().toUpperCase(),
+    aadhaarLast4: String(body.aadhaarLast4 ?? "").trim(),
+    accountHolder: text("accountHolder", 120),
+    accountNumber: String(body.accountNumber ?? "").trim(),
+    ifsc: String(body.ifsc ?? "").trim().toUpperCase(),
+  };
+  const errors: string[] = [];
+  if (input.fullName.length < 2 || input.fullName.length > 120) errors.push("full name");
+  if (!/^[6-9]\d{9}$/.test(input.mobile)) errors.push("mobile number");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) || input.email.length > 254) errors.push("email address");
+  if (!(PARTNER_TYPES as readonly string[]).includes(input.partnerType)) errors.push("partner type");
+  if (input.businessName.length < 2 || input.businessName.length > 160) errors.push("business name");
+  if (input.city.length < 2 || input.city.length > 100) errors.push("city");
+  if (!/^\d{6}$/.test(input.pinCode)) errors.push("PIN code");
+  if (input.address.length < 5 || input.address.length > 300) errors.push("business address");
+  if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(input.pan)) errors.push("PAN");
+  if (!/^\d{4}$/.test(input.aadhaarLast4)) errors.push("Aadhaar last 4 digits");
+  if (input.accountHolder.length < 2 || input.accountHolder.length > 120) errors.push("account holder name");
+  if (!/^\d{9,18}$/.test(input.accountNumber) || String(body.accountNumberConfirm ?? "").trim() !== input.accountNumber) errors.push("account number");
+  if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(input.ifsc)) errors.push("IFSC code");
+  if (body.declarationGenuine !== "on" || body.declarationConsent !== "on") errors.push("declarations");
+  return { input, errors };
+};
+
+const sendPartnerApplicationMail = async (to: string, subject: string, text: string) => {
+  try {
+    const transport = createMailTransport();
+    if (!transport) return false;
+    await transport.sendMail({ from: process.env.SMTP_FROM || process.env.SMTP_USER || "Scorenow <no-reply@scorenow.in>", to, subject, text });
+    return true;
+  } catch (error) {
+    console.error("Partner application email failed", error);
+    return false;
+  }
+};
+
+app.post("/api/partner-applications", parsePartnerApplicationUpload, async (request, response) => {
+  const { input, errors } = partnerApplicationInputFrom(request.body ?? {});
+  const files = (request.files ?? {}) as Record<string, Express.Multer.File[] | undefined>;
+  const documents: PartnerApplicationDocumentInput[] = [];
+  for (const [field, rule] of Object.entries(PARTNER_DOCUMENT_FIELDS) as Array<[PartnerDocumentType, { required: boolean; imagesOnly: boolean }]>) {
+    const file = files[field]?.[0];
+    if (!file) {
+      if (rule.required) errors.push("required documents");
+      continue;
+    }
+    if (!fileMatchesType(file) || (rule.imagesOnly && file.mimetype === "application/pdf")) {
+      errors.push("document files");
+      continue;
+    }
+    documents.push({
+      documentType: field,
+      fileName: path.basename(file.originalname).replace(/[^\w .()-]/g, "_").slice(0, 180) || `${field}`,
+      mimeType: file.mimetype,
+      content: file.buffer,
+    });
+  }
+  if (errors.length) {
+    response.status(400).json({ message: `Please check: ${[...new Set(errors)].join(", ")}.` });
+    return;
+  }
+  try {
+    if ((await listAdminAccounts()).some((admin) => admin.email === input.email)) {
+      response.status(409).json({ message: "This email already has a Scorenow team or partner account. Please sign in instead." });
+      return;
+    }
+    const reference = await createPartnerApplication(input, documents);
+    void sendPartnerApplicationMail(input.email, `Scorenow partner application ${reference} received`,
+      `Hi ${input.fullName},\n\nThanks for applying to become a Scorenow partner. Your reference number is ${reference}.\n\nOur team will review your PAN, Aadhaar and bank details, usually within 1–2 working days. Once approved, you'll receive an email with a link to set up your partner sign-in.\n\nTeam Scorenow`);
+    response.status(201).json({ reference });
+  } catch (error) {
+    if (error instanceof PartnerApplicationConflict) {
+      response.status(409).json({ message: error.message });
+      return;
+    }
+    console.error("Partner application submit failed", error);
+    response.status(500).json({ message: "Unable to submit your application. Please try again." });
+  }
+});
+
+const partnerApplicationRef = (request: Request) => {
+  const reference = String(request.params.reference);
+  return partnerApplicationDatabaseId(reference) ? reference : null;
+};
+
+app.get("/api/admin/partner-applications", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+  const status = String(request.query.status ?? "");
+  if (status && !(PARTNER_APPLICATION_STATUSES as readonly string[]).includes(status)) {
+    response.status(400).json({ message: "Choose a valid application status." });
+    return;
+  }
+  try {
+    response.json({ applications: await listPartnerApplications((status || undefined) as PartnerApplicationStatus | undefined) });
+  } catch (error) {
+    console.error("Partner application list failed", error);
+    response.status(500).json({ message: "Unable to load partner applications." });
+  }
+});
+
+app.get("/api/admin/partner-applications/:reference/documents/:documentId", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+  const reference = partnerApplicationRef(request);
+  const documentId = String(request.params.documentId);
+  if (!reference || !/^\d+$/.test(documentId)) {
+    response.status(400).json({ message: "Choose a valid document." });
+    return;
+  }
+  try {
+    const document = await getPartnerApplicationDocument(reference, documentId);
+    if (!document) {
+      response.status(404).json({ message: "Document not found." });
+      return;
+    }
+    const safeName = document.file_name.replace(/["\\\r\n]/g, "_");
+    response.setHeader("Content-Disposition", `${request.query.inline === "1" ? "inline" : "attachment"}; filename="${safeName}"`);
+    response.setHeader("Cache-Control", "private, no-store");
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.type(document.mime_type).send(document.content);
+    auditAdmin(request, response, "partner_application_document_viewed", { type: "partner_application", id: reference, details: { fileName: safeName } });
+  } catch (error) {
+    console.error("Partner application document download failed", error);
+    response.status(500).json({ message: "Unable to open this document." });
+  }
+});
+
+app.post("/api/admin/partner-applications/:reference/approve", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+  const reference = partnerApplicationRef(request);
+  if (!reference) {
+    response.status(400).json({ message: "Choose a valid application." });
+    return;
+  }
+  try {
+    const application = await getPartnerApplication(reference);
+    if (!application) {
+      response.status(404).json({ message: "Application not found." });
+      return;
+    }
+    if (application.status !== "submitted") {
+      response.status(409).json({ message: "This application has already been reviewed." });
+      return;
+    }
+    if ((await listAdminAccounts()).some((admin) => admin.email === application.email)) {
+      response.status(409).json({ message: "This email already has a team or partner account." });
+      return;
+    }
+    const invite = await createAdminInvitation({ fullName: application.fullName, email: application.email, role: "partner", invitedBy: sessionAdminId(response) });
+    await savePayoutProfile({ email: application.email, fullName: application.accountHolder, upiId: null, bankAccountNumber: application.accountNumber, ifsc: application.ifsc });
+    const note = String(request.body?.note ?? "").trim().slice(0, 500) || null;
+    const reviewed = await reviewPartnerApplication(reference, "approved", sessionAdminId(response), note);
+    const requestOrigin = request.get("origin");
+    const requestAppUrl = requestOrigin && /^https?:\/\//i.test(requestOrigin) ? new URL(requestOrigin).origin : null;
+    const baseUrl = process.env.ADMIN_APP_URL || requestAppUrl || `${request.protocol}://${request.get("host")}`;
+    const invitationUrl = `${baseUrl}${portalPathForRole("partner")}?invite=${invite.token}`;
+    const emailed = await sendPartnerApplicationMail(application.email, "Your Scorenow partner application is approved",
+      `Hi ${application.fullName},\n\nGood news — your Scorenow partner application ${reference} has been approved.\n\nSet up your partner password and PIN using this one-time link:\n${invitationUrl}\n\nTeam Scorenow`);
+    auditAdmin(request, response, "partner_application_approved", { type: "partner_application", id: reference, details: { email: application.email } });
+    void recordPartnerActivity({ actorEmail: sessionAdminId(response), actorRole: sessionAdminRole(response), event: "invited", targetEmail: application.email, details: { role: "partner", source: "application", reference } });
+    response.json({ application: reviewed, invitationUrl, emailed });
+  } catch (error) {
+    console.error("Partner application approval failed", error);
+    response.status(500).json({ message: "Unable to approve this application. Check whether the email is already registered." });
+  }
+});
+
+app.post("/api/admin/partner-applications/:reference/reject", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+  const reference = partnerApplicationRef(request);
+  const note = String(request.body?.note ?? "").trim();
+  if (!reference || note.length < 3 || note.length > 500) {
+    response.status(400).json({ message: "Enter a reason for rejecting this application (3–500 characters)." });
+    return;
+  }
+  try {
+    if (!(await getPartnerApplication(reference))) {
+      response.status(404).json({ message: "Application not found." });
+      return;
+    }
+    const reviewed = await reviewPartnerApplication(reference, "rejected", sessionAdminId(response), note);
+    if (!reviewed) {
+      response.status(409).json({ message: "This application has already been reviewed." });
+      return;
+    }
+    const emailed = await sendPartnerApplicationMail(reviewed.email, `Update on your Scorenow partner application ${reference}`,
+      `Hi ${reviewed.fullName},\n\nThank you for applying to become a Scorenow partner. We're unable to approve application ${reference} at this time.\n\nReason: ${note}\n\nYou're welcome to apply again with updated details.\n\nTeam Scorenow`);
+    auditAdmin(request, response, "partner_application_rejected", { type: "partner_application", id: reference, details: { email: reviewed.email } });
+    response.json({ application: reviewed, emailed });
+  } catch (error) {
+    console.error("Partner application rejection failed", error);
+    response.status(500).json({ message: "Unable to reject this application." });
+  }
+});
+
+
 const startServer = async () => {
   try {
     await initializeDatabase();
     await initializeLeads();
     await initializeLegalCases();
+    await initializePartnerApplications();
     await initializeHr();
     setHrMailer(async (to, subject, text) => {
       const transport = createMailTransport();

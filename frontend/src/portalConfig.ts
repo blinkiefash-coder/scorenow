@@ -17,6 +17,7 @@ export type PortalConfig = {
   rememberLabel?: string
   forgotPassword?: boolean
   notice?: string
+  applyLink?: { href: string; text: string; label: string }
 }
 
 export const portals: Record<PortalId, PortalConfig> = {
@@ -63,6 +64,7 @@ export const portals: Record<PortalId, PortalConfig> = {
     description: 'Track referrals, manage clients and view earnings in one secure workspace built for our partners.',
     stats: [{ value: '2,400+', label: 'Active partners' }, { value: '98%', label: 'Uptime' }, { value: '24/7', label: 'Secure access' }],
     footer: '🔒 256-bit encrypted · Partner sessions are protected',
+    applyLink: { href: '/partner/apply', text: 'New to Scorenow?', label: 'Become a partner' },
     rememberLabel: 'Remember this device',
     forgotPassword: true,
   },

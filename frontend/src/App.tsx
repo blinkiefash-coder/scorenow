@@ -11,6 +11,8 @@ import {
 import { PartnerManagement, PartnerMonitor, PartnerPortal } from './AdminPartners'
 import { AgentWorkQueue, CrmManagement, PartnerApplications } from './AdminCrm'
 import { PortalLogin } from './PortalLogin'
+import { PartnerApply } from './PartnerApply'
+import { PartnerOnboarding } from './PartnerOnboarding'
 import { preventPrefill } from './preventPrefill'
 import { ForcePasswordReset, SharedUpdatesCard } from './CustomerShared'
 import { AgentTypeSelect, AgentTypesManager, ShareReportButton } from './AgentTypes'
@@ -521,7 +523,7 @@ function SiteFooter() {
       `}</style>
 
       <div className="site-footer-cols">
-        <section><h4>About</h4><ul><li><a href="/#contact">Contact us</a></li><li><a href="/#about">About us</a></li><li><a href="/#partner-opportunity">Partner with us</a></li></ul></section>
+        <section><h4>About</h4><ul><li><a href="/#contact">Contact us</a></li><li><a href="/#about">About us</a></li><li><a href="/partner/apply">Partner with us</a></li></ul></section>
         <section><h4>Services</h4><ul><li><a href="/#insights">Check credit score</a></li><li><a href="/#insights">Credit report</a></li><li><a href="/#services">Score improvement</a></li><li><a href="/#services">Dispute fixing</a></li></ul></section>
         <section><h4>Help</h4><ul><li><a href="/#contact">Payments</a></li><li><a href="/refund-policy">Cancellation & refunds</a></li><li><a href="/#contact">FAQ</a></li><li><a href="/grievance">Report an issue</a></li></ul></section>
         <section><h4>Policies</h4><ul><li><a href="/terms">Terms &amp; conditions</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/refund-policy">Cancellation &amp; refund policy</a></li><li><a href="/disclaimer">Disclaimer</a></li><li><a href="/privacy#data-security">Security</a></li><li><a href="/grievance">Grievance redressal</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></section>
@@ -539,7 +541,7 @@ function SiteFooter() {
         <div className="site-app" role="img" aria-label="Android app coming soon"><svg viewBox="0 0 24 24"><path d="M6 18c0 .55.45 1 1 1h1v3.5a1.5 1.5 0 0 0 3 0V19h2v3.5a1.5 1.5 0 0 0 3 0V19h1c.55 0 1-.45 1-1V8H6zM3.5 8A1.5 1.5 0 0 0 2 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 3.5 8zm17 0A1.5 1.5 0 0 0 19 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 20.5 8zm-4.97-5.84l1.3-1.3a.3.3 0 0 0-.42-.42l-1.48 1.48A5.5 5.5 0 0 0 12 1.5c-.96 0-1.86.25-2.65.72L7.87.74a.3.3 0 0 0-.42.42l1.3 1.3A5.48 5.48 0 0 0 6.5 7h11a5.48 5.48 0 0 0-1.97-4.84zM10 5H9V4h1zm5 0h-1V4h1z" fill="currentColor" /></svg><span><small>Coming soon</small><b>Android app</b></span></div>
         <div className="site-app" role="img" aria-label="iOS app coming soon"><svg viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" fill="currentColor" /></svg><span><small>Coming soon</small><b>iOS app</b></span></div>
       </div>
-      <div className="site-footer-bottom"><div><a href="/#partner-opportunity">Become a partner</a><a href="#">Advertise</a><a href="#">Gift cards</a><a href="/#contact">Help center</a><span>© 2026 Scorenow, a brand of Tgs Consumer Services Private Limited. All rights reserved.</span></div></div>
+      <div className="site-footer-bottom"><div><a href="/partner/apply">Become a partner</a><a href="#">Advertise</a><a href="#">Gift cards</a><a href="/#contact">Help center</a><span>© 2026 Scorenow, a brand of Tgs Consumer Services Private Limited. All rights reserved.</span></div></div>
     </footer>
   )
 }
@@ -4082,9 +4084,12 @@ function HomePage() {
               <article><span><Users /></span><h3>Help more people</h3><p>Introduce individuals and businesses to practical credit support.</p></article>
               <article><span><Handshake /></span><h3>Explore partnership</h3><p>Discuss the opportunity, local fit, and possible next steps with our team.</p></article>
             </div>
-            <a className="button button-primary partner-opportunity-cta" href={`https://wa.me/919114141011?text=${encodeURIComponent('Hello Scorenow, I am interested in becoming a partner in my city. Please share more about the franchise-style partnership opportunity.')}`} target="_blank" rel="noreferrer">
-              <MessageCircle /> Discuss a Partnership <ArrowRight />
-            </a>
+            <div className="partner-opportunity-actions">
+              <a className="button button-primary" href="/partner/apply">Apply to Become a Partner <ArrowRight /></a>
+              <a className="button button-outline" href={`https://wa.me/919114141011?text=${encodeURIComponent('Hello Scorenow, I am interested in becoming a partner in my city. Please share more about the franchise-style partnership opportunity.')}`} target="_blank" rel="noreferrer">
+                <MessageCircle /> Discuss a Partnership
+              </a>
+            </div>
           </div>
         </section>
 
@@ -4403,7 +4408,7 @@ type AdminAnalytics = {
   bureaus: { bureau: string; paid_orders: number; revenue: number; completed: number; failed: number }[]
 }
 
-type AdminSectionId = 'leads' | 'agentTypes' | 'overview' | 'customers' | 'reports' | 'analytics' | 'tickets' | 'journey' | 'team' | 'failed' | 'health' | 'audit' | 'partners' | 'portal' | 'applications' | 'earnings' | 'monitor' | 'crm' | 'partnerApplications' | 'work' | 'content' | 'testimonials' | 'assessments' | 'ops' | 'neha' | 'agents' | 'followups' | 'hr' | 'legalCases'
+type AdminSectionId = 'leads' | 'agentTypes' | 'overview' | 'customers' | 'reports' | 'analytics' | 'tickets' | 'journey' | 'team' | 'failed' | 'health' | 'audit' | 'partners' | 'portal' | 'applications' | 'earnings' | 'monitor' | 'crm' | 'partnerApplications' | 'work' | 'content' | 'testimonials' | 'assessments' | 'ops' | 'neha' | 'agents' | 'followups' | 'hr' | 'legalCases' | 'partnerOnboarding'
 const defaultAdminSection = (role?: AdminRole): AdminSectionId => role === 'legal_team' ? 'legalCases' : role === 'support' ? 'customers' : role === 'analyst' ? 'analytics' : role === 'agent' ? 'work' : role === 'partner' ? 'portal' : 'overview'
 // Falls back to the first page a narrowed staff account can still open.
 const firstAllowedSection = (role: AdminRole | undefined, modules: string[] | null): AdminSectionId => {
@@ -5291,6 +5296,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
     { id: 'content', label: 'Site content', icon: Settings, roles: ['owner', 'manager'] },
     { id: 'testimonials', label: 'Testimonials', icon: Star, roles: ['owner'] },
     { id: 'partners', label: 'Partners & agents', icon: Handshake, roles: ['owner'] },
+    { id: 'partnerOnboarding', label: 'Partner onboarding', icon: FileCheck2, roles: ['owner'] },
     { id: 'monitor', label: 'Partner monitor', icon: ShieldCheck, roles: ['owner', 'manager'] },
     { id: 'assessments', label: 'Health assessments', icon: ShieldCheck, roles: ['owner', 'manager', 'support'] },
     { id: 'ops', label: 'Operations', icon: Settings, roles: ['owner', 'manager', 'support', 'analyst'] },
@@ -5343,7 +5349,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   const sectionHasData: Record<AdminSectionId, boolean> = {
     overview: Boolean(activity), reports: Boolean(report), customers: customers.length > 0, analytics: Boolean(analytics),
     journey: Boolean(analytics) && journeyCustomers.length > 0, tickets: tickets.length > 0, team: team.length > 0 || Boolean(primaryAdmin), neha: nehaConversations.length > 0, legalCases: true,
-    failed: Boolean(failedOps), health: Boolean(health), audit: Boolean(auditLog), partners: true, portal: true, applications: true, earnings: true, monitor: true, crm: true, leads: true, partnerApplications: true, agentTypes: true, work: true, content: true, agents: true, followups: true, testimonials: true, assessments: true, ops: true, hr: true,
+    failed: Boolean(failedOps), health: Boolean(health), audit: Boolean(auditLog), partners: true, partnerOnboarding: true, portal: true, applications: true, earnings: true, monitor: true, crm: true, leads: true, partnerApplications: true, agentTypes: true, work: true, content: true, agents: true, followups: true, testimonials: true, assessments: true, ops: true, hr: true,
   }
   const sectionIsLoading = activeSection === 'overview' ? activityLoading : activeSection === 'reports' ? loading : sectionLoading
   const canManageCustomers = adminRole === 'owner' || adminRole === 'manager'
@@ -5764,7 +5770,8 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
         : activeSection === 'legalCases' ? <LegalCases token={token} refreshKey={sectionRefresh} />
         : activeSection === 'hr' ? <PeopleHub token={token} role={adminRole} who={agentAccess.label ? `${adminId} · ${agentAccess.label}` : adminId} refreshKey={sectionRefresh} />
         : activeSection === 'crm' || activeSection === 'leads' ? <CrmHub token={token} refreshKey={sectionRefresh} role={adminRole} who={agentAccess.label ? `${adminId} · ${agentAccess.label}` : adminId}
-            customers={['owner', 'manager', 'support'].includes(adminRole) ? <CrmManagement token={token} role={adminRole} refreshKey={sectionRefresh} /> : undefined} />        : activeSection === 'partnerApplications' ? <><div className="admin-heading"><span>PARTNER OPERATIONS</span><h1>Partner Application Review</h1><p>Review customer data submitted by partners, verify documents, and approve or return applications.</p></div><PartnerApplications token={token} role={adminRole === 'owner' ? 'owner' : 'manager'} /></>        : activeSection === 'agentTypes' ? <AgentTypesManager token={token} canEditTypes={adminRole === 'owner'} />        : activeSection === 'content' ? <AdminSiteContent token={token} refreshKey={sectionRefresh} />        : activeSection === 'testimonials' ? <AdminTestimonials token={token} refreshKey={sectionRefresh} />        : activeSection === 'partners' ? <PartnerManagement token={token} refreshKey={sectionRefresh} />
+            customers={['owner', 'manager', 'support'].includes(adminRole) ? <CrmManagement token={token} role={adminRole} refreshKey={sectionRefresh} /> : undefined} />        : activeSection === 'partnerApplications' ? <><div className="admin-heading"><span>PARTNER OPERATIONS</span><h1>Partner Application Review</h1><p>Review customer data submitted by partners, verify documents, and approve or return applications.</p></div><PartnerApplications token={token} role={adminRole === 'owner' ? 'owner' : 'manager'} /></>        : activeSection === 'agentTypes' ? <AgentTypesManager token={token} canEditTypes={adminRole === 'owner'} />        : activeSection === 'content' ? <AdminSiteContent token={token} refreshKey={sectionRefresh} />        : activeSection === 'testimonials' ? <AdminTestimonials token={token} refreshKey={sectionRefresh} />        : activeSection === 'partnerOnboarding' ? <PartnerOnboarding token={token} refreshKey={sectionRefresh} />
+        : activeSection === 'partners' ? <PartnerManagement token={token} refreshKey={sectionRefresh} />
         : activeSection === 'monitor' ? <PartnerMonitor token={token} enabled={adminRole === 'owner' || adminRole === 'manager' || partnerPages.includes('monitor')} />
         : activeSection === 'agents' ? <PartnerAgentsPanel token={token} refreshKey={sectionRefresh} />
         : activeSection === 'followups' ? <FollowUpsPanel token={token} refreshKey={sectionRefresh} role={adminRole === 'agent' ? 'agent' : 'partner'} />
@@ -5884,7 +5891,7 @@ function App() {
   const guideSlug = pathname.startsWith('/guides/') ? pathname.slice('/guides/'.length) : ''
   const currentGuide = creditGuides[guideSlug as CreditGuideSlug]
   const legalDocument = legalDocumentForPath(pathname)
-  const isKnownPath = ['', '/index.html', '/business', '/creditscore', '/dashboard'].includes(pathname) ||
+  const isKnownPath = ['', '/index.html', '/business', '/creditscore', '/dashboard', '/partner/apply'].includes(pathname) ||
     pathname.startsWith('/guides/') || Boolean(legalDocument) || portalForPath(pathname) !== null
   useEffect(() => {
     if (!isKnownPath) {
@@ -5895,12 +5902,15 @@ function App() {
     const isBusinessPage = pathname === '/business'
     const isCreditScorePage = pathname === '/creditscore'
     const isAdminPage = portalForPath(pathname) !== null
+    const isPartnerApplyPage = pathname === '/partner/apply'
     const title = legalDocument
       ? `${legalDocument.title} | Scorenow`
       : currentGuide
       ? `${currentGuide.title} | Scorenow`
       : isCreditScorePage
       ? 'Credit Score Report Request | Scorenow'
+      : isPartnerApplyPage
+      ? 'Become a Partner | Scorenow'
       : isAdminPage
         ? 'Administrator | Scorenow'
         : isBusinessPage
@@ -5910,6 +5920,8 @@ function App() {
       ? `${legalDocument.summary} ${company.legalName}.`
       : currentGuide
       ? currentGuide.description
+      : isPartnerApplyPage
+      ? 'Apply to become a Scorenow partner: share your details, complete KYC and add bank details for commission payouts.'
       : isBusinessPage
       ? 'Understand your commercial credit report, identify CMR issues, and get practical business credit guidance from Scorenow.'
       : isAdminPage
@@ -5938,6 +5950,7 @@ function App() {
 
   if (pathname === '/creditscore') return <CreditScorePage />
   if (pathname === '/dashboard') return <DashboardRoute />
+  if (pathname === '/partner/apply') return <PartnerApply />
   const adminPortal = portalForPath(pathname)
   if (adminPortal) return <AdminPage portal={adminPortal} />
   if (legalDocument) return <LegalPage document={legalDocument} />

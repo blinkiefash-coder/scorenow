@@ -468,7 +468,7 @@ h1 span, h2 span { color: var(--blue); }
 .partner-opportunity-grid article > span svg { width: 21px; height: 21px; }
 .partner-opportunity-grid h3 { margin: 0 0 8px; color: var(--navy); font: 700 17px 'Sora Variable'; }
 .partner-opportunity-grid p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
-.partner-opportunity-cta { margin-top: 28px; }
+.partner-opportunity-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
 .cta-section { background: var(--blue-dark); color: #fff; padding: 72px 0; }
 .cta-inner { display: grid; grid-template-columns: .8fr 1.2fr; align-items: center; gap: 70px; }
 .contact-copy h2 { color: #fff; margin: 8px 0 13px; font-size: 36px; line-height: 1.2; }
@@ -5736,3 +5736,25 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
   .customer-signin .cs-brand img { height: 40px; }
   .auth-overlay .customer-signin p.cs-sub, .customer-signin .cs-tabs { margin-bottom: 12px; }
 }
+
+/* Super Admin: partner onboarding & KYC review */
+.partner-onboarding-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.partner-onboarding-filters button { padding: 6px 12px; border: 1px solid #d8e2ee; border-radius: 999px; background: #fff; color: #263a59; font: 700 11px 'Manrope Variable', sans-serif; cursor: pointer; }
+.partner-onboarding-filters button.active { border-color: #08358a; background: #08358a; color: #fff; }
+.admin-activity-table tr.is-selected td { background: #f2f7ff; }
+.partner-onboarding-detail h3 { margin: 18px 0 8px; color: var(--navy); font-size: 13px; }
+.partner-onboarding-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.partner-onboarding-field { padding: 10px 12px; border-radius: 10px; background: #f5f8fc; overflow-wrap: anywhere; }
+.partner-onboarding-field span { display: block; margin-bottom: 2px; color: #6b7694; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.partner-onboarding-field strong { color: var(--navy); font-size: 12.5px; }
+.partner-onboarding-docs { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.partner-onboarding-docs li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid #e3e9f2; border-radius: 10px; }
+.partner-onboarding-docs li span { display: grid; gap: 2px; min-width: 0; }
+.partner-onboarding-docs small { color: #6b7694; overflow-wrap: anywhere; }
+.partner-onboarding-reviewed { margin: 16px 0 0; color: #4a5a78; font-size: 12px; }
+.partner-onboarding-actions { display: grid; gap: 10px; margin-top: 18px; }
+.partner-onboarding-actions > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.partner-onboarding-actions label { display: grid; gap: 6px; color: #263a59; font-size: 11px; font-weight: 800; }
+.partner-onboarding-actions textarea { width: 100%; padding: 8px 10px; border: 1px solid #d8e2ee; border-radius: 6px; font: 12px 'Manrope Variable', sans-serif; resize: vertical; }
+.partner-onboarding-reject { border: 1px solid #c0262d; background: #c0262d; color: #fff; }
+.partner-onboarding-reject:disabled { opacity: .55; }
