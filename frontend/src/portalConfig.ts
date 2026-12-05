@@ -3,6 +3,7 @@ export type PortalId = 'admin' | 'superadmin' | 'partner' | 'employee' | 'legal'
 export type PortalConfig = {
   id: PortalId
   path: string
+  aliases?: string[]
   roles: string[]
   title: string
   badge: string
@@ -68,16 +69,19 @@ export const portals: Record<PortalId, PortalConfig> = {
   employee: {
     id: 'employee',
     path: '/employee',
+    aliases: ['/agent'],
     roles: ['agent', 'support', 'analyst'],
     title: 'Employee sign in',
     badge: '🔒 Secure employee access',
-    subtitle: 'Use your employee ID or work email, password and PIN.',
+    subtitle: 'Use your employee ID or work email, password and security PIN.',
     idLabel: 'Employee ID or work email',
     idPlaceholder: 'EMP1024 or name@scorenow.in',
     headline: 'Your team workspace, all in one secure place.',
     description: 'Manage customer cases, track tasks and collaborate with your team through one protected employee portal.',
     stats: [{ value: 'Cases', label: 'Track & update' }, { value: 'Reports', label: 'Daily insights' }, { value: 'Support', label: 'Internal help' }],
-    footer: '🔒 Employee sessions are protected',
+    footer: '🔒 256-bit encrypted · Employee sessions are protected',
+    rememberLabel: 'Remember this device',
+    forgotPassword: true,
   },
   legal: {
     id: 'legal',
@@ -99,7 +103,7 @@ export const portals: Record<PortalId, PortalConfig> = {
 }
 
 export const portalForPath = (pathname: string): PortalConfig | null =>
-  Object.values(portals).find((portal) => portal.path === pathname) ?? null
+  Object.values(portals).find((portal) => portal.path === pathname || portal.aliases?.includes(pathname)) ?? null
 
 export const portalForRole = (role?: string): PortalConfig =>
   Object.values(portals).find((portal) => role && portal.roles.includes(role)) ?? portals.admin
