@@ -5697,6 +5697,7 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
 .customer-signin .cs-cc { display: flex; align-items: center; height: 48px; padding: 0 14px 0 18px; border-right: 1px solid var(--cs-line); color: var(--cs-ink); font-size: 15px; font-weight: 500; white-space: nowrap; }
 .customer-signin .cs-field input { flex: 1; min-width: 0; height: 48px; min-height: 0; padding: 0 18px; border: 0; border-radius: 0; outline: 0; background: none; box-shadow: none; color: var(--cs-ink); font: 400 16px Poppins, sans-serif; }
 .customer-signin .cs-field input::placeholder { color: var(--cs-muted); opacity: .7; }
+.auth-overlay .auth-modal input:focus::placeholder { color: transparent; }
 .customer-signin .cs-field input:-webkit-autofill { -webkit-box-shadow: 0 0 0 1000px var(--cs-bg) inset; box-shadow: 0 0 0 1000px var(--cs-bg) inset; -webkit-text-fill-color: var(--cs-ink); }
 .customer-signin .cs-eye { display: grid; place-items: center; width: 40px; height: 40px; margin-right: 6px; border: 0; background: none; color: var(--cs-muted); cursor: pointer; }
 .customer-signin .cs-eye svg { width: 18px; height: 18px; }
