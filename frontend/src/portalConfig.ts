@@ -13,8 +13,9 @@ export type PortalConfig = {
   description: string
   stats: Array<{ value: string; label: string }>
   footer: string
-  rememberDevice?: boolean
+  rememberLabel?: string
   forgotPassword?: boolean
+  notice?: string
 }
 
 export const portals: Record<PortalId, PortalConfig> = {
@@ -38,13 +39,15 @@ export const portals: Record<PortalId, PortalConfig> = {
     roles: ['owner'],
     title: 'Super Admin sign in',
     badge: '👑 Highest-level access · Restricted',
-    subtitle: 'Use your super admin email or ID, password and PIN.',
+    subtitle: 'Use your super admin ID, password and security PIN.',
     idLabel: 'Super Admin email or ID',
     idPlaceholder: 'superadmin@scorenow.in',
     headline: 'Full control, with the strongest protection.',
     description: 'Oversee administrators, system settings, billing and security policies from the master control console.',
     stats: [{ value: 'Admins', label: 'Manage & assign' }, { value: 'Policies', label: 'System rules' }, { value: 'Audit', label: 'Full logs' }],
-    footer: '🔒 Super admin sessions are monitored',
+    footer: '🔒 All super admin activity is logged',
+    rememberLabel: 'Keep me signed in for this session only',
+    forgotPassword: true,
   },
   partner: {
     id: 'partner',
@@ -59,7 +62,7 @@ export const portals: Record<PortalId, PortalConfig> = {
     description: 'Track referrals, manage clients and view earnings in one secure workspace built for our partners.',
     stats: [{ value: '2,400+', label: 'Active partners' }, { value: '98%', label: 'Uptime' }, { value: '24/7', label: 'Secure access' }],
     footer: '🔒 256-bit encrypted · Partner sessions are protected',
-    rememberDevice: true,
+    rememberLabel: 'Remember this device',
     forgotPassword: true,
   },
   employee: {
@@ -81,14 +84,17 @@ export const portals: Record<PortalId, PortalConfig> = {
     path: '/legal',
     roles: ['legal_team'],
     title: 'Legal Team sign in',
-    badge: '⚖️ Restricted legal workspace',
-    subtitle: 'Use your Legal Team email or ID, password and PIN.',
-    idLabel: 'Legal Team email or ID',
-    idPlaceholder: 'legal@scorenow.in',
-    headline: 'A focused workspace for legal casework.',
-    description: 'Review assigned legal cases, update case progress, and securely manage supporting documents.',
-    stats: [{ value: 'Cases', label: 'Legal matters' }, { value: 'Documents', label: 'Protected records' }, { value: 'Access', label: 'Role restricted' }],
-    footer: '🔒 Legal Team sessions are protected',
+    badge: '⚖️ Privileged & confidential access',
+    subtitle: 'Authorised legal personnel only. Use your Legal ID or work email, password and security PIN.',
+    idLabel: 'Legal ID or work email',
+    idPlaceholder: 'LGL2041 or legal@scorenow.in',
+    headline: 'Every matter, contract and compliance record in one protected place.',
+    description: 'Review agreements, manage legal cases and stay on top of regulatory deadlines through the restricted Legal Team portal.',
+    stats: [{ value: 'Matters', label: 'Track & update' }, { value: 'Contracts', label: 'Review & approve' }, { value: 'Compliance', label: 'Deadlines & audits' }],
+    footer: '🔒 256-bit encrypted · All access is logged',
+    rememberLabel: 'Remember this device',
+    forgotPassword: true,
+    notice: '⚖️ This portal contains privileged and confidential information. Unauthorised access or disclosure is prohibited.',
   },
 }
 

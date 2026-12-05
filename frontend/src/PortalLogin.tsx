@@ -45,12 +45,13 @@ export function PortalLogin({ portal, loading, error, onSubmit }: Props) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></svg>
             <input id="portal-pin" name="pin" type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" placeholder="6-digit PIN" required />
           </div>
-          {(portal.rememberDevice || portal.forgotPassword) && <div className="portal-row">
-            {portal.rememberDevice ? <label className="portal-chk"><input type="checkbox" name="remember" defaultChecked /> Remember this device</label> : <span />}
+          {(portal.rememberLabel || portal.forgotPassword) && <div className="portal-row">
+            {portal.rememberLabel ? <label className="portal-chk"><input type="checkbox" name="remember" /> {portal.rememberLabel}</label> : <span />}
             {portal.forgotPassword && <button type="button" className="portal-link" onClick={() => setHelpNotice('For security, password resets are issued by your Scorenow administrator. Please contact them to reset your password.')}>Forgot password?</button>}
           </div>}
           <div className={error || !helpNotice ? 'portal-msg' : 'portal-msg info'} role="alert">{error || helpNotice}</div>
           <button className="portal-go" type="submit" disabled={loading}>{loading ? 'Signing in…' : 'Sign in →'}</button>
+          {portal.notice && <div className="portal-notice">{portal.notice}</div>}
           <div className="portal-foot">{portal.footer}</div>
         </form>
       </section>
