@@ -224,6 +224,26 @@ import {
   type PartnerApplicationStatus,
   type PartnerDocumentType,
 } from "./partnerApplications.js";
+import {
+  addPartnerTicketComment,
+  completeWalletTopup,
+  createPartnerTicket,
+  createWalletTopup,
+  failWalletTopup,
+  FEEDBACK_TOPICS,
+  findWalletTopup,
+  getPartnerProfile,
+  getPartnerTicket,
+  getPartnerWallet,
+  initializePartnerWorkspace,
+  listOwnAdminSessions,
+  listPartnerTickets,
+  PARTNER_TICKET_CATEGORIES,
+  revokeOtherAdminSessions,
+  savePartnerFeedback,
+  WALLET_MAX_TOPUP_RUPEES,
+  WALLET_MIN_TOPUP_RUPEES,
+} from "./partnerWorkspace.js";
 import { notifyCustomer } from "./notifications.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents, type PartnerActivityEvent } from "./realtime.js";
@@ -4820,6 +4840,224 @@ app.delete("/api/admin/site-content/:key", requireAdmin, requireAdminRoles("owne
 });
 
 
+// ---------- Partner workspace: profile, tickets, feedback, wallet, sessions ----------
+const PARTNER_ROLES = ["partner", "agent"] as const;
+const partnerName = async (email: string) => (await getPartnerProfile(email))?.fullName || email;
+const cleanText = (value: unknown, max: number) => String(value ?? "").trim().replace(/\r\n/g, "\n").slice(0, max + 1);
+
+app.get("/api/admin/portal/profile", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (_request, response) => {
+  try {
+    const profile = await getPartnerProfile(sessionAdminId(response));
+    if (!profile) {
+      response.status(404).json({ message: "Profile not found." });
+      return;
+    }
+    response.json({ profile });
+  } catch (error) {
+    console.error("Partner profile load failed", error);
+    response.status(500).json({ message: "Unable to load your profile." });
+  }
+});
+
+app.get("/api/admin/portal/tickets", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (_request, response) => {
+  try {
+    response.json({ tickets: await listPartnerTickets(sessionAdminId(response)) });
+  } catch (error) {
+    console.error("Partner ticket list failed", error);
+    response.status(500).json({ message: "Unable to load your tickets." });
+  }
+});
+
+app.post("/api/admin/portal/tickets", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (request, response) => {
+  const category = String(request.body?.category ?? "");
+  const priority = String(request.body?.priority ?? "normal").toLowerCase();
+  const subject = cleanText(request.body?.subject, 140);
+  const message = cleanText(request.body?.message, 4000);
+  if (!(PARTNER_TICKET_CATEGORIES as readonly string[]).includes(category) || !["low", "normal", "high"].includes(priority) ||
+      subject.length < 3 || subject.length > 140 || message.length < 5 || message.length > 4000) {
+    response.status(400).json({ message: "Choose a category and enter a subject (3–140 characters) and a description (5–4000 characters)." });
+    return;
+  }
+  try {
+    const email = sessionAdminId(response);
+    const id = await createPartnerTicket({ email, name: await partnerName(email), category, priority: priority as "low" | "normal" | "high", subject, message });
+    auditAdmin(request, response, "partner_ticket_created", { type: "support_ticket", id, details: { category } });
+    response.status(201).json({ ticket: await getPartnerTicket(email, id) });
+  } catch (error) {
+    console.error("Partner ticket create failed", error);
+    response.status(500).json({ message: "Unable to raise this ticket. Please try again." });
+  }
+});
+
+app.get("/api/admin/portal/tickets/:id", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (request, response) => {
+  try {
+    const ticket = await getPartnerTicket(sessionAdminId(response), String(request.params.id));
+    if (!ticket) {
+      response.status(404).json({ message: "Ticket not found." });
+      return;
+    }
+    response.json({ ticket });
+  } catch (error) {
+    console.error("Partner ticket load failed", error);
+    response.status(500).json({ message: "Unable to load this ticket." });
+  }
+});
+
+app.post("/api/admin/portal/tickets/:id/comments", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (request, response) => {
+  const message = cleanText(request.body?.message, 4000);
+  if (message.length < 2 || message.length > 4000) {
+    response.status(400).json({ message: "Enter a reply (2–4000 characters)." });
+    return;
+  }
+  try {
+    const email = sessionAdminId(response);
+    const ticket = await addPartnerTicketComment(email, await partnerName(email), String(request.params.id), message);
+    if (!ticket) {
+      response.status(404).json({ message: "Ticket not found." });
+      return;
+    }
+    response.json({ ticket });
+  } catch (error) {
+    console.error("Partner ticket reply failed", error);
+    response.status(500).json({ message: "Unable to send your reply." });
+  }
+});
+
+app.post("/api/admin/portal/feedback", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (request, response) => {
+  const rating = Number(request.body?.rating);
+  const topic = String(request.body?.topic ?? "");
+  const comments = cleanText(request.body?.comments, 2000);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5 || !(FEEDBACK_TOPICS as readonly string[]).includes(topic) || comments.length > 2000) {
+    response.status(400).json({ message: "Choose a star rating and a topic." });
+    return;
+  }
+  try {
+    await savePartnerFeedback(sessionAdminId(response), rating, topic, comments);
+    response.status(201).json({ ok: true });
+  } catch (error) {
+    console.error("Partner feedback save failed", error);
+    response.status(500).json({ message: "Unable to send your feedback." });
+  }
+});
+
+app.get("/api/admin/portal/activity", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (_request, response) => {
+  try {
+    response.json({ activity: await listPartnerActivity(sessionAdminId(response), 100) });
+  } catch (error) {
+    console.error("Partner activity load failed", error);
+    response.status(500).json({ message: "Unable to load your activity log." });
+  }
+});
+
+app.get("/api/admin/portal/sessions", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (request, response) => {
+  try {
+    const current = createHash("sha256").update(bearerToken(request)).digest("hex");
+    const sessions = await listOwnAdminSessions(sessionAdminId(response));
+    response.json({
+      sessions: sessions.map((session) => ({
+        current: session.token_hash === current,
+        ipAddress: session.ip_address,
+        userAgent: session.user_agent,
+        signedInAt: session.created_at,
+        expiresAt: session.expires_at,
+      })),
+    });
+  } catch (error) {
+    console.error("Partner session list failed", error);
+    response.status(500).json({ message: "Unable to load your sign-in activity." });
+  }
+});
+
+app.post("/api/admin/portal/sessions/revoke-others", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (request, response) => {
+  try {
+    const current = createHash("sha256").update(bearerToken(request)).digest("hex");
+    const revoked = await revokeOtherAdminSessions(sessionAdminId(response), current);
+    auditAdmin(request, response, "partner_signed_out_other_devices", { details: { revoked } });
+    response.json({ revoked });
+  } catch (error) {
+    console.error("Partner session revoke failed", error);
+    response.status(500).json({ message: "Unable to sign out other devices." });
+  }
+});
+
+app.get("/api/admin/portal/wallet", requireAdmin, requireAdminRoles("partner"), async (_request, response) => {
+  try {
+    response.json({ ...(await getPartnerWallet(sessionAdminId(response))), minTopup: WALLET_MIN_TOPUP_RUPEES, maxTopup: WALLET_MAX_TOPUP_RUPEES });
+  } catch (error) {
+    console.error("Partner wallet load failed", error);
+    response.status(500).json({ message: "Unable to load your wallet." });
+  }
+});
+
+app.post("/api/admin/portal/wallet/orders", requireAdmin, requireAdminRoles("partner"), async (request, response) => {
+  const rupees = Number(request.body?.amount);
+  if (!Number.isInteger(rupees) || rupees < WALLET_MIN_TOPUP_RUPEES || rupees > WALLET_MAX_TOPUP_RUPEES) {
+    response.status(400).json({ message: `Enter a whole amount between ₹${WALLET_MIN_TOPUP_RUPEES} and ₹${WALLET_MAX_TOPUP_RUPEES.toLocaleString("en-IN")}.` });
+    return;
+  }
+  if (!isSimulatedPayments() && !isRazorpayConfigured()) {
+    response.status(503).json({ message: "Online payments are not configured yet. Please try again later." });
+    return;
+  }
+  try {
+    const email = sessionAdminId(response);
+    const simulated = isSimulatedPayments();
+    const order = simulated
+      ? { id: simulatedId("order"), amount: rupees * 100, currency: "INR" }
+      : await createRazorpayOrder({ amountPaise: rupees * 100, receipt: `wal_${Date.now()}`, notes: { partnerEmail: email, purpose: "partner_wallet_topup" } });
+    await createWalletTopup(email, rupees * 100, order.id, simulated ? "simulated" : "razorpay");
+    const profile = await getPartnerProfile(email);
+    response.status(201).json({
+      simulated, orderId: order.id, amount: order.amount, currency: order.currency,
+      keyId: simulated ? undefined : process.env.RAZORPAY_KEY_ID,
+      prefill: { name: profile?.fullName ?? "", email, ...(profile?.kyc.verified && profile.kyc.mobile ? { contact: `+91${profile.kyc.mobile}` } : {}) },
+    });
+  } catch (error) {
+    console.error("Wallet order creation failed", error);
+    response.status(502).json({ message: "Unable to start the payment. Please try again." });
+  }
+});
+
+app.post("/api/admin/portal/wallet/verify", requireAdmin, requireAdminRoles("partner"), async (request, response) => {
+  const email = sessionAdminId(response);
+  const orderId = String(request.body?.orderId ?? "");
+  let paymentId = String(request.body?.paymentId ?? "");
+  const signature = String(request.body?.signature ?? "");
+  try {
+    const topup = orderId ? await findWalletTopup(email, orderId) : null;
+    if (!topup) {
+      response.status(404).json({ message: "We could not find that payment." });
+      return;
+    }
+    if (topup.status !== "pending") {
+      response.status(409).json({ message: "This payment was already processed." });
+      return;
+    }
+    if (topup.gateway === "simulated") {
+      if (!isSimulatedPayments()) {
+        await failWalletTopup(topup.id);
+        response.status(400).json({ message: "Simulated payments are no longer accepted. Please pay again." });
+        return;
+      }
+      paymentId = simulatedId("pay");
+    } else if (!paymentId || !signature || !isValidPaymentSignature(orderId, paymentId, signature)) {
+      await failWalletTopup(topup.id);
+      response.status(400).json({ message: "Payment verification failed. If money was deducted, it will be refunded by Razorpay." });
+      return;
+    }
+    if (!(await completeWalletTopup(topup.id, paymentId))) {
+      response.status(409).json({ message: "This payment was already processed." });
+      return;
+    }
+    auditAdmin(request, response, "partner_wallet_topup", { type: "wallet", id: topup.id, details: { amountPaise: Number(topup.amount_paise) } });
+    response.json(await getPartnerWallet(email));
+  } catch (error) {
+    console.error("Wallet payment verification failed", error);
+    response.status(500).json({ message: "Payment received, but we could not update your wallet yet. Please raise a ticket with the payment reference." });
+  }
+});
+
+
 // ---------- Partner onboarding & KYC ----------
 const partnerApplicationAttempts = new Map<string, { count: number; resetAt: number }>();
 const canSubmitPartnerApplication = (ipAddress: string) => {
@@ -5089,6 +5327,7 @@ const startServer = async () => {
     await initializeLeads();
     await initializeLegalCases();
     await initializePartnerApplications();
+    await initializePartnerWorkspace();
     await initializeHr();
     setHrMailer(async (to, subject, text) => {
       const transport = createMailTransport();

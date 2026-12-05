@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type JSX, type MouseEvent as ReactMouseEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type JSX, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { BrandLoader } from './BrandLoader'
 import {
   AlertTriangle, ArrowLeft, ArrowRight, BadgeIndianRupee, BarChart3,
@@ -13,6 +13,7 @@ import { AgentWorkQueue, CrmManagement, PartnerApplications } from './AdminCrm'
 import { PortalLogin } from './PortalLogin'
 import { PartnerApply } from './PartnerApply'
 import { PartnerOnboarding } from './PartnerOnboarding'
+import { PartnerWorkspace, type LegacySection } from './partner/PartnerWorkspace'
 import { preventPrefill } from './preventPrefill'
 import { ForcePasswordReset, SharedUpdatesCard } from './CustomerShared'
 import { AgentTypeSelect, AgentTypesManager, ShareReportButton } from './AgentTypes'
@@ -5401,6 +5402,19 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   }
 
   if (authState === 'checking') return <BrandLoader label="Opening your secure workspace…" />
+
+  if (authState === 'signed-in' && adminRole === 'partner') {
+    const enabled = new Set(visibleAdminSections.map((section) => section.id))
+    const legacy: Partial<Record<LegacySection, ReactNode>> = {
+      ...(enabled.has('crm') || enabled.has('leads') ? { leads: <CrmHub token={token} refreshKey={sectionRefresh} role={adminRole} who={adminId} /> } : {}),
+      ...(enabled.has('portal') ? { refer: <PartnerPortal token={token} role="partner" page="refer" refreshKey={sectionRefresh} /> } : {}),
+      ...(enabled.has('applications') ? { progress: <PartnerPortal token={token} role="partner" page="applications" refreshKey={sectionRefresh} /> } : {}),
+      ...(enabled.has('earnings') ? { earn: <PartnerPortal token={token} role="partner" page="earnings" refreshKey={sectionRefresh} /> } : {}),
+      ...(enabled.has('agents') ? { agents: <PartnerAgentsPanel token={token} refreshKey={sectionRefresh} /> } : {}),
+      ...(enabled.has('followups') ? { follow: <FollowUpsPanel token={token} refreshKey={sectionRefresh} role="partner" /> } : {}),
+    }
+    return <PartnerWorkspace token={token} adminId={adminId} legacy={legacy} onSignOut={() => void signOut()} banner={<AdminSessionExpiryBanner token={token} onExpired={signOut} />} />
+  }
 
   return (
     <main className="admin-shell">
