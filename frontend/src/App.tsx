@@ -533,7 +533,7 @@ function SiteFooter() {
           <h4 className="site-footer-social-title">Social</h4>
           <SocialLinks />
         </section>
-        <section><h4>Registered office</h4>
+        <section id="contact"><h4>Registered office</h4>
           <address>Tgs Consumer Services Private Limited,<br />Plot No-711, Near Somnath Temple,<br />Ghodaghat Chowk, Sonepur,<br />Odisha – 767017<br />India<br />CIN: U74999OR2021PTC036918</address>
           <p className="site-footer-reach">Customer care: <a href="tel:+919114141011">+91 91141 41011</a><br />Email: <a href="mailto:info@scorenow.in">info@scorenow.in</a></p>
         </section>
@@ -558,7 +558,7 @@ function SocialLinks() {
       instagram: <svg viewBox="0 0 24 24"><path d="M12 7.400A4.600 4.600 0 1 0 12 16.600 4.600 4.600 0 0 0 12 7.400zm0 7.600a3 3 0 1 1 0-6 3 3 0 0 1 0 6zM17.200 5.800a1.100 1.100 0 1 0 0 2.200 1.100 1.100 0 0 0 0-2.200zM16 2H8a6 6 0 0 0-6 6v8a6 6 0 0 0 6 6h8a6 6 0 0 0 6-6V8a6 6 0 0 0-6-6zm4.400 14a4.400 4.400 0 0 1-4.400 4.400H8A4.400 4.400 0 0 1 3.600 16V8A4.400 4.400 0 0 1 8 3.600h8A4.400 4.400 0 0 1 20.400 8z"/></svg>,
       youtube: <svg viewBox="0 0 24 24"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.200 0-7.800.4A2.500 2.500 0 0 0 2.400 7.2C2 8.800 2 12 2 12s0 3.200.4 4.800a2.500 2.500 0 0 0 1.800 1.800C5.800 19 12 19 12 19s6.200 0 7.800-.4a2.500 2.500 0 0 0 1.800-1.800c.4-1.600.4-4.800.4-4.800s0-3.200-.4-4.800zM10 15V9l5.2 3z"/></svg>,
       linkedin: <svg viewBox="0 0 24 24"><path d="M20.5 2h-17A1.5 1.5 0 002 3.5v17A1.5 1.5 0 003.5 22h17a1.5 1.5 0 001.5-1.5v-17A1.5 1.5 0 0020.5 2zM8 19H5v-9h3zM6.5 8.25A1.75 1.75 0 118.3 6.5a1.78 1.78 0 01-1.8 1.75zM19 19h-3v-4.74c0-1.42-.6-1.93-1.38-1.93A1.74 1.74 0 0013 14.19a.66.66 0 000 .14V19h-3v-9h2.9v1.3a3.11 3.11 0 012.7-1.4c1.55 0 3.36.86 3.36 3.66z"/></svg>,
-      whatsapp: <svg viewBox="0 0 24 24"><path d="M17.6 6.3c-1.5-1.5-3.5-2.3-5.6-2.3-4.4 0-8 3.6-8 8 0 1.4.4 2.8 1 4.1L2 22l4.3-1.1c1.2.6 2.5 1 3.9 1h.1c4.4 0 8-3.6 8-8 0-2.1-.9-4.1-2.4-5.6zm-5.6 12.4h-.1c-1.2 0-2.4-.3-3.4-.9l-.2-.1-2.6.7.7-2.5-.2-.3c-.6-1.1-1-2.3-1-3.6 0-3.7 3-6.7 6.7-6.7 1.8 0 3.5.7 4.7 2 1.3 1.3 2 3 2 4.7 0 3.7-3 6.7-6.8 6.7zm3.9-5.1c-.2-.1-1.4-.7-1.6-.8-.3-.1-.5-.1-.7.2-.2.3-.8 1-.9 1.1-.2.2-.3.2-.6.1-1.6-.8-2.6-1.4-3.6-3-1-1.6-.3-2.5.6-3.3.1-.1.2-.3.1-.5l-.4-1c-.1-.3-.3-.3-.5-.3-.2 0-.3 0-.5 0-.2 0-.3 0-.5.2-.3.4-1.1 1.4-1.1 3.4 0 1.9 1.1 3.5 1.3 3.8.2.3 2.4 3.9 6 5.3.8.3 1.5.5 2 .6.8.2 1.6.2 2.2.1.7-.1 2.2-.9 2.5-1.8.3-.9.3-1.6.2-1.8-.1-.2-.3-.3-.6-.4z"/></svg>,
+      whatsapp: <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>,
     }
     return iconMap[iconType] || null
   }
@@ -4094,16 +4094,6 @@ function HomePage() {
           </div>
         </section>
 
-        <section className="cta-section reveal-section" id="contact" data-reveal>
-          <div className="container cta-inner">
-            <div className="contact-copy"><p className="section-kicker">Contact Us</p><h2>Talk to a Scorenow expert</h2><p>Choose the contact method that works best for you. Our team will help you understand the next steps.</p></div>
-            <div className="contact-options">
-              <a className="contact-option whatsapp" href="https://wa.me/919114141011?text=Hello%20Score%20Now%2C%20I%20would%20like%20help%20with%20my%20credit%20score." target="_blank" rel="noreferrer"><MessageCircle /><span><small>Chat on WhatsApp</small><strong>+91 91141 41011</strong></span><ArrowRight /></a>
-              <a className="contact-option" href="tel:+919114141011"><Phone /><span><small>Call our expert</small><strong>+91 91141 41011</strong></span><ArrowRight /></a>
-              <a className="contact-option" href="mailto:info@scorenow.in"><Mail /><span><small>Send us an email</small><strong>info@scorenow.in</strong></span><ArrowRight /></a>
-            </div>
-          </div>
-        </section>
       </main>
 
       <SiteFooter />
