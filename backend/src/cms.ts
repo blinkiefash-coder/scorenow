@@ -6,6 +6,8 @@ import { pool } from "./database.js";
 
 export type CmsBlock = { id: string; type: string; props: Record<string, unknown> };
 export type CmsPage = { slug: string; title: string; description: string; published: boolean; blocks: CmsBlock[] };
+// A section added to an existing page, placed right after the section identified by `after`. path "*" = every page.
+export type CmsInsert = { id: string; path: string; after: string; blocks: CmsBlock[] };
 
 export type CmsDoc = {
   texts: Record<string, string>;
@@ -15,9 +17,10 @@ export type CmsDoc = {
   hidden: Record<string, boolean>;
   theme: { colors: Record<string, string>; fontFamily: string; radius: string };
   pages: CmsPage[];
+  inserts: CmsInsert[];
 };
 
-export const EMPTY_CMS_DOC: CmsDoc = { texts: {}, attrs: {}, images: {}, links: {}, hidden: {}, theme: { colors: {}, fontFamily: "", radius: "" }, pages: [] };
+export const EMPTY_CMS_DOC: CmsDoc = { texts: {}, attrs: {}, images: {}, links: {}, hidden: {}, theme: { colors: {}, fontFamily: "", radius: "" }, pages: [], inserts: [] };
 
 export const MAX_CMS_BYTES = 1_500_000;
 export const MAX_ASSET_BYTES = 1_500_000;
@@ -100,7 +103,23 @@ export const validateCmsDoc = (input: unknown): { ok: true; value: CmsDoc } | { 
       });
     }
   }
-  return { ok: true, value: { texts: texts.ok ? texts.value : {}, attrs: attrs.ok ? attrs.value : {}, images: images.ok ? images.value : {}, links: links.ok ? links.value : {}, hidden, theme: { colors, fontFamily, radius }, pages } };
+  const inserts: CmsInsert[] = [];
+  if (input.inserts !== undefined) {
+    if (!Array.isArray(input.inserts) || input.inserts.length > 100) return { ok: false, error: "Added sections must be a list of up to 100." };
+    for (const insert of input.inserts) {
+      if (!isRecord(insert) || typeof insert.path !== "string" || !/^(\*|\/[A-Za-z0-9\-_/.]{0,200})$/.test(insert.path) || typeof insert.after !== "string" || !insert.after || insert.after.length > 400) {
+        return { ok: false, error: "An added section has an invalid page or position." };
+      }
+      if (!Array.isArray(insert.blocks) || insert.blocks.length > 30) return { ok: false, error: "An added section can have up to 30 blocks." };
+      inserts.push({
+        id: typeof insert.id === "string" && insert.id.length <= 60 ? insert.id : randomUUID(),
+        path: insert.path,
+        after: insert.after,
+        blocks: insert.blocks.map(normaliseBlock).filter((block): block is CmsBlock => block !== null),
+      });
+    }
+  }
+  return { ok: true, value: { texts: texts.ok ? texts.value : {}, attrs: attrs.ok ? attrs.value : {}, images: images.ok ? images.value : {}, links: links.ok ? links.value : {}, hidden, theme: { colors, fontFamily, radius }, pages, inserts } };
 };
 
 export const ensureCmsTables = async () => {

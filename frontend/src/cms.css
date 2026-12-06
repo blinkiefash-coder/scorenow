@@ -12,7 +12,7 @@ body.cms-editing :is(a, p, h1, h2, h3, h4, span, li, img, button, label):hover {
 .cms-hint { opacity: .75; font-weight: 500; }
 .cms-status { margin-left: auto; color: #f4b523; }
 .cms-panel, .cms-popover { position: fixed; background: #fff; color: #101948; border-radius: 12px; box-shadow: 0 12px 40px rgba(8,20,70,.35); padding: 14px; font: 500 13px/1.4 system-ui, sans-serif; z-index: 100000; width: 340px; max-width: calc(100vw - 20px); }
-.cms-panel { top: 56px; right: 14px; max-height: calc(100vh - 80px); overflow: auto; }
+.cms-panel { top: calc(var(--cms-bar-h, 48px) + 8px); right: 14px; max-height: calc(100vh - var(--cms-bar-h, 48px) - 24px); overflow: auto; }
 .cms-panel h4 { margin: 0 0 8px; }
 .cms-panel label, .cms-popover label { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
 .cms-popover label { flex-direction: column; align-items: stretch; }
@@ -51,3 +51,7 @@ body.cms-editing :is(a, p, h1, h2, h3, h4, span, li, img, button, label):hover {
 .cms-admin-block label { display: block; font-size: 12px; font-weight: 700; margin-top: 8px; }
 .cms-admin-block label input, .cms-admin-block label textarea { display: block; width: 100%; margin-top: 4px; padding: 8px; border: 1px solid #c9d6ea; border-radius: 8px; font: inherit; }
 body.cms-browsing :is(a, p, h1, h2, h3, h4, span, li, img, button, label):hover { outline: none; }
+.cms-panel-wide { width: 440px; }
+.cms-insert > section, .cms-insert > figure { max-width: 1100px; margin: 32px auto; padding-left: 20px; padding-right: 20px; }
+.cms-insert > .cms-cta { max-width: 1060px; padding: 36px; }
+body.cms-editing .cms-insert { outline: 2px dashed #f4b523; outline-offset: 4px; }

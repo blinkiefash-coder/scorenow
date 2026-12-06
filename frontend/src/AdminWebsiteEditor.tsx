@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { apiUrl } from './siteContent'
 import { AdminApiSettings } from './AdminApiSettings'
-import { BLOCK_TYPES, startVisualEditor, type CmsBlock, type CmsDoc, type CmsPage } from './cms'
+import { BlockListEditor, newBlockId, startVisualEditor, type CmsDoc, type CmsPage } from './cms'
 
 type AdminState = {
   draft: CmsDoc
@@ -12,7 +12,6 @@ type AdminState = {
 }
 
 const slugify = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
-const newId = () => Math.random().toString(36).slice(2, 10)
 
 export function AdminWebsiteEditor({ token }: { token: string }) {
   const [state, setState] = useState<AdminState | null>(null)
@@ -49,20 +48,12 @@ export function AdminWebsiteEditor({ token }: { token: string }) {
   }
 
   const patchPage = (slug: string, change: (page: CmsPage) => CmsPage) => setPages((current) => current.map((page) => (page.slug === slug ? change(page) : page)))
-  const patchBlock = (slug: string, id: string, props: Record<string, unknown>) => patchPage(slug, (page) => ({ ...page, blocks: page.blocks.map((block) => (block.id === id ? { ...block, props: { ...block.props, ...props } } : block)) }))
-  const moveBlock = (slug: string, index: number, dir: -1 | 1) => patchPage(slug, (page) => {
-    const blocks = [...page.blocks]
-    const target = index + dir
-    if (target < 0 || target >= blocks.length) return page
-    ;[blocks[index], blocks[target]] = [blocks[target], blocks[index]]
-    return { ...page, blocks }
-  })
   const addPage = () => {
     const title = window.prompt('Page title (for example "Offers"):')?.trim()
     if (!title) return
     const slug = slugify(title)
     if (!slug || pages.some((page) => page.slug === slug)) { setMessage('Choose a different title — that address is empty or already used.'); return }
-    setPages([...pages, { slug, title, description: '', published: true, blocks: [{ id: newId(), type: 'hero', props: { title, subtitle: '' } }] }])
+    setPages([...pages, { slug, title, description: '', published: true, blocks: [{ id: newBlockId(), type: 'hero', props: { title, subtitle: '' } }] }])
     setOpen(slug)
   }
 
@@ -99,45 +90,7 @@ export function AdminWebsiteEditor({ token }: { token: string }) {
               <>
                 <label>Page title<input value={page.title} onChange={(event) => patchPage(page.slug, (current) => ({ ...current, title: event.target.value }))} /></label>
                 <label>Search description<input value={page.description} onChange={(event) => patchPage(page.slug, (current) => ({ ...current, description: event.target.value }))} /></label>
-                {page.blocks.map((block, index) => {
-                  const spec = BLOCK_TYPES[block.type]
-                  if (!spec) return null
-                  const items = Array.isArray(block.props.items) ? block.props.items as Record<string, string>[] : []
-                  return (
-                    <div key={block.id} className="cms-admin-block">
-                      <div className="cms-admin-row"><strong>{spec.label}</strong>
-                        <button type="button" onClick={() => moveBlock(page.slug, index, -1)}>↑</button><button type="button" onClick={() => moveBlock(page.slug, index, 1)}>↓</button>
-                        <button type="button" onClick={() => patchPage(page.slug, (current) => ({ ...current, blocks: current.blocks.filter((item) => item.id !== block.id) }))}>Remove</button></div>
-                      {spec.fields.map((field) => (
-                        <label key={field.key}>{field.label}
-                          {field.multiline ? <textarea rows={3} value={String(block.props[field.key] ?? '')} onChange={(event) => patchBlock(page.slug, block.id, { [field.key]: event.target.value })} /> : <input value={String(block.props[field.key] ?? '')} onChange={(event) => patchBlock(page.slug, block.id, { [field.key]: event.target.value })} />}
-                        </label>
-                      ))}
-                      {spec.items && (
-                        <>
-                          {items.map((item, itemIndex) => (
-                            <div key={itemIndex} className="cms-admin-block">
-                              {spec.items!.map((field) => (
-                                <label key={field.key}>{spec.itemsLabel} {itemIndex + 1}: {field.label}
-                                  {field.multiline ? <textarea rows={2} value={item[field.key] ?? ''} onChange={(event) => patchBlock(page.slug, block.id, { items: items.map((entry, i) => (i === itemIndex ? { ...entry, [field.key]: event.target.value } : entry)) })} /> : <input value={item[field.key] ?? ''} onChange={(event) => patchBlock(page.slug, block.id, { items: items.map((entry, i) => (i === itemIndex ? { ...entry, [field.key]: event.target.value } : entry)) })} />}
-                                </label>
-                              ))}
-                              <button type="button" onClick={() => patchBlock(page.slug, block.id, { items: items.filter((_, i) => i !== itemIndex) })}>Remove {spec.itemsLabel?.toLowerCase()}</button>
-                            </div>
-                          ))}
-                          <button type="button" onClick={() => patchBlock(page.slug, block.id, { items: [...items, {}] })}>+ Add {spec.itemsLabel?.toLowerCase()}</button>
-                        </>
-                      )}
-                    </div>
-                  )
-                })}
-                <div className="cms-admin-row">
-                  <select id={`add-${page.slug}`} defaultValue="text">{Object.entries(BLOCK_TYPES).map(([type, spec]) => <option key={type} value={type}>{spec.label}</option>)}</select>
-                  <button type="button" onClick={() => {
-                    const type = (document.getElementById(`add-${page.slug}`) as HTMLSelectElement).value
-                    patchPage(page.slug, (current) => ({ ...current, blocks: [...current.blocks, { id: newId(), type, props: {} } as CmsBlock] }))
-                  }}>+ Add block</button>
-                </div>
+                <BlockListEditor blocks={page.blocks} onChange={(blocks) => patchPage(page.slug, (current) => ({ ...current, blocks }))} />
               </>
             )}
           </div>

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { pool } from "./database.js";
-export const EMPTY_CMS_DOC = { texts: {}, attrs: {}, images: {}, links: {}, hidden: {}, theme: { colors: {}, fontFamily: "", radius: "" }, pages: [] };
+export const EMPTY_CMS_DOC = { texts: {}, attrs: {}, images: {}, links: {}, hidden: {}, theme: { colors: {}, fontFamily: "", radius: "" }, pages: [], inserts: [] };
 export const MAX_CMS_BYTES = 1_500_000;
 export const MAX_ASSET_BYTES = 1_500_000;
 const ASSET_MIME = new Set(["image/png", "image/jpeg", "image/webp", "image/svg+xml", "image/gif", "image/x-icon", "image/vnd.microsoft.icon"]);
@@ -96,7 +96,25 @@ export const validateCmsDoc = (input) => {
             });
         }
     }
-    return { ok: true, value: { texts: texts.ok ? texts.value : {}, attrs: attrs.ok ? attrs.value : {}, images: images.ok ? images.value : {}, links: links.ok ? links.value : {}, hidden, theme: { colors, fontFamily, radius }, pages } };
+    const inserts = [];
+    if (input.inserts !== undefined) {
+        if (!Array.isArray(input.inserts) || input.inserts.length > 100)
+            return { ok: false, error: "Added sections must be a list of up to 100." };
+        for (const insert of input.inserts) {
+            if (!isRecord(insert) || typeof insert.path !== "string" || !/^(\*|\/[A-Za-z0-9\-_/.]{0,200})$/.test(insert.path) || typeof insert.after !== "string" || !insert.after || insert.after.length > 400) {
+                return { ok: false, error: "An added section has an invalid page or position." };
+            }
+            if (!Array.isArray(insert.blocks) || insert.blocks.length > 30)
+                return { ok: false, error: "An added section can have up to 30 blocks." };
+            inserts.push({
+                id: typeof insert.id === "string" && insert.id.length <= 60 ? insert.id : randomUUID(),
+                path: insert.path,
+                after: insert.after,
+                blocks: insert.blocks.map(normaliseBlock).filter((block) => block !== null),
+            });
+        }
+    }
+    return { ok: true, value: { texts: texts.ok ? texts.value : {}, attrs: attrs.ok ? attrs.value : {}, images: images.ok ? images.value : {}, links: links.ok ? links.value : {}, hidden, theme: { colors, fontFamily, radius }, pages, inserts } };
 };
 export const ensureCmsTables = async () => {
     await pool.query(`

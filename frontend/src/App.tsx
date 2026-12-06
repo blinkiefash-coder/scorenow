@@ -6179,7 +6179,10 @@ function App() {
   const currentGuide = creditGuides[guideSlug as CreditGuideSlug]
   const legalDocument = legalDocumentForPath(pathname)
   const cms = useCms()
-  const cmsPageKnown = findCmsPage(cms.doc, pathname, cms.editing) !== null
+  const cmsPage = findCmsPage(cms.doc, pathname, cms.editing)
+  const cmsPageKnown = cmsPage !== null
+  const cmsTitle = cmsPage?.title || ''
+  const cmsDescription = cmsPage?.description || ''
   const isKnownPath = ['', '/index.html', '/business', '/creditscore', '/dashboard', '/partner/apply', '/about', '/contact', '/security', '/help', '/advertise'].includes(pathname) ||
     pathname.startsWith('/guides/') || Boolean(legalDocument) || portalForPath(pathname) !== null || cmsPageKnown
   useEffect(() => {
@@ -6193,7 +6196,7 @@ function App() {
     const isAdminPage = portalForPath(pathname) !== null
     const isPartnerApplyPage = pathname === '/partner/apply'
     const infoTitle = pathname === '/about' ? 'About Us | Scorenow' : pathname === '/contact' ? 'Contact Us | Scorenow' : pathname === '/security' ? 'Security | Scorenow' : pathname === '/help' ? 'Help Center | Scorenow' : pathname === '/advertise' ? 'Advertise with Scorenow' : ''
-    const title = infoTitle ? infoTitle : legalDocument
+    const title = infoTitle ? infoTitle : cmsTitle ? `${cmsTitle} | Scorenow` : legalDocument
       ? `${legalDocument.title} | Scorenow`
       : currentGuide
       ? `${currentGuide.title} | Scorenow`
@@ -6206,7 +6209,7 @@ function App() {
         : isBusinessPage
         ? 'Business Credit Report & CMR Guidance | Scorenow'
         : 'Scorenow | Check & Improve Your Credit Score in India'
-    const description = legalDocument
+    const description = cmsDescription ? cmsDescription : legalDocument
       ? `${legalDocument.summary} ${company.legalName}.`
       : currentGuide
       ? currentGuide.description
@@ -6236,7 +6239,7 @@ function App() {
     updateMeta('meta[name="twitter:title"]', 'content', title)
     updateMeta('meta[name="twitter:description"]', 'content', description)
     document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.setAttribute('href', canonicalUrl)
-  }, [pathname, currentGuide, legalDocument, isKnownPath])
+  }, [pathname, currentGuide, legalDocument, isKnownPath, cmsTitle, cmsDescription])
 
   if (pathname === '/creditscore') return <CreditScorePage />
   if (pathname === '/dashboard') return <DashboardRoute />
@@ -6257,7 +6260,6 @@ function App() {
 function CmsCustomPage({ pathname }: { pathname: string }) {
   const { doc, editing, ready } = useCms()
   const page = findCmsPage(doc, pathname, editing)
-  useEffect(() => { if (page) document.title = `${page.title} | Scorenow` }, [page])
   if (!page) return ready ? <NotFoundPage /> : null
   return (
     <div className="site-shell legal-page cms-page">

@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { apiUrl } from './siteContent'
 import './cms.css'
@@ -8,6 +9,8 @@ import './cms.css'
 
 export type CmsBlock = { id: string; type: string; props: Record<string, unknown> }
 export type CmsPage = { slug: string; title: string; description: string; published: boolean; blocks: CmsBlock[] }
+// A section added to an existing page, placed right after the section identified by `after`. path "*" = every page.
+export type CmsInsert = { id: string; path: string; after: string; blocks: CmsBlock[] }
 export type CmsDoc = {
   texts: Record<string, string>
   attrs: Record<string, string>
@@ -16,8 +19,9 @@ export type CmsDoc = {
   hidden: Record<string, boolean>
   theme: { colors: Record<string, string>; fontFamily: string; radius: string }
   pages: CmsPage[]
+  inserts: CmsInsert[]
 }
-export const EMPTY_DOC: CmsDoc = { texts: {}, attrs: {}, images: {}, links: {}, hidden: {}, theme: { colors: {}, fontFamily: '', radius: '' }, pages: [] }
+export const EMPTY_DOC: CmsDoc = { texts: {}, attrs: {}, images: {}, links: {}, hidden: {}, theme: { colors: {}, fontFamily: '', radius: '' }, pages: [], inserts: [] }
 
 const CACHE_KEY = 'scorenow-cms'
 const EDIT_KEY = 'scorenow-cms-edit'
@@ -44,7 +48,9 @@ const readCache = (): CmsDoc => {
 // Original (code-defined) values, so overrides can be undone and keys stay stable after a change.
 const originalText = new WeakMap<Text, { orig: string; applied: string }>()
 const originalAttr = new WeakMap<Element, Record<string, { orig: string; applied: string }>>()
-const inCmsUi = (node: Node | null) => !!(node && (node instanceof Element ? node : node.parentElement)?.closest('[data-cms-ui]'))
+const elementOf = (node: Node | null) => (node ? (node instanceof Element ? node : node.parentElement) : null)
+// Editor UI and owner-added sections are never rewritten by text/link overrides.
+const inCmsUi = (node: Node | null) => !!elementOf(node)?.closest('[data-cms-ui], [data-cms-insert]')
 
 const textOf = (node: Text) => originalText.get(node)?.orig ?? node.nodeValue ?? ''
 const firstTextKey = (element: Element) => {
@@ -56,6 +62,36 @@ const firstTextKey = (element: Element) => {
   return ''
 }
 export const sectionKey = (element: Element) => `${element.tagName.toLowerCase()}|${(element.getAttribute('class') || '').split(/\s+/)[0]}|${firstTextKey(element)}`
+export const currentPath = () => window.location.pathname.replace(/\/+$/, '') || '/'
+const insertsForPath = (doc: CmsDoc) => { const path = currentPath(); return (doc.inserts || []).filter((insert) => insert.path === path || insert.path === '*') }
+const insertContainers = new Map<string, HTMLDivElement>()
+const containerFor = (id: string) => {
+  let container = insertContainers.get(id)
+  if (!container) { container = document.createElement('div'); container.dataset.cmsInsert = id; container.className = 'cms-insert'; insertContainers.set(id, container) }
+  return container
+}
+// Owner-added sections live in containers placed after their anchor section; re-run whenever the page re-renders.
+function placeInserts(doc: CmsDoc) {
+  const wanted = insertsForPath(doc)
+  const wantedIds = new Set(wanted.map((insert) => insert.id))
+  insertContainers.forEach((container, id) => { if (!wantedIds.has(id) && container.isConnected) container.remove() })
+  if (!wanted.length) return
+  const anchors = new Map<string, Element>()
+  document.body.querySelectorAll(SECTION_SELECTOR).forEach((element) => {
+    if (inCmsUi(element)) return
+    const key = sectionKey(element)
+    if (!anchors.has(key)) anchors.set(key, element)
+  })
+  const lastPlaced = new Map<string, Element>()
+  for (const insert of wanted) {
+    const anchor = anchors.get(insert.after)
+    const container = containerFor(insert.id)
+    if (!anchor?.parentNode) { if (container.isConnected) container.remove(); continue }
+    const previous = lastPlaced.get(insert.after) ?? anchor
+    if (previous.nextSibling !== container) previous.after(container)
+    lastPlaced.set(insert.after, container)
+  }
+}
 
 function applyDoc(doc: CmsDoc, editing: boolean) {
   const root = document.body
@@ -182,6 +218,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     function run() {
       observer.disconnect()
       applyDoc(doc, editing)
+      placeInserts(doc)
       observer.observe(document.body, { childList: true, subtree: true, characterData: true })
     }
     run()
@@ -207,6 +244,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
   return (
     <CmsContext.Provider value={value}>
       {children}
+      {insertsForPath(doc).map((insert) => createPortal(<CmsBlocks page={insert} />, containerFor(insert.id), insert.id))}
       {editing && draft && <CmsEditorBar draft={draft} update={update} token={token} meta={meta} setMeta={setMeta} />}
     </CmsContext.Provider>
   )
@@ -230,6 +268,7 @@ type Target = { x: number; y: number; text: Text | null; link: HTMLAnchorElement
 function CmsEditorBar({ draft, update, token, meta, setMeta }: EditorProps) {
   const [target, setTarget] = useState<Target | null>(null)
   const [themeOpen, setThemeOpen] = useState(false)
+  const [sectionsOpen, setSectionsOpen] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [browse, setBrowse] = useState(false)
   const browseRef = useRef(false)
@@ -238,7 +277,10 @@ function CmsEditorBar({ draft, update, token, meta, setMeta }: EditorProps) {
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       const element = event.target as Element | null
-      if (!element || inCmsUi(element) || browseRef.current) return
+      if (!element || browseRef.current || element.closest('[data-cms-ui]')) return
+      const insert = element.closest<HTMLElement>('[data-cms-insert]')
+      if (insert) { event.preventDefault(); event.stopPropagation(); setTarget(null); setSectionsOpen(insert.dataset.cmsInsert || ''); return }
+      if (inCmsUi(element)) return
       event.preventDefault()
       event.stopPropagation()
       let text: Text | null = null
@@ -255,6 +297,17 @@ function CmsEditorBar({ draft, update, token, meta, setMeta }: EditorProps) {
     document.addEventListener('submit', block, true)
     document.body.classList.add('cms-editing')
     return () => { document.removeEventListener('click', onClick, true); document.removeEventListener('submit', block, true); document.body.classList.remove('cms-editing') }
+  }, [])
+
+  const barRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const bar = barRef.current
+    if (!bar) return
+    const sync = () => document.documentElement.style.setProperty('--cms-bar-h', `${bar.offsetHeight}px`)
+    sync()
+    const observer = new ResizeObserver(sync)
+    observer.observe(bar)
+    return () => observer.disconnect()
   }, [])
 
   const exit = () => {
@@ -277,7 +330,7 @@ function CmsEditorBar({ draft, update, token, meta, setMeta }: EditorProps) {
   }
 
   return (
-    <div data-cms-ui className="cms-bar">
+    <div data-cms-ui className="cms-bar" ref={barRef}>
       <strong>Website editor</strong>
       <span className="cms-hint">Click any text, link, image or section to change it. Use Browse to move around admin and agent screens, then switch back to Edit.</span>
       <select value="" onChange={(event) => { if (event.target.value) window.location.href = event.target.value }} aria-label="Go to page">
@@ -287,12 +340,14 @@ function CmsEditorBar({ draft, update, token, meta, setMeta }: EditorProps) {
       </select>
       <button type="button" className={browse ? 'cms-primary' : ''} onClick={() => setBrowse((value) => !value)} title="Browse lets you use the page normally (switch admin sections, open tabs). Edit lets you click things to change them.">{browse ? 'Browsing — switch to Edit' : 'Editing — switch to Browse'}</button>
       <button type="button" onClick={() => setThemeOpen((open) => !open)}>Theme</button>
+      <button type="button" onClick={() => setSectionsOpen((open) => (open === null ? '' : null))}>Added sections ({insertsForPath(draft).length})</button>
       <span className="cms-status">{message || meta.saving || (meta.dirty ? 'Unpublished changes' : 'Up to date')}</span>
       <button type="button" onClick={discard} disabled={!meta.dirty}>Discard</button>
       <button type="button" className="cms-primary" onClick={publish} disabled={!meta.dirty}>Publish</button>
       <button type="button" onClick={exit}>Exit</button>
       {themeOpen && <ThemePanel draft={draft} update={update} />}
-      {target && <CmsPopover key={`${target.x}-${target.y}`} target={target} draft={draft} update={update} token={token} close={() => setTarget(null)} />}
+      {sectionsOpen !== null && <InsertsPanel draft={draft} update={update} focus={sectionsOpen} close={() => setSectionsOpen(null)} />}
+      {target && <CmsPopover key={`${target.x}-${target.y}`} target={target} draft={draft} update={update} token={token} close={() => setTarget(null)} onAddSection={(id) => setSectionsOpen(id)} />}
     </div>
   )
 }
@@ -321,7 +376,7 @@ function ThemePanel({ draft, update }: Pick<EditorProps, 'draft' | 'update'>) {
   )
 }
 
-function CmsPopover({ target, draft, update, token, close }: { target: Target; draft: CmsDoc; update: EditorProps['update']; token: string; close: () => void }) {
+function CmsPopover({ target, draft, update, token, close, onAddSection }: { target: Target; draft: CmsDoc; update: EditorProps['update']; token: string; close: () => void; onAddSection: (id: string) => void }) {
   const textKey = target.text ? textOf(target.text).trim() : ''
   const shownText = textKey && Object.prototype.hasOwnProperty.call(draft.texts, textKey) ? draft.texts[textKey] : textKey
   const [text, setText] = useState(shownText)
@@ -350,6 +405,14 @@ function CmsPopover({ target, draft, update, token, close }: { target: Target; d
     update((current) => { const next = { ...current.hidden }; if (hidden) delete next[sectionId]; else next[sectionId] = true; return { ...current, hidden: next } })
     close()
   }
+  const addSectionBelow = () => {
+    if (!target.section) return
+    const id = newBlockId()
+    const insert: CmsInsert = { id, path: currentPath(), after: sectionId, blocks: [{ id: newBlockId(), type: 'text', props: { heading: 'New section', body: 'Write your text here.' } }] }
+    update((current) => ({ ...current, inserts: [...(current.inserts || []), insert] }))
+    close()
+    onAddSection(id)
+  }
   const upload = async (file: File | undefined) => {
     if (!file) return
     setError('Uploading…')
@@ -372,8 +435,38 @@ function CmsPopover({ target, draft, update, token, close }: { target: Target; d
       <div className="cms-actions">
         <button type="button" className="cms-primary" onClick={save}>Apply</button>
         {target.section && <button type="button" onClick={toggleHidden}>{hidden ? 'Show section' : 'Hide section'}</button>}
+        {target.section && <button type="button" onClick={addSectionBelow}>Add section below</button>}
         <button type="button" onClick={close}>Cancel</button>
       </div>
+    </div>
+  )
+}
+
+function InsertsPanel({ draft, update, focus, close }: { draft: CmsDoc; update: EditorProps['update']; focus: string; close: () => void }) {
+  const [open, setOpen] = useState(focus)
+  const inserts = insertsForPath(draft)
+  const patch = (id: string, change: (insert: CmsInsert) => CmsInsert | null) => update((current) => ({
+    ...current,
+    inserts: (current.inserts || []).map((insert) => (insert.id === id ? change(insert) : insert)).filter((insert): insert is CmsInsert => insert !== null),
+  }))
+  return (
+    <div className="cms-panel cms-panel-wide">
+      <h4>Added sections on this page</h4>
+      <p className="cms-note">To add one, click any section of the page and choose “Add section below”. Click an added section to edit it.</p>
+      {inserts.length === 0 && <p className="cms-note">None yet.</p>}
+      {inserts.map((insert, index) => (
+        <div key={insert.id} className="cms-admin-block">
+          <div className="cms-admin-row">
+            <strong>Section {index + 1}</strong>
+            <small>after “{insert.after.split('|')[2] || insert.after.split('|')[0]}”</small>
+            <button type="button" onClick={() => setOpen(open === insert.id ? '' : insert.id)}>{open === insert.id ? 'Close' : 'Edit'}</button>
+            <button type="button" onClick={() => window.confirm('Delete this section?') && patch(insert.id, () => null)}>Delete</button>
+          </div>
+          <label style={{ display: 'flex', fontWeight: 500 }}><input type="checkbox" style={{ width: 'auto', display: 'inline' }} checked={insert.path === '*'} onChange={(event) => patch(insert.id, (current) => ({ ...current, path: event.target.checked ? '*' : currentPath() }))} /> Show on every page that has this section</label>
+          {open === insert.id && <BlockListEditor blocks={insert.blocks} onChange={(blocks) => patch(insert.id, (current) => ({ ...current, blocks }))} />}
+        </div>
+      ))}
+      <div className="cms-actions"><button type="button" onClick={close}>Close</button></div>
     </div>
   )
 }
@@ -402,15 +495,18 @@ function CollectionList({ slug, heading }: { slug: string; heading: string }) {
   return (
     <section className="cms-cards">{heading && <h2>{heading}</h2>}
       <div>{items.map((item, index) => {
-        const entries = Object.entries(item).filter(([key, value]) => key !== 'id' && typeof value === 'string' && value && !safeUrl(value) === false || (key !== 'id' && typeof value === 'number'))
-        const image = entries.find(([, value]) => typeof value === 'string' && /\.(png|jpe?g|webp|gif|svg)(\?|$)|\/api\/cms\/assets\//i.test(value))
-        const link = entries.find(([key, value]) => typeof value === 'string' && /^(https?:\/\/|\/)/.test(value) && /link|url|href/i.test(key))
-        const rest = entries.filter((entry) => entry !== image && entry !== link)
+        const entries = Object.entries(item).filter(([key, value]) => key !== 'id' && ((typeof value === 'string' && value !== '') || typeof value === 'number'))
+        const image = entries.find(([key, value]) => typeof value === 'string' && (/image|photo|logo|icon/i.test(key) || /\.(png|jpe?g|webp|gif|svg)(\?|$)|\/api\/cms\/assets\//i.test(value)) && safeUrl(value))
+        const link = entries.find(([key, value]) => typeof value === 'string' && /link|url|href/i.test(key) && safeUrl(value))
+        const others = entries.filter((entry) => entry !== image && entry !== link)
+        // JSONB does not keep key order, so prefer a title-like field for the heading.
+        const titleEntry = others.find(([key]) => /^(title|name|heading)$/i.test(key)) ?? others.find(([, value]) => typeof value === 'string' && value.length <= 80)
+        const rest = others.filter((entry) => entry !== titleEntry)
         return (
           <article key={String(item.id ?? index)}>
             {image && <img src={String(image[1])} alt="" style={{ maxWidth: '100%', borderRadius: 10 }} />}
-            {rest[0] && <h3>{String(rest[0][1])}</h3>}
-            {rest.slice(1).map(([key, value]) => <p key={key}>{String(value)}</p>)}
+            {titleEntry && <h3>{String(titleEntry[1])}</h3>}
+            {rest.map(([key, value]) => <p key={key}>{String(value)}</p>)}
             {link && <a href={String(link[1])}>Learn more →</a>}
           </article>
         )
@@ -419,7 +515,7 @@ function CollectionList({ slug, heading }: { slug: string; heading: string }) {
   )
 }
 
-export function CmsBlocks({ page }: { page: CmsPage }) {
+export function CmsBlocks({ page }: { page: Pick<CmsPage, 'blocks'> }) {
   return (
     <>
       {page.blocks.map((block) => {
@@ -455,6 +551,64 @@ export function CmsBlocks({ page }: { page: CmsPage }) {
           default: return null
         }
       })}
+    </>
+  )
+}
+
+export const newBlockId = () => Math.random().toString(36).slice(2, 10)
+
+// Shared editor for a list of blocks (custom pages and sections added to existing pages).
+export function BlockListEditor({ blocks, onChange }: { blocks: CmsBlock[]; onChange: (blocks: CmsBlock[]) => void }) {
+  const [addType, setAddType] = useState('text')
+  const patchBlock = (id: string, props: Record<string, unknown>) => onChange(blocks.map((block) => (block.id === id ? { ...block, props: { ...block.props, ...props } } : block)))
+  const move = (index: number, dir: -1 | 1) => {
+    const target = index + dir
+    if (target < 0 || target >= blocks.length) return
+    const next = [...blocks]
+    ;[next[index], next[target]] = [next[target], next[index]]
+    onChange(next)
+  }
+  return (
+    <>
+      {blocks.map((block, index) => {
+        const spec = BLOCK_TYPES[block.type]
+        if (!spec) return null
+        const items = Array.isArray(block.props.items) ? block.props.items as Record<string, string>[] : []
+        const setItems = (next: Record<string, string>[]) => patchBlock(block.id, { items: next })
+        return (
+          <div key={block.id} className="cms-admin-block">
+            <div className="cms-admin-row"><strong>{spec.label}</strong>
+              <button type="button" onClick={() => move(index, -1)}>↑</button><button type="button" onClick={() => move(index, 1)}>↓</button>
+              <button type="button" onClick={() => onChange(blocks.filter((item) => item.id !== block.id))}>Remove</button></div>
+            {spec.fields.map((field) => (
+              <label key={field.key}>{field.label}
+                {field.multiline ? <textarea rows={3} value={String(block.props[field.key] ?? '')} onChange={(event) => patchBlock(block.id, { [field.key]: event.target.value })} /> : <input value={String(block.props[field.key] ?? '')} onChange={(event) => patchBlock(block.id, { [field.key]: event.target.value })} />}
+              </label>
+            ))}
+            {spec.items && (
+              <>
+                {items.map((item, itemIndex) => (
+                  <div key={itemIndex} className="cms-admin-block">
+                    {spec.items!.map((field) => (
+                      <label key={field.key}>{spec.itemsLabel} {itemIndex + 1}: {field.label}
+                        {field.multiline
+                          ? <textarea rows={2} value={item[field.key] ?? ''} onChange={(event) => setItems(items.map((entry, i) => (i === itemIndex ? { ...entry, [field.key]: event.target.value } : entry)))} />
+                          : <input value={item[field.key] ?? ''} onChange={(event) => setItems(items.map((entry, i) => (i === itemIndex ? { ...entry, [field.key]: event.target.value } : entry)))} />}
+                      </label>
+                    ))}
+                    <button type="button" onClick={() => setItems(items.filter((_, i) => i !== itemIndex))}>Remove {spec.itemsLabel?.toLowerCase()}</button>
+                  </div>
+                ))}
+                <button type="button" onClick={() => setItems([...items, {}])}>+ Add {spec.itemsLabel?.toLowerCase()}</button>
+              </>
+            )}
+          </div>
+        )
+      })}
+      <div className="cms-admin-row">
+        <select value={addType} onChange={(event) => setAddType(event.target.value)} aria-label="Block type">{Object.entries(BLOCK_TYPES).map(([type, spec]) => <option key={type} value={type}>{spec.label}</option>)}</select>
+        <button type="button" onClick={() => onChange([...blocks, { id: newBlockId(), type: addType, props: {} }])}>+ Add block</button>
+      </div>
     </>
   )
 }

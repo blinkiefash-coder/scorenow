@@ -10,7 +10,9 @@ type Row = Record<string, unknown> & { id: string }
 
 export function AdminApiSettings({ token }: { token: string }) {
   const [state, setState] = useState<ApiState | null>(null)
-  const [message, setMessage] = useState('')
+  const [message, setMessageState] = useState({ area: '', text: '' })
+  const setMessage = (area: string, text: string) => setMessageState({ area, text })
+  const status = (area: string) => message.area === area && message.text ? <p role="status"><strong>{message.text}</strong></p> : null
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [openCollection, setOpenCollection] = useState<string | null>(null)
   const [rows, setRows] = useState<Row[]>([])
@@ -22,7 +24,7 @@ export function AdminApiSettings({ token }: { token: string }) {
   const call = useCallback(async (method: string, path: string, body?: unknown) => {
     const response = await fetch(`${apiUrl}/api/admin/cms/api/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) })
     const data = await response.json().catch(() => ({})) as Record<string, unknown> & { message?: string }
-    if (!response.ok) { setMessage(data.message || 'That did not work.'); return null }
+    if (!response.ok) { setMessage(path.split('/')[0], data.message || 'That did not work.'); return null }
     return data
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token])
@@ -43,18 +45,18 @@ export function AdminApiSettings({ token }: { token: string }) {
 
   const saveIntegration = async (key: string) => {
     if (!drafts[key]?.trim()) return
-    if (await call('PUT', `integrations/${key}`, { value: drafts[key] })) { setDrafts({ ...drafts, [key]: '' }); setMessage('Saved. It applies immediately.'); await load() }
+    if (await call('PUT', `integrations/${key}`, { value: drafts[key] })) { setDrafts({ ...drafts, [key]: '' }); setMessage('integrations', 'Saved. It applies immediately.'); await load() }
   }
   const createCollection = async () => {
     const fields = newCollection.fields.split(',').map((part) => part.trim()).filter(Boolean).map((part) => {
       const [key, type = 'text'] = part.split(':').map((value) => value.trim())
       return { key, label: key.charAt(0).toUpperCase() + key.slice(1), type }
     })
-    if (await call('PUT', 'collections', { ...newCollection, fields })) { setMessage('Collection created.'); setNewCollection({ ...newCollection, slug: '', name: '' }); await load() }
+    if (await call('PUT', 'collections', { ...newCollection, fields })) { setMessage('collections', 'Collection created.'); setNewCollection({ ...newCollection, slug: '', name: '' }); await load() }
   }
   const saveRecord = async () => {
     if (!collection || !editing) return
-    if (await call('POST', `collections/${collection.slug}/records`, { id: editing.id, data: editing })) { setEditing(null); await loadRows(collection.slug); setMessage('Record saved.') }
+    if (await call('POST', `collections/${collection.slug}/records`, { id: editing.id, data: editing })) { setEditing(null); await loadRows(collection.slug); setMessage('collections', 'Record saved.') }
   }
   const createHook = async () => {
     const result = await call('POST', 'webhooks', hook)
@@ -67,7 +69,7 @@ export function AdminApiSettings({ token }: { token: string }) {
         <h3>API & integrations</h3>
         <p>Replace provider settings without a redeploy. Changes apply immediately and are recorded in the audit log. Secret values are stored encrypted and are never shown again — leave blank to keep the current one. <strong>A wrong payment or bureau key stops those features, so change them carefully.</strong></p>
         <p>Website → API address: <code>{apiUrl}</code> (fixed when the site is built, because the site needs it to load this panel).</p>
-        {message && <p role="status"><strong>{message}</strong></p>}
+        {status('integrations')}
         {state.groups.map((group) => (
           <div key={group} className="cms-admin-block">
             <strong>{group}</strong>
@@ -85,6 +87,7 @@ export function AdminApiSettings({ token }: { token: string }) {
 
       <div className="cms-admin-card">
         <h3>Data collections (your own APIs)</h3>
+        {status('collections')}
         <p>Create a list of anything (offers, banners, partners…). Each collection gets a public read endpoint <code>{apiUrl}/api/data/&lt;slug&gt;</code> that the website, custom pages and the mobile app can use.</p>
         <div className="cms-admin-row">
           <input placeholder="slug (e.g. offers)" value={newCollection.slug} onChange={(event) => setNewCollection({ ...newCollection, slug: event.target.value })} />
@@ -132,6 +135,7 @@ export function AdminApiSettings({ token }: { token: string }) {
 
       <div className="cms-admin-card">
         <h3>Webhooks (call external APIs on events)</h3>
+        {status('webhooks')}
         <p>Scorenow sends a signed POST to your URL when something happens. Payloads contain IDs only, never customer details. HTTPS public URLs only.</p>
         <div className="cms-admin-row">
           <input placeholder="Name" value={hook.name} onChange={(event) => setHook({ ...hook, name: event.target.value })} />
@@ -146,7 +150,7 @@ export function AdminApiSettings({ token }: { token: string }) {
         {state.webhooks.map((item) => (
           <div key={item.id} className="cms-admin-row">
             <span style={{ flex: '1 1 260px' }}><strong>{item.name}</strong> · {item.events.join(', ')}<br /><small>{item.url} · {item.last_status || 'never fired'}</small></span>
-            <button type="button" onClick={() => void call('POST', `webhooks/${item.id}/test`).then((result) => { setMessage(`Test: ${String(result?.status ?? 'failed')}`); return load() })}>Send test</button>
+            <button type="button" onClick={() => void call('POST', `webhooks/${item.id}/test`).then((result) => { setMessage('webhooks', `Test: ${String(result?.status ?? 'failed')}`); return load() })}>Send test</button>
             <button type="button" onClick={() => void call('PATCH', `webhooks/${item.id}`, { active: !item.active }).then(load)}>{item.active ? 'Pause' : 'Resume'}</button>
             <button type="button" onClick={() => window.confirm('Delete this webhook?') && void call('DELETE', `webhooks/${item.id}`).then(load)}>Delete</button>
           </div>
