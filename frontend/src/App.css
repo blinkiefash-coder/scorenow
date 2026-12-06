@@ -5850,3 +5850,5 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
 
 .service-grid article{display:flex;flex-direction:column}.service-cta{margin-top:auto;padding-top:16px;display:inline-flex;align-items:center;gap:6px;color:var(--blue);font-weight:700;font-size:14px}.service-cta svg{width:16px;height:16px}.service-cta:hover{text-decoration:underline}
 @media (max-width:1100px) and (min-width:850px){.service-grid{grid-template-columns:repeat(2,1fr)}}
+
+.situation-result .text-link{display:inline-block;margin:12px 0 0 16px;color:#fff;font-weight:700;font-size:14px;text-decoration:underline}

@@ -79,6 +79,7 @@ const creditSituations = [
     description: 'Incorrect accounts, payment remarks, duplicate entries, or unfamiliar enquiries need a structured review.',
     actions: ['Compare entries across your latest reports', 'Collect statements and closure documents', 'Raise accurate disputes with each bureau'],
     cta: 'Review my report',
+    href: '/dashboard?ticket=report#help-support',
   },
   {
     icon: TrendingUp,
@@ -87,6 +88,7 @@ const creditSituations = [
     description: 'Late payments, high utilisation, or repeated enquiries may be holding your credit profile back.',
     actions: ['Prioritise overdue and high-impact accounts', 'Build an achievable utilisation plan', 'Track improvement factors month by month'],
     cta: 'Build my score plan',
+    href: '/dashboard#plans-services',
   },
   {
     icon: ShieldCheck,
@@ -95,6 +97,7 @@ const creditSituations = [
     description: 'A strong score still benefits from monitoring, clean reports, and careful planning before major applications.',
     actions: ['Monitor changes and new enquiries', 'Keep utilisation and payment habits healthy', 'Prepare confidently for future borrowing'],
     cta: 'Protect my score',
+    href: '/creditscore',
   },
 ]
 
@@ -1285,7 +1288,6 @@ function AssessmentPathways() {
   const [selectedSituation, setSelectedSituation] = useState(0)
   const situation = creditSituations[selectedSituation]
   const SituationIcon = situation.icon
-  const situationMessage = encodeURIComponent(`Hello Scorenow, I need help with: ${situation.title}. Please guide me on the next steps.`)
 
   return (
     <>
@@ -1309,7 +1311,7 @@ function AssessmentPathways() {
             {creditSituations.map((item, index) => { const Icon = item.icon; return <button type="button" role="tab" aria-selected={selectedSituation === index} className={selectedSituation === index ? 'active' : ''} onClick={() => setSelectedSituation(index)} key={item.title}><span><Icon /></span><small>{item.label}</small><strong>{item.title}</strong><ArrowRight /></button> })}
           </div>
           <div className="situation-result" role="tabpanel" key={situation.title}>
-            <span className="situation-result-icon"><SituationIcon /></span><div><small>Your recommended path</small><h3>{situation.title}</h3><p>{situation.description}</p><ul>{situation.actions.map((action) => <li key={action}><Check />{action}</li>)}</ul><a className="button button-primary" href={`https://wa.me/919114141011?text=${situationMessage}`} target="_blank" rel="noreferrer">{situation.cta}<ArrowRight /></a></div>
+            <span className="situation-result-icon"><SituationIcon /></span><div><small>Your recommended path</small><h3>{situation.title}</h3><p>{situation.description}</p><ul>{situation.actions.map((action) => <li key={action}><Check />{action}</li>)}</ul><a className="button button-primary" href={situation.href}>{situation.cta}<ArrowRight /></a> <a className="text-link" href="/contact">Talk to an expert first</a></div>
           </div>
         </div>
       </section>
