@@ -4175,13 +4175,14 @@ function HomePage() {
             <div className="section-copy">
               <p className="section-kicker">Your Credit Insights</p><h2>We Analyse Your <span>Credit Report</span></h2>
               <div className="feature-list">{insights.map((item) => <FeatureRow key={item.title} {...item} />)}</div>
+              <a className="button button-primary" href="/creditscore">Check my credit score <ArrowRight /></a>
             </div>
             <div className="report-card-wrap">
               <div className="report-card">
                 <div className="report-heading"><h3>Your Credit Score</h3><small>Updated: 10 Apr, 2024</small></div>
                 <ScoreGauge score={728} />
                 <div className="factor-panel">
-                  <div className="factor-title"><strong>Key Factors</strong><a href="#resources">View Full Report <ArrowRight /></a></div>
+                  <div className="factor-title"><strong>Key Factors</strong><a href="/creditscore">View Full Report <ArrowRight /></a></div>
                   <div className="factor-grid">
                     <div><CreditCard /><strong>100%</strong><span>Payment History</span></div>
                     <div><BarChart3 /><strong>62%</strong><span>Credit Utilisation</span></div>
@@ -4201,9 +4202,10 @@ function HomePage() {
         <section className="services-section section reveal-section" id="services" data-reveal>
           <div className="container service-heading"><p className="section-kicker">Everything In One Place</p><h2>Build Better Credit With <span>Expert Support</span></h2><p>Simple tools, actionable insights, and human guidance at every step.</p></div>
           <div className="container service-grid">
-            <article><span className="service-icon blue"><FileSearch /></span><h3>Credit Report Review</h3><p>Understand every part of your report and identify what needs attention.</p><details><summary>What's included <ChevronDown /></summary><ul><li>Credit account summary</li><li>Enquiry and repayment review</li><li>Error and discrepancy identification</li></ul></details></article>
-            <article><span className="service-icon green"><TrendingUp /></span><h3>Score Improvement</h3><p>Follow a focused action plan designed around your unique credit profile.</p><details><summary>What's included <ChevronDown /></summary><ul><li>Personal improvement roadmap</li><li>Credit utilisation guidance</li><li>Progress checkpoints</li></ul></details></article>
-            <article><span className="service-icon gold"><CircleHelp /></span><h3>Expert Consultation</h3><p>Get clear answers and personal support from experienced credit experts.</p><details><summary>What's included <ChevronDown /></summary><ul><li>One-to-one consultation</li><li>Clear answers to report questions</li><li>Next-step recommendations</li></ul></details></article>
+            <article><span className="service-icon blue"><FileSearch /></span><h3>Credit Report Review</h3><p>Understand every part of your report and identify what needs attention.</p><details><summary>What's included <ChevronDown /></summary><ul><li>Credit account summary</li><li>Enquiry and repayment review</li><li>Error and discrepancy identification</li></ul></details><a className="service-cta" href="/creditscore">Check my report <ArrowRight /></a></article>
+            <article><span className="service-icon green"><TrendingUp /></span><h3>Score Improvement</h3><p>Follow a focused action plan designed around your unique credit profile.</p><details><summary>What's included <ChevronDown /></summary><ul><li>Personal improvement roadmap</li><li>Credit utilisation guidance</li><li>Progress checkpoints</li></ul></details><a className="service-cta" href="/#plans">See improvement plans <ArrowRight /></a></article>
+            <article><span className="service-icon gold"><CircleHelp /></span><h3>Expert Consultation</h3><p>Get clear answers and personal support from experienced credit experts.</p><details><summary>What's included <ChevronDown /></summary><ul><li>One-to-one consultation</li><li>Clear answers to report questions</li><li>Next-step recommendations</li></ul></details><a className="service-cta" href="/contact">Talk to an expert <ArrowRight /></a></article>
+            <article><span className="service-icon blue"><ShieldCheck /></span><h3>Dispute Fixing</h3><p>Get wrong or outdated entries on your credit report challenged and corrected.</p><details><summary>What's included <ChevronDown /></summary><ul><li>Error and discrepancy review</li><li>Dispute guidance with the bureau</li><li>Status tracking from your dashboard</li></ul></details><a className="service-cta" href="/dashboard?ticket=report#help-support">Raise a dispute <ArrowRight /></a></article>
           </div>
         </section>
 
