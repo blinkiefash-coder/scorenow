@@ -9,7 +9,7 @@ import { BUREAUS, bureauNames, fetchBureauReport, isBureau, isBureauAvailable, m
 import { completeReportRequest, authenticateCustomerByEmail, authenticateDatabaseAdmin, createDemoReportRequest, createAdminReportAudit, addSupportTicketComment, createAdminSession, completeAdminReportAudit, createOtp, createCustomerInvitation, createAdminInvitation, acceptAdminInvitation, createReportPayment, createSession, failReportRequest, findReportPayment, findReportRequest, findSessionUser, withVerifiedName, findAdminSession, customerScopeOwners, isCustomerInScope, updateAdminAccess, getAdminAccount, assignCustomerToStaff, unassignCustomerFromStaff, listStaffAssignments, listPartnerAgents, setPartnerAgentStatus, assignPartnerCustomer, addCustomerInteraction, listCustomerInteractions, INTERACTION_CHANNELS, INTERACTION_OUTCOMES, extendAdminSession, ADMIN_SESSION_TTL_MS, findUserByEmail, getApplicant, getAdminActivity, getAdminAnalytics, getRevenueReport, getAdminCustomers, getAdminReportDocument, getDashboardStatus, getPrimaryAdminEmail, getPrimaryAdminRow, createPrimaryAdmin, updateAdminCredentials, getReportDetail, getReportPdf, initializeDatabase, listAdminAccounts, listAdminUsers, listCustomerInvitations, listSupportTickets, markEmailVerified, markPaymentFailed, markPaymentPaidAndCreateRequest, recordPaymentFailure, markReportProcessing, revokeSession, revokeAdminSession, setAdminAccountStatus, setCustomerPassword, setCustomerAccountStatus, updateSupportTicket, createSupportTicket, cancelCustomerInvitation, saveAssessment, saveReportPdf, createSubscriptionPayment, findSubscriptionPayment, activateSubscription, getUserSubscriptions, saveReportDocument, saveAdminReportDocument, saveWebsiteInquiry, saveKycProfile, setUserEmailIfMissing, upsertUserByMobile, verifyOtp, exportAdminActivity, recordAdminAudit, listAdminAudit, getAdminCustomerDetail, getCustomerProfileForEdit, updateCustomerProfile, CustomerEditError, findCustomerForFollowUp, findAdminRetryableReport, getAdminAttention, getFailedOperations, getHealthStats, listPartnerAccounts, getPortalCustomers, getPortalEarnings, getPayoutProfile, savePayoutProfile, listCommissions, createCommission, markCommissionPaid, assignCustomerToOwner, unassignCustomer, CRM_ACTIVITY_KINDS, CRM_STAGES, CrmApplicationConflict, addCrmActivity, closeCrmCustomerCase, createCrmApplication, createCrmTask, createCrmVerificationTask, getCrmApplicationDetail, getCrmApplicationDocument, getCrmExportRows, getCrmPipeline, getCrmTimeline, listCrmApplicationAssignees, listCrmApplications, listCrmCustomers, listMyCrmVerificationTasks, listOpenCrmTasks, resubmitCrmApplication, reviewCrmVerificationTask, getMyCrmVerificationTask, addMyCrmVerificationComment, setCrmTaskStatus, transitionCrmApplication, updateMyCrmVerificationTask, updateCrmProfile, submitHealthAssessmentRequest, listHealthAssessmentRequests, updateHealthAssessmentStatus, submitTestimonial, listTestimonials, updateTestimonial, getTestimonialPhoto, setTestimonialPublished, createTestimonial, deleteTestimonial, listSiteContent, saveSiteContent, deleteSiteContent, listPartnerActivity, listCustomerNames, recordPartnerActivity, deleteCustomerAccount, recordConsent, getCurrentConsents, listConsentHistory, getPaymentForUser, listCustomerPayments, createRefundRequest, listRefundRequests, decideRefundRequest, listCustomerNotifications, markCustomerNotificationsRead, savePushToken, listCannedReplies, saveCannedReply, deleteCannedReply, createAdminPasswordReset, acceptAdminPasswordReset, exportRows, getSupportTicketAssignee, createNehaConversation, getNehaConversation, listNehaConversations, listAllNehaConversations, saveNehaMessage, getNehaMessages, updateAgentStatus, getAvailableAgents, shareAdminReportWithCustomer, shareCustomerProgress, getCustomerSharedItems, getSharedReportForCustomer, changeCustomerPassword, CustomerShareError, DEFAULT_CUSTOMER_PASSWORD, listAgentTypes, createAgentType, updateAgentType, deleteAgentType, listAgentsWithTypes, setAgentType, } from "./database.js";
 import { createPartnerApplication, getPartnerApplication, getPartnerApplicationDocument, initializePartnerApplications, listPartnerApplications, PARTNER_APPLICATION_STATUSES, PARTNER_TYPES, PartnerApplicationConflict, partnerApplicationDatabaseId, reviewPartnerApplication, } from "./partnerApplications.js";
 import { addPartnerTicketComment, completeWalletTopup, createPartnerTicket, createWalletTopup, failWalletTopup, FEEDBACK_TOPICS, findWalletTopup, getPartnerProfile, getPartnerTicket, getPartnerWallet, initializePartnerWorkspace, listOwnAdminSessions, listPartnerTickets, PARTNER_TICKET_CATEGORIES, revokeOtherAdminSessions, savePartnerFeedback, WALLET_MAX_TOPUP_RUPEES, WALLET_MIN_TOPUP_RUPEES, } from "./partnerWorkspace.js";
-import { createScoreBuildRequest, initializeScoreBuilding, listScoreBuildRequests, openScoreBuildChat, ScoreBuildError, createProductEnquiry } from "./scoreBuilding.js";
+import { createCallbackRequest, createProductEnquiry, createScoreBuildRequest, initializeScoreBuilding, listAdminCustomerRequests, listCustomerRequests, listScoreBuildRequests, openScoreBuildChat, ScoreBuildError, updateCustomerRequest } from "./customerRequests.js";
 import { notifyCustomer } from "./notifications.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents } from "./realtime.js";
@@ -3749,6 +3749,9 @@ app.post("/api/inquiries", requireUser, async (request, response) => {
     }
     try {
         await saveWebsiteInquiry({ userId: user.id, fullName, mobile, concern, scoreRange });
+        // Track the callback for staff and in the customer's "My requests"; the inquiry itself is already saved.
+        await createCallbackRequest(user.id, { concern, scoreRange, mobile })
+            .catch((error) => console.error("Callback request tracking failed", error));
         response.status(201).json({ message: "Your callback request was saved." });
     }
     catch (error) {
@@ -4048,10 +4051,52 @@ app.post("/api/score-building/requests", requireUser, async (request, response) 
         response.status(500).json({ message: "Unable to send your request. Please try again." });
     }
 });
+// Every customer request with its status timeline ("My requests").
+app.get("/api/customer-requests", requireUser, async (_request, response) => {
+    try {
+        response.json({ requests: await listCustomerRequests(sessionUser(response).id) });
+    }
+    catch (error) {
+        console.error("Customer requests list failed", error);
+        response.status(500).json({ message: "Unable to load your requests." });
+    }
+});
+app.get("/api/admin/customer-requests", requireAdmin, requireAdminRoles("owner", "manager", "support"), async (request, response) => {
+    try {
+        response.json(await listAdminCustomerRequests({
+            status: String(request.query.status || ""),
+            kind: String(request.query.kind || ""),
+            q: String(request.query.q || ""),
+        }));
+    }
+    catch (error) {
+        console.error("Admin customer requests list failed", error);
+        response.status(500).json({ message: "Unable to load customer requests." });
+    }
+});
+app.patch("/api/admin/customer-requests/:id", requireAdmin, requireAdminRoles("owner", "manager", "support"), async (request, response) => {
+    try {
+        const updated = await updateCustomerRequest(String(request.params.id), sessionAdminId(response), request.body || {});
+        response.json({ request: updated, message: "Request updated." });
+    }
+    catch (error) {
+        if (error instanceof ScoreBuildError) {
+            response.status(error.status).json({ message: error.message });
+            return;
+        }
+        console.error("Admin customer request update failed", error);
+        response.status(500).json({ message: "Unable to update this request." });
+    }
+});
 app.post("/api/product-enquiries", requireUser, async (request, response) => {
     try {
-        await createProductEnquiry(sessionUser(response).id, request.body || {});
-        response.status(201).json({ message: "Request sent. Our team will check your eligibility and contact you." });
+        const result = await createProductEnquiry(sessionUser(response).id, request.body || {});
+        response.status(201).json({
+            id: result.id,
+            message: result.duplicate
+                ? "You already asked about this. Track it in My requests."
+                : "Request sent. Our team will check your eligibility and contact you. Track it in My requests.",
+        });
     }
     catch (error) {
         if (error instanceof ScoreBuildError) {

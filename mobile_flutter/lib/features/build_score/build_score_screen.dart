@@ -176,6 +176,15 @@ class _BuildScoreScreenState extends State<BuildScoreScreen> {
         const _Intro(),
         const SizedBox(height: 12),
         const _LiveChatCard(),
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => context.push('/my-requests'),
+            icon: const Icon(Icons.track_changes_rounded, size: 18),
+            label: const Text('Track all my requests'),
+          ),
+        ),
         const SizedBox(height: 20),
         if (_loading)
           const Padding(

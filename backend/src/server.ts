@@ -244,7 +244,7 @@ import {
   WALLET_MAX_TOPUP_RUPEES,
   WALLET_MIN_TOPUP_RUPEES,
 } from "./partnerWorkspace.js";
-import { createScoreBuildRequest, initializeScoreBuilding, listScoreBuildRequests, openScoreBuildChat, ScoreBuildError, createProductEnquiry } from "./scoreBuilding.js";
+import { createCallbackRequest, createProductEnquiry, createScoreBuildRequest, initializeScoreBuilding, listAdminCustomerRequests, listCustomerRequests, listScoreBuildRequests, openScoreBuildChat, ScoreBuildError, updateCustomerRequest } from "./customerRequests.js";
 import { notifyCustomer } from "./notifications.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents, type PartnerActivityEvent } from "./realtime.js";
@@ -4151,6 +4151,9 @@ app.post("/api/inquiries", requireUser, async (request, response) => {
 
   try {
     await saveWebsiteInquiry({ userId: user.id, fullName, mobile, concern, scoreRange });
+    // Track the callback for staff and in the customer's "My requests"; the inquiry itself is already saved.
+    await createCallbackRequest(user.id, { concern, scoreRange, mobile })
+      .catch((error) => console.error("Callback request tracking failed", error));
     response.status(201).json({ message: "Your callback request was saved." });
   } catch (error) {
     console.error("Website inquiry database save failed", error);
@@ -4482,10 +4485,52 @@ app.post("/api/score-building/requests", requireUser, async (request, response) 
   }
 });
 
+// Every customer request with its status timeline ("My requests").
+app.get("/api/customer-requests", requireUser, async (_request, response) => {
+  try {
+    response.json({ requests: await listCustomerRequests(sessionUser(response).id) });
+  } catch (error) {
+    console.error("Customer requests list failed", error);
+    response.status(500).json({ message: "Unable to load your requests." });
+  }
+});
+
+app.get("/api/admin/customer-requests", requireAdmin, requireAdminRoles("owner", "manager", "support"), async (request, response) => {
+  try {
+    response.json(await listAdminCustomerRequests({
+      status: String(request.query.status || ""),
+      kind: String(request.query.kind || ""),
+      q: String(request.query.q || ""),
+    }));
+  } catch (error) {
+    console.error("Admin customer requests list failed", error);
+    response.status(500).json({ message: "Unable to load customer requests." });
+  }
+});
+
+app.patch("/api/admin/customer-requests/:id", requireAdmin, requireAdminRoles("owner", "manager", "support"), async (request, response) => {
+  try {
+    const updated = await updateCustomerRequest(String(request.params.id), sessionAdminId(response), request.body || {});
+    response.json({ request: updated, message: "Request updated." });
+  } catch (error) {
+    if (error instanceof ScoreBuildError) {
+      response.status(error.status).json({ message: error.message });
+      return;
+    }
+    console.error("Admin customer request update failed", error);
+    response.status(500).json({ message: "Unable to update this request." });
+  }
+});
+
 app.post("/api/product-enquiries", requireUser, async (request, response) => {
   try {
-    await createProductEnquiry(sessionUser(response).id, request.body || {});
-    response.status(201).json({ message: "Request sent. Our team will check your eligibility and contact you." });
+    const result = await createProductEnquiry(sessionUser(response).id, request.body || {});
+    response.status(201).json({
+      id: result.id,
+      message: result.duplicate
+        ? "You already asked about this. Track it in My requests."
+        : "Request sent. Our team will check your eligibility and contact you. Track it in My requests.",
+    });
   } catch (error) {
     if (error instanceof ScoreBuildError) {
       response.status(error.status).json({ message: error.message });

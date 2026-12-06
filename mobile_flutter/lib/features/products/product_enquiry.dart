@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:scorenow_mobile/core/api.dart';
 import 'package:scorenow_mobile/core/app_services.dart';
-import 'package:scorenow_mobile/core/dashboard.dart';
 import 'package:scorenow_mobile/core/theme.dart';
-import 'package:scorenow_mobile/widgets/notice_dialog.dart';
+import 'package:go_router/go_router.dart';
 
 enum ProductCategory { loan, card, fd }
 
@@ -97,15 +96,27 @@ Future<void> requestEligibility(
     );
     messenger.hideCurrentSnackBar();
     if (!context.mounted) return;
-    await showNotice(
-      context,
-      DashboardNotice(
-        title: 'Request sent',
-        message:
-            data['message'] as String? ??
-            'Our team will check your eligibility and contact you.',
+    final track = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Request sent'),
+        content: Text(
+          data['message'] as String? ??
+              'Our team will check your eligibility and contact you.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('OK'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Track request'),
+          ),
+        ],
       ),
     );
+    if (track == true && context.mounted) context.push('/my-requests');
   } on ApiException catch (caught) {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(content: Text(caught.message)));

@@ -5756,6 +5756,14 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
 .partner-onboarding-actions > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
 .partner-onboarding-actions label { display: grid; gap: 6px; color: #263a59; font-size: 11px; font-weight: 800; }
 .partner-onboarding-actions textarea { width: 100%; padding: 8px 10px; border: 1px solid #d8e2ee; border-radius: 6px; font: 12px 'Manrope Variable', sans-serif; resize: vertical; }
+.partner-onboarding-actions select { width: 100%; max-width: 260px; padding: 8px 10px; border: 1px solid #d8e2ee; border-radius: 6px; font: 12px 'Manrope Variable', sans-serif; background: #fff; }
+.customer-requests-tools { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 12px; }
+.customer-requests-tools input, .customer-requests-tools select { padding: 8px 10px; border: 1px solid #d8e2ee; border-radius: 6px; font: 12px 'Manrope Variable', sans-serif; background: #fff; }
+.customer-requests-tools input { flex: 1 1 220px; }
+.customer-requests-timeline { margin: 0; padding: 0 0 0 18px; display: grid; gap: 10px; }
+.customer-requests-timeline li { color: #263a59; font-size: 12px; }
+.customer-requests-timeline li small { display: block; color: #68728c; font-size: 11px; }
+.customer-requests-timeline li p { margin: 4px 0 0; color: #263a59; }
 .partner-onboarding-reject { border: 1px solid #c0262d; background: #c0262d; color: #fff; }
 .partner-onboarding-reject:disabled { opacity: .55; }
 
@@ -5812,3 +5820,8 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
 .agent-shell .application-progress li.complete > span { color: #fff; }
 .agent-shell .admin-activity-empty { padding: 22px 18px; text-align: center; color: #5e6a85; }
 .agent-shell .admin-content .crm-stripe { display: none; }
+.customer-requests-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+.customer-requests-summary > .dashboard-card { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; }
+.customer-requests-summary strong { color: #08358a; font-size: 28px; font-weight: 800; line-height: 1.1; }
+.customer-requests-summary small { color: #68728c; font-size: 13px; font-weight: 600; }
+@media (max-width: 640px) { .customer-requests-summary { grid-template-columns: 1fr; } }

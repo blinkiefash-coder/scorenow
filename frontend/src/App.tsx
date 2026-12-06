@@ -12,6 +12,7 @@ import { PartnerManagement, PartnerMonitor, PartnerPortal } from './AdminPartner
 import { AgentWorkQueue, CrmManagement, PartnerApplications } from './AdminCrm'
 import { PortalLogin } from './PortalLogin'
 import { PartnerApply } from './PartnerApply'
+import { CustomerRequests } from './CustomerRequests'
 import { PartnerOnboarding } from './PartnerOnboarding'
 import { PartnerWorkspace, type LegacySection } from './partner/PartnerWorkspace'
 import { preventPrefill } from './preventPrefill'
@@ -4399,7 +4400,7 @@ type AdminAnalytics = {
   bureaus: { bureau: string; paid_orders: number; revenue: number; completed: number; failed: number }[]
 }
 
-type AdminSectionId = 'leads' | 'agentTypes' | 'overview' | 'customers' | 'reports' | 'analytics' | 'tickets' | 'journey' | 'team' | 'failed' | 'health' | 'audit' | 'partners' | 'portal' | 'applications' | 'earnings' | 'monitor' | 'crm' | 'partnerApplications' | 'work' | 'content' | 'testimonials' | 'assessments' | 'ops' | 'neha' | 'agents' | 'followups' | 'hr' | 'legalCases' | 'partnerOnboarding'
+type AdminSectionId = 'leads' | 'agentTypes' | 'overview' | 'customers' | 'reports' | 'analytics' | 'tickets' | 'journey' | 'team' | 'failed' | 'health' | 'audit' | 'partners' | 'portal' | 'applications' | 'earnings' | 'monitor' | 'crm' | 'partnerApplications' | 'work' | 'content' | 'testimonials' | 'assessments' | 'ops' | 'neha' | 'agents' | 'followups' | 'hr' | 'legalCases' | 'partnerOnboarding' | 'customerRequests'
 const defaultAdminSection = (role?: AdminRole): AdminSectionId => role === 'legal_team' ? 'legalCases' : role === 'support' ? 'customers' : role === 'analyst' ? 'analytics' : role === 'agent' ? 'crm' : role === 'partner' ? 'portal' : 'overview'
 // Falls back to the first page a narrowed staff account can still open.
 const firstAllowedSection = (role: AdminRole | undefined, modules: string[] | null): AdminSectionId => {
@@ -5275,6 +5276,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
     { id: 'analytics', label: 'Analytics', icon: BarChart3, roles: ['owner', 'manager', 'analyst'] },
     { id: 'tickets', label: 'Helpline tickets', icon: MessageCircle, roles: ['owner', 'manager', 'support'], badge: attention?.open_tickets },
     { id: 'neha', label: 'Neha Assistant', icon: MessageCircle, roles: ['owner', 'manager', 'support', 'agent'] },
+    { id: 'customerRequests', label: 'Customer requests', icon: Headphones, roles: ['owner', 'manager', 'support'] },
     { id: 'journey', label: 'Signup journey', icon: TrendingUp, roles: ['owner', 'manager', 'analyst'] },
     { id: 'failed', label: 'Failed operations', icon: AlertTriangle, roles: ['owner', 'manager'], badge: failedOpsCount },
     { id: 'health', label: 'System health', icon: Gauge, roles: ['owner', 'manager'] },
@@ -5303,7 +5305,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   const sectionModules: Partial<Record<AdminSectionId, string[]>> = {
     overview: ['overview'], customers: ['customers'], reports: ['reports'], analytics: ['analytics'], tickets: ['tickets'],
     journey: ['customers', 'analytics'], failed: ['failed'], health: ['health'], audit: ['audit'], crm: ['crm'], leads: ['crm'],
-    content: ['content'], monitor: ['monitor'], partnerApplications: ['crm'], assessments: ['assessments'], ops: ['ops'],
+    content: ['content'], monitor: ['monitor'], customerRequests: ['crm'], partnerApplications: ['crm'], assessments: ['assessments'], ops: ['ops'],
   }
   const sectionAllowedByModules = (id: AdminSectionId) => !adminModules || (sectionModules[id] ?? []).every((module) => adminModules.includes(module))
   const visibleAdminSections = adminSections.filter((section) => (section.roles.includes(adminRole) && sectionAllowedByModules(section.id)) || (isPartnerRole && partnerPages.includes(section.id)))
@@ -5340,7 +5342,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   }
   const sectionHasData: Record<AdminSectionId, boolean> = {
     overview: Boolean(activity), reports: Boolean(report), customers: customers.length > 0, analytics: Boolean(analytics),
-    journey: Boolean(analytics) && journeyCustomers.length > 0, tickets: tickets.length > 0, team: team.length > 0 || Boolean(primaryAdmin), neha: nehaConversations.length > 0, legalCases: true,
+    journey: Boolean(analytics) && journeyCustomers.length > 0, tickets: tickets.length > 0, team: team.length > 0 || Boolean(primaryAdmin), neha: nehaConversations.length > 0, legalCases: true, customerRequests: true,
     failed: Boolean(failedOps), health: Boolean(health), audit: Boolean(auditLog), partners: true, partnerOnboarding: true, portal: true, applications: true, earnings: true, monitor: true, crm: true, leads: true, partnerApplications: true, agentTypes: true, work: true, content: true, agents: true, followups: true, testimonials: true, assessments: true, ops: true, hr: true,
   }
   const sectionIsLoading = activeSection === 'overview' ? activityLoading : activeSection === 'reports' ? loading : sectionLoading
@@ -5791,6 +5793,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
         </>
         : activeSection === 'work' ? <AgentWorkQueue token={token} />
         : activeSection === 'legalCases' ? <LegalCases token={token} refreshKey={sectionRefresh} />
+        : activeSection === 'customerRequests' ? <CustomerRequests token={token} refreshKey={sectionRefresh} />
         : activeSection === 'hr' ? <PeopleHub token={token} role={adminRole} who={agentAccess.label ? `${adminId} · ${agentAccess.label}` : adminId} refreshKey={sectionRefresh} />
         : (activeSection === 'crm' || activeSection === 'leads') && isAgentShell ? <div className="agent-desk-page"><LeadDesk token={token} refreshKey={sectionRefresh} title="Agent dashboard" subtitle="Leads received by source, including franchise partners, plus today’s follow-ups and conversions." /></div>
         : activeSection === 'crm' || activeSection === 'leads' ? <CrmHub token={token} refreshKey={sectionRefresh} role={adminRole} who={agentAccess.label ? `${adminId} · ${agentAccess.label}` : adminId}
