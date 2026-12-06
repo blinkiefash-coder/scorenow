@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#FFFFFF</color>
+    <!-- Matches the first frame of the Flutter splash (lib/widgets/animated_splash.dart). -->
+    <color name="splash_navy">#0B2F72</color>
 </resources>

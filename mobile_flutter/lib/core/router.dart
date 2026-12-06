@@ -51,15 +51,23 @@ String? _redirect(AppServices services, GoRouterState state) {
   if (!auth.ready) return null;
   final path = state.uri.path;
 
-  if (path == '/' && auth.customer != null) return '/home';
-  if (_customerTabs.contains(path) && auth.customer == null) return '/';
+  // After the splash, go straight to the dashboard when signed in, otherwise to login/sign-up.
+  if (path == '/' || path == '/login') {
+    if (auth.customer != null) return '/home';
+    if (path == '/') return '/login';
+  }
+  if (_customerTabs.contains(path) && auth.customer == null) return '/login';
 
-  if (path.startsWith('/admin') && path != '/admin/login' && path != '/admin/accept') {
+  if (path.startsWith('/admin') &&
+      path != '/admin/login' &&
+      path != '/admin/accept') {
     final admin = auth.admin;
     if (admin == null) return '/admin/login';
     final canSeeOverview = admin.role == 'owner' || admin.role == 'manager';
     if (path == '/admin' && !canSeeOverview) {
-      if (admin.role == 'partner' || admin.role == 'agent') return '/admin/portal';
+      if (admin.role == 'partner' || admin.role == 'agent') {
+        return '/admin/portal';
+      }
       return admin.role == 'analyst' ? '/admin/analytics' : '/admin/tickets';
     }
     if (path == '/admin/monitor' && !canSeeOverview) return '/admin/portal';
@@ -74,7 +82,10 @@ GoRouter createRouter(AppServices services) {
     redirect: (context, state) => _redirect(services, state),
     routes: [
       GoRoute(path: '/', builder: (context, state) => const WelcomeScreen()),
-      GoRoute(path: '/explore', builder: (context, state) => const GuestHomeScreen()),
+      GoRoute(
+        path: '/explore',
+        builder: (context, state) => const GuestHomeScreen(),
+      ),
       GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

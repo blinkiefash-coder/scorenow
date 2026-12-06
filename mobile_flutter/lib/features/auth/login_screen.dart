@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:scorenow_mobile/core/app_services.dart';
 import 'package:scorenow_mobile/core/firebase_auth_service.dart';
 import 'package:scorenow_mobile/core/theme.dart';
@@ -449,6 +450,8 @@ class _LoginScreenState extends State<LoginScreen> {
           onPressed: _loading ? null : _google,
         ),
       ],
+      const SizedBox(height: 18),
+      const _LegalNotice(),
     ];
   }
 
@@ -597,3 +600,83 @@ const _switchLinkStyle = TextStyle(
   fontSize: 12,
   decoration: TextDecoration.underline,
 );
+
+// Same privacy line and consent copy as the web sign-in, with underlined policy links.
+class _LegalNotice extends StatelessWidget {
+  const _LegalNotice();
+
+  static const _site = 'https://scorenow.in';
+  static const _style = TextStyle(
+    color: AppColors.muted,
+    fontSize: 12,
+    height: 1.5,
+  );
+
+  Future<void> _open(String path) =>
+      launchUrl(Uri.parse('$_site$path'), mode: LaunchMode.inAppBrowserView);
+
+  WidgetSpan _link(String label, String path) {
+    return WidgetSpan(
+      alignment: PlaceholderAlignment.baseline,
+      baseline: TextBaseline.alphabetic,
+      child: GestureDetector(
+        onTap: () => _open(path),
+        child: Text(
+          label,
+          style: _style.copyWith(
+            color: AppColors.buttonBlue,
+            fontWeight: FontWeight.w700,
+            decoration: TextDecoration.underline,
+            decorationColor: AppColors.buttonBlue,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.verified_user_outlined,
+              size: 16,
+              color: AppColors.green,
+            ),
+            SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'Your data stays private and encrypted.',
+                style: TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text.rich(
+          TextSpan(
+            style: _style,
+            children: [
+              const TextSpan(
+                text: 'By logging in, you agree to the following ',
+              ),
+              _link('Credit Report Terms of Use', '/terms'),
+              const TextSpan(text: ', '),
+              _link('Terms of Use', '/terms'),
+              const TextSpan(text: ' and '),
+              _link('Privacy Policy', '/privacy'),
+            ],
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
