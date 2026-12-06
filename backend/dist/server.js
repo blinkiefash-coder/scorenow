@@ -7,6 +7,8 @@ import nodemailer from "nodemailer";
 import path from "node:path";
 import { BUREAUS, bureauNames, fetchBureauReport, isBureau, isBureauAvailable, missingApplicantFields, scoreBand, stateCodes, downloadReportPdf, downloadReportPdfFromResponse, callPayprime, isPayprimeV1, reportPdfUrl, } from "./bureaus.js";
 import { completeReportRequest, authenticateCustomerByEmail, authenticateDatabaseAdmin, createDemoReportRequest, createAdminReportAudit, addSupportTicketComment, createAdminSession, completeAdminReportAudit, createOtp, createCustomerInvitation, createAdminInvitation, acceptAdminInvitation, createReportPayment, createSession, failReportRequest, findReportPayment, findReportRequest, findSessionUser, withVerifiedName, findAdminSession, customerScopeOwners, isCustomerInScope, updateAdminAccess, getAdminAccount, assignCustomerToStaff, unassignCustomerFromStaff, listStaffAssignments, listPartnerAgents, setPartnerAgentStatus, assignPartnerCustomer, addCustomerInteraction, listCustomerInteractions, INTERACTION_CHANNELS, INTERACTION_OUTCOMES, extendAdminSession, ADMIN_SESSION_TTL_MS, findUserByEmail, getApplicant, getAdminActivity, getAdminAnalytics, getRevenueReport, getAdminCustomers, getAdminReportDocument, getDashboardStatus, getPrimaryAdminEmail, getPrimaryAdminRow, createPrimaryAdmin, updateAdminCredentials, getReportDetail, getReportPdf, initializeDatabase, listAdminAccounts, listAdminUsers, listCustomerInvitations, listSupportTickets, markEmailVerified, markPaymentFailed, markPaymentPaidAndCreateRequest, recordPaymentFailure, markReportProcessing, revokeSession, revokeAdminSession, setAdminAccountStatus, setCustomerPassword, setCustomerAccountStatus, updateSupportTicket, createSupportTicket, cancelCustomerInvitation, saveAssessment, saveReportPdf, createSubscriptionPayment, findSubscriptionPayment, activateSubscription, getUserSubscriptions, saveReportDocument, saveAdminReportDocument, saveWebsiteInquiry, saveKycProfile, setUserEmailIfMissing, upsertUserByMobile, verifyOtp, exportAdminActivity, recordAdminAudit, listAdminAudit, getAdminCustomerDetail, getCustomerProfileForEdit, updateCustomerProfile, CustomerEditError, findCustomerForFollowUp, findAdminRetryableReport, getAdminAttention, getFailedOperations, getHealthStats, listPartnerAccounts, getPortalCustomers, getPortalEarnings, getPayoutProfile, savePayoutProfile, listCommissions, createCommission, markCommissionPaid, assignCustomerToOwner, unassignCustomer, CRM_ACTIVITY_KINDS, CRM_STAGES, CrmApplicationConflict, addCrmActivity, closeCrmCustomerCase, createCrmApplication, createCrmTask, createCrmVerificationTask, getCrmApplicationDetail, getCrmApplicationDocument, getCrmExportRows, getCrmPipeline, getCrmTimeline, listCrmApplicationAssignees, listCrmApplications, listCrmCustomers, listMyCrmVerificationTasks, listOpenCrmTasks, resubmitCrmApplication, reviewCrmVerificationTask, getMyCrmVerificationTask, addMyCrmVerificationComment, setCrmTaskStatus, transitionCrmApplication, updateMyCrmVerificationTask, updateCrmProfile, submitHealthAssessmentRequest, listHealthAssessmentRequests, updateHealthAssessmentStatus, submitTestimonial, listTestimonials, updateTestimonial, getTestimonialPhoto, setTestimonialPublished, createTestimonial, deleteTestimonial, listSiteContent, saveSiteContent, deleteSiteContent, listPartnerActivity, listCustomerNames, recordPartnerActivity, deleteCustomerAccount, recordConsent, getCurrentConsents, listConsentHistory, getPaymentForUser, listCustomerPayments, createRefundRequest, listRefundRequests, decideRefundRequest, listCustomerNotifications, markCustomerNotificationsRead, savePushToken, listCannedReplies, saveCannedReply, deleteCannedReply, createAdminPasswordReset, acceptAdminPasswordReset, exportRows, getSupportTicketAssignee, createNehaConversation, getNehaConversation, listNehaConversations, listAllNehaConversations, saveNehaMessage, getNehaMessages, updateAgentStatus, getAvailableAgents, shareAdminReportWithCustomer, shareCustomerProgress, getCustomerSharedItems, getSharedReportForCustomer, changeCustomerPassword, CustomerShareError, DEFAULT_CUSTOMER_PASSWORD, listAgentTypes, createAgentType, updateAgentType, deleteAgentType, listAgentsWithTypes, setAgentType, } from "./database.js";
+import { createPartnerApplication, getPartnerApplication, getPartnerApplicationDocument, initializePartnerApplications, listPartnerApplications, PARTNER_APPLICATION_STATUSES, PARTNER_TYPES, PartnerApplicationConflict, partnerApplicationDatabaseId, reviewPartnerApplication, } from "./partnerApplications.js";
+import { addPartnerTicketComment, completeWalletTopup, createPartnerTicket, createWalletTopup, failWalletTopup, FEEDBACK_TOPICS, findWalletTopup, getPartnerProfile, getPartnerTicket, getPartnerWallet, initializePartnerWorkspace, listOwnAdminSessions, listPartnerTickets, PARTNER_TICKET_CATEGORIES, revokeOtherAdminSessions, savePartnerFeedback, WALLET_MAX_TOPUP_RUPEES, WALLET_MIN_TOPUP_RUPEES, } from "./partnerWorkspace.js";
 import { notifyCustomer } from "./notifications.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents } from "./realtime.js";
@@ -4388,11 +4390,502 @@ app.delete("/api/admin/site-content/:key", requireAdmin, requireAdminRoles("owne
         response.status(500).json({ message: "Unable to reset this section." });
     }
 });
+// ---------- Partner workspace: profile, tickets, feedback, wallet, sessions ----------
+const PARTNER_ROLES = ["partner", "agent"];
+const partnerName = async (email) => (await getPartnerProfile(email))?.fullName || email;
+const cleanText = (value, max) => String(value ?? "").trim().replace(/\r\n/g, "\n").slice(0, max + 1);
+app.get("/api/admin/portal/profile", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (_request, response) => {
+    try {
+        const profile = await getPartnerProfile(sessionAdminId(response));
+        if (!profile) {
+            response.status(404).json({ message: "Profile not found." });
+            return;
+        }
+        response.json({ profile });
+    }
+    catch (error) {
+        console.error("Partner profile load failed", error);
+        response.status(500).json({ message: "Unable to load your profile." });
+    }
+});
+app.get("/api/admin/portal/tickets", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (_request, response) => {
+    try {
+        response.json({ tickets: await listPartnerTickets(sessionAdminId(response)) });
+    }
+    catch (error) {
+        console.error("Partner ticket list failed", error);
+        response.status(500).json({ message: "Unable to load your tickets." });
+    }
+});
+app.post("/api/admin/portal/tickets", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (request, response) => {
+    const category = String(request.body?.category ?? "");
+    const priority = String(request.body?.priority ?? "normal").toLowerCase();
+    const subject = cleanText(request.body?.subject, 140);
+    const message = cleanText(request.body?.message, 4000);
+    if (!PARTNER_TICKET_CATEGORIES.includes(category) || !["low", "normal", "high"].includes(priority) ||
+        subject.length < 3 || subject.length > 140 || message.length < 5 || message.length > 4000) {
+        response.status(400).json({ message: "Choose a category and enter a subject (3–140 characters) and a description (5–4000 characters)." });
+        return;
+    }
+    try {
+        const email = sessionAdminId(response);
+        const id = await createPartnerTicket({ email, name: await partnerName(email), category, priority: priority, subject, message });
+        auditAdmin(request, response, "partner_ticket_created", { type: "support_ticket", id, details: { category } });
+        response.status(201).json({ ticket: await getPartnerTicket(email, id) });
+    }
+    catch (error) {
+        console.error("Partner ticket create failed", error);
+        response.status(500).json({ message: "Unable to raise this ticket. Please try again." });
+    }
+});
+app.get("/api/admin/portal/tickets/:id", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (request, response) => {
+    try {
+        const ticket = await getPartnerTicket(sessionAdminId(response), String(request.params.id));
+        if (!ticket) {
+            response.status(404).json({ message: "Ticket not found." });
+            return;
+        }
+        response.json({ ticket });
+    }
+    catch (error) {
+        console.error("Partner ticket load failed", error);
+        response.status(500).json({ message: "Unable to load this ticket." });
+    }
+});
+app.post("/api/admin/portal/tickets/:id/comments", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (request, response) => {
+    const message = cleanText(request.body?.message, 4000);
+    if (message.length < 2 || message.length > 4000) {
+        response.status(400).json({ message: "Enter a reply (2–4000 characters)." });
+        return;
+    }
+    try {
+        const email = sessionAdminId(response);
+        const ticket = await addPartnerTicketComment(email, await partnerName(email), String(request.params.id), message);
+        if (!ticket) {
+            response.status(404).json({ message: "Ticket not found." });
+            return;
+        }
+        response.json({ ticket });
+    }
+    catch (error) {
+        console.error("Partner ticket reply failed", error);
+        response.status(500).json({ message: "Unable to send your reply." });
+    }
+});
+app.post("/api/admin/portal/feedback", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (request, response) => {
+    const rating = Number(request.body?.rating);
+    const topic = String(request.body?.topic ?? "");
+    const comments = cleanText(request.body?.comments, 2000);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5 || !FEEDBACK_TOPICS.includes(topic) || comments.length > 2000) {
+        response.status(400).json({ message: "Choose a star rating and a topic." });
+        return;
+    }
+    try {
+        await savePartnerFeedback(sessionAdminId(response), rating, topic, comments);
+        response.status(201).json({ ok: true });
+    }
+    catch (error) {
+        console.error("Partner feedback save failed", error);
+        response.status(500).json({ message: "Unable to send your feedback." });
+    }
+});
+app.get("/api/admin/portal/activity", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (_request, response) => {
+    try {
+        response.json({ activity: await listPartnerActivity(sessionAdminId(response), 100) });
+    }
+    catch (error) {
+        console.error("Partner activity load failed", error);
+        response.status(500).json({ message: "Unable to load your activity log." });
+    }
+});
+app.get("/api/admin/portal/sessions", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (request, response) => {
+    try {
+        const current = createHash("sha256").update(bearerToken(request)).digest("hex");
+        const sessions = await listOwnAdminSessions(sessionAdminId(response));
+        response.json({
+            sessions: sessions.map((session) => ({
+                current: session.token_hash === current,
+                ipAddress: session.ip_address,
+                userAgent: session.user_agent,
+                signedInAt: session.created_at,
+                expiresAt: session.expires_at,
+            })),
+        });
+    }
+    catch (error) {
+        console.error("Partner session list failed", error);
+        response.status(500).json({ message: "Unable to load your sign-in activity." });
+    }
+});
+app.post("/api/admin/portal/sessions/revoke-others", requireAdmin, requireAdminRoles(...PARTNER_ROLES), async (request, response) => {
+    try {
+        const current = createHash("sha256").update(bearerToken(request)).digest("hex");
+        const revoked = await revokeOtherAdminSessions(sessionAdminId(response), current);
+        auditAdmin(request, response, "partner_signed_out_other_devices", { details: { revoked } });
+        response.json({ revoked });
+    }
+    catch (error) {
+        console.error("Partner session revoke failed", error);
+        response.status(500).json({ message: "Unable to sign out other devices." });
+    }
+});
+app.get("/api/admin/portal/wallet", requireAdmin, requireAdminRoles("partner"), async (_request, response) => {
+    try {
+        response.json({ ...(await getPartnerWallet(sessionAdminId(response))), minTopup: WALLET_MIN_TOPUP_RUPEES, maxTopup: WALLET_MAX_TOPUP_RUPEES });
+    }
+    catch (error) {
+        console.error("Partner wallet load failed", error);
+        response.status(500).json({ message: "Unable to load your wallet." });
+    }
+});
+app.post("/api/admin/portal/wallet/orders", requireAdmin, requireAdminRoles("partner"), async (request, response) => {
+    const rupees = Number(request.body?.amount);
+    if (!Number.isInteger(rupees) || rupees < WALLET_MIN_TOPUP_RUPEES || rupees > WALLET_MAX_TOPUP_RUPEES) {
+        response.status(400).json({ message: `Enter a whole amount between ₹${WALLET_MIN_TOPUP_RUPEES} and ₹${WALLET_MAX_TOPUP_RUPEES.toLocaleString("en-IN")}.` });
+        return;
+    }
+    if (!isSimulatedPayments() && !isRazorpayConfigured()) {
+        response.status(503).json({ message: "Online payments are not configured yet. Please try again later." });
+        return;
+    }
+    try {
+        const email = sessionAdminId(response);
+        const simulated = isSimulatedPayments();
+        const order = simulated
+            ? { id: simulatedId("order"), amount: rupees * 100, currency: "INR" }
+            : await createRazorpayOrder({ amountPaise: rupees * 100, receipt: `wal_${Date.now()}`, notes: { partnerEmail: email, purpose: "partner_wallet_topup" } });
+        await createWalletTopup(email, rupees * 100, order.id, simulated ? "simulated" : "razorpay");
+        const profile = await getPartnerProfile(email);
+        response.status(201).json({
+            simulated, orderId: order.id, amount: order.amount, currency: order.currency,
+            keyId: simulated ? undefined : process.env.RAZORPAY_KEY_ID,
+            prefill: { name: profile?.fullName ?? "", email, ...(profile?.kyc.verified && profile.kyc.mobile ? { contact: `+91${profile.kyc.mobile}` } : {}) },
+        });
+    }
+    catch (error) {
+        console.error("Wallet order creation failed", error);
+        response.status(502).json({ message: "Unable to start the payment. Please try again." });
+    }
+});
+app.post("/api/admin/portal/wallet/verify", requireAdmin, requireAdminRoles("partner"), async (request, response) => {
+    const email = sessionAdminId(response);
+    const orderId = String(request.body?.orderId ?? "");
+    let paymentId = String(request.body?.paymentId ?? "");
+    const signature = String(request.body?.signature ?? "");
+    try {
+        const topup = orderId ? await findWalletTopup(email, orderId) : null;
+        if (!topup) {
+            response.status(404).json({ message: "We could not find that payment." });
+            return;
+        }
+        if (topup.status !== "pending") {
+            response.status(409).json({ message: "This payment was already processed." });
+            return;
+        }
+        if (topup.gateway === "simulated") {
+            if (!isSimulatedPayments()) {
+                await failWalletTopup(topup.id);
+                response.status(400).json({ message: "Simulated payments are no longer accepted. Please pay again." });
+                return;
+            }
+            paymentId = simulatedId("pay");
+        }
+        else if (!paymentId || !signature || !isValidPaymentSignature(orderId, paymentId, signature)) {
+            await failWalletTopup(topup.id);
+            response.status(400).json({ message: "Payment verification failed. If money was deducted, it will be refunded by Razorpay." });
+            return;
+        }
+        if (!(await completeWalletTopup(topup.id, paymentId))) {
+            response.status(409).json({ message: "This payment was already processed." });
+            return;
+        }
+        auditAdmin(request, response, "partner_wallet_topup", { type: "wallet", id: topup.id, details: { amountPaise: Number(topup.amount_paise) } });
+        response.json(await getPartnerWallet(email));
+    }
+    catch (error) {
+        console.error("Wallet payment verification failed", error);
+        response.status(500).json({ message: "Payment received, but we could not update your wallet yet. Please raise a ticket with the payment reference." });
+    }
+});
+// ---------- Partner onboarding & KYC ----------
+const partnerApplicationAttempts = new Map();
+const canSubmitPartnerApplication = (ipAddress) => {
+    const now = Date.now();
+    const attempt = partnerApplicationAttempts.get(ipAddress);
+    if (!attempt || attempt.resetAt <= now) {
+        partnerApplicationAttempts.set(ipAddress, { count: 1, resetAt: now + 60 * 60 * 1000 });
+        return true;
+    }
+    if (attempt.count >= 5)
+        return false;
+    attempt.count += 1;
+    return true;
+};
+const PARTNER_DOCUMENT_FIELDS = {
+    pan_card: { required: true, imagesOnly: false },
+    aadhaar: { required: true, imagesOnly: false },
+    selfie: { required: true, imagesOnly: true },
+    address_proof: { required: false, imagesOnly: false },
+    bank_proof: { required: true, imagesOnly: false },
+};
+const partnerApplicationUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024, files: 5, fields: 30 },
+    fileFilter: (_request, file, callback) => {
+        if (!allowedReportTypes.has(file.mimetype)) {
+            callback(new Error("Only PDF, JPG, and PNG documents are accepted."));
+            return;
+        }
+        callback(null, true);
+    },
+}).fields(Object.keys(PARTNER_DOCUMENT_FIELDS).map((name) => ({ name, maxCount: 1 })));
+const parsePartnerApplicationUpload = (request, response, next) => {
+    if (!canSubmitPartnerApplication(requestIpAddress(request))) {
+        response.status(429).json({ message: "Too many applications from this network. Please try again in an hour." });
+        return;
+    }
+    partnerApplicationUpload(request, response, (error) => {
+        if (!error) {
+            next();
+            return;
+        }
+        if (error instanceof multer.MulterError && error.code === "LIMIT_FILE_SIZE") {
+            response.status(413).json({ message: "Each document must be no larger than 5 MB." });
+            return;
+        }
+        response.status(400).json({ message: error instanceof Error ? error.message : "Unable to read the uploaded documents." });
+    });
+};
+// The declared MIME type comes from the browser, so confirm the bytes really are a PDF, JPEG, or PNG.
+const fileMatchesType = (file) => {
+    const bytes = file.buffer;
+    if (file.mimetype === "application/pdf")
+        return bytes.subarray(0, 5).toString("latin1") === "%PDF-";
+    if (file.mimetype === "image/jpeg")
+        return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    if (file.mimetype === "image/png")
+        return bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    return false;
+};
+const partnerApplicationInputFrom = (body) => {
+    const text = (key, max) => String(body[key] ?? "").trim().replace(/\s+/g, " ").slice(0, max + 1);
+    const input = {
+        fullName: text("fullName", 120),
+        mobile: String(body.mobile ?? "").replace(/\D/g, ""),
+        email: String(body.email ?? "").trim().toLowerCase(),
+        partnerType: text("partnerType", 60),
+        businessName: text("businessName", 160),
+        city: text("city", 100),
+        pinCode: String(body.pinCode ?? "").trim(),
+        address: text("address", 300),
+        pan: String(body.pan ?? "").trim().toUpperCase(),
+        aadhaarLast4: String(body.aadhaarLast4 ?? "").trim(),
+        accountHolder: text("accountHolder", 120),
+        accountNumber: String(body.accountNumber ?? "").trim(),
+        ifsc: String(body.ifsc ?? "").trim().toUpperCase(),
+    };
+    const errors = [];
+    if (input.fullName.length < 2 || input.fullName.length > 120)
+        errors.push("full name");
+    if (!/^[6-9]\d{9}$/.test(input.mobile))
+        errors.push("mobile number");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) || input.email.length > 254)
+        errors.push("email address");
+    if (!PARTNER_TYPES.includes(input.partnerType))
+        errors.push("partner type");
+    if (input.businessName.length < 2 || input.businessName.length > 160)
+        errors.push("business name");
+    if (input.city.length < 2 || input.city.length > 100)
+        errors.push("city");
+    if (!/^\d{6}$/.test(input.pinCode))
+        errors.push("PIN code");
+    if (input.address.length < 5 || input.address.length > 300)
+        errors.push("business address");
+    if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(input.pan))
+        errors.push("PAN");
+    if (!/^\d{4}$/.test(input.aadhaarLast4))
+        errors.push("Aadhaar last 4 digits");
+    if (input.accountHolder.length < 2 || input.accountHolder.length > 120)
+        errors.push("account holder name");
+    if (!/^\d{9,18}$/.test(input.accountNumber) || String(body.accountNumberConfirm ?? "").trim() !== input.accountNumber)
+        errors.push("account number");
+    if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(input.ifsc))
+        errors.push("IFSC code");
+    if (body.declarationGenuine !== "on" || body.declarationConsent !== "on")
+        errors.push("declarations");
+    return { input, errors };
+};
+const sendPartnerApplicationMail = async (to, subject, text) => {
+    try {
+        const transport = createMailTransport();
+        if (!transport)
+            return false;
+        await transport.sendMail({ from: process.env.SMTP_FROM || process.env.SMTP_USER || "Scorenow <no-reply@scorenow.in>", to, subject, text });
+        return true;
+    }
+    catch (error) {
+        console.error("Partner application email failed", error);
+        return false;
+    }
+};
+app.post("/api/partner-applications", parsePartnerApplicationUpload, async (request, response) => {
+    const { input, errors } = partnerApplicationInputFrom(request.body ?? {});
+    const files = (request.files ?? {});
+    const documents = [];
+    for (const [field, rule] of Object.entries(PARTNER_DOCUMENT_FIELDS)) {
+        const file = files[field]?.[0];
+        if (!file) {
+            if (rule.required)
+                errors.push("required documents");
+            continue;
+        }
+        if (!fileMatchesType(file) || (rule.imagesOnly && file.mimetype === "application/pdf")) {
+            errors.push("document files");
+            continue;
+        }
+        documents.push({
+            documentType: field,
+            fileName: path.basename(file.originalname).replace(/[^\w .()-]/g, "_").slice(0, 180) || `${field}`,
+            mimeType: file.mimetype,
+            content: file.buffer,
+        });
+    }
+    if (errors.length) {
+        response.status(400).json({ message: `Please check: ${[...new Set(errors)].join(", ")}.` });
+        return;
+    }
+    try {
+        if ((await listAdminAccounts()).some((admin) => admin.email === input.email)) {
+            response.status(409).json({ message: "This email already has a Scorenow team or partner account. Please sign in instead." });
+            return;
+        }
+        const reference = await createPartnerApplication(input, documents);
+        void sendPartnerApplicationMail(input.email, `Scorenow partner application ${reference} received`, `Hi ${input.fullName},\n\nThanks for applying to become a Scorenow partner. Your reference number is ${reference}.\n\nOur team will review your PAN, Aadhaar and bank details, usually within 1–2 working days. Once approved, you'll receive an email with a link to set up your partner sign-in.\n\nTeam Scorenow`);
+        response.status(201).json({ reference });
+    }
+    catch (error) {
+        if (error instanceof PartnerApplicationConflict) {
+            response.status(409).json({ message: error.message });
+            return;
+        }
+        console.error("Partner application submit failed", error);
+        response.status(500).json({ message: "Unable to submit your application. Please try again." });
+    }
+});
+const partnerApplicationRef = (request) => {
+    const reference = String(request.params.reference);
+    return partnerApplicationDatabaseId(reference) ? reference : null;
+};
+app.get("/api/admin/partner-applications", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+    const status = String(request.query.status ?? "");
+    if (status && !PARTNER_APPLICATION_STATUSES.includes(status)) {
+        response.status(400).json({ message: "Choose a valid application status." });
+        return;
+    }
+    try {
+        response.json({ applications: await listPartnerApplications((status || undefined)) });
+    }
+    catch (error) {
+        console.error("Partner application list failed", error);
+        response.status(500).json({ message: "Unable to load partner applications." });
+    }
+});
+app.get("/api/admin/partner-applications/:reference/documents/:documentId", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+    const reference = partnerApplicationRef(request);
+    const documentId = String(request.params.documentId);
+    if (!reference || !/^\d+$/.test(documentId)) {
+        response.status(400).json({ message: "Choose a valid document." });
+        return;
+    }
+    try {
+        const document = await getPartnerApplicationDocument(reference, documentId);
+        if (!document) {
+            response.status(404).json({ message: "Document not found." });
+            return;
+        }
+        const safeName = document.file_name.replace(/["\\\r\n]/g, "_");
+        response.setHeader("Content-Disposition", `${request.query.inline === "1" ? "inline" : "attachment"}; filename="${safeName}"`);
+        response.setHeader("Cache-Control", "private, no-store");
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        response.type(document.mime_type).send(document.content);
+        auditAdmin(request, response, "partner_application_document_viewed", { type: "partner_application", id: reference, details: { fileName: safeName } });
+    }
+    catch (error) {
+        console.error("Partner application document download failed", error);
+        response.status(500).json({ message: "Unable to open this document." });
+    }
+});
+app.post("/api/admin/partner-applications/:reference/approve", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+    const reference = partnerApplicationRef(request);
+    if (!reference) {
+        response.status(400).json({ message: "Choose a valid application." });
+        return;
+    }
+    try {
+        const application = await getPartnerApplication(reference);
+        if (!application) {
+            response.status(404).json({ message: "Application not found." });
+            return;
+        }
+        if (application.status !== "submitted") {
+            response.status(409).json({ message: "This application has already been reviewed." });
+            return;
+        }
+        if ((await listAdminAccounts()).some((admin) => admin.email === application.email)) {
+            response.status(409).json({ message: "This email already has a team or partner account." });
+            return;
+        }
+        const invite = await createAdminInvitation({ fullName: application.fullName, email: application.email, role: "partner", invitedBy: sessionAdminId(response) });
+        await savePayoutProfile({ email: application.email, fullName: application.accountHolder, upiId: null, bankAccountNumber: application.accountNumber, ifsc: application.ifsc });
+        const note = String(request.body?.note ?? "").trim().slice(0, 500) || null;
+        const reviewed = await reviewPartnerApplication(reference, "approved", sessionAdminId(response), note);
+        const requestOrigin = request.get("origin");
+        const requestAppUrl = requestOrigin && /^https?:\/\//i.test(requestOrigin) ? new URL(requestOrigin).origin : null;
+        const baseUrl = process.env.ADMIN_APP_URL || requestAppUrl || `${request.protocol}://${request.get("host")}`;
+        const invitationUrl = `${baseUrl}${portalPathForRole("partner")}?invite=${invite.token}`;
+        const emailed = await sendPartnerApplicationMail(application.email, "Your Scorenow partner application is approved", `Hi ${application.fullName},\n\nGood news — your Scorenow partner application ${reference} has been approved.\n\nSet up your partner password and PIN using this one-time link:\n${invitationUrl}\n\nTeam Scorenow`);
+        auditAdmin(request, response, "partner_application_approved", { type: "partner_application", id: reference, details: { email: application.email } });
+        void recordPartnerActivity({ actorEmail: sessionAdminId(response), actorRole: sessionAdminRole(response), event: "invited", targetEmail: application.email, details: { role: "partner", source: "application", reference } });
+        response.json({ application: reviewed, invitationUrl, emailed });
+    }
+    catch (error) {
+        console.error("Partner application approval failed", error);
+        response.status(500).json({ message: "Unable to approve this application. Check whether the email is already registered." });
+    }
+});
+app.post("/api/admin/partner-applications/:reference/reject", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+    const reference = partnerApplicationRef(request);
+    const note = String(request.body?.note ?? "").trim();
+    if (!reference || note.length < 3 || note.length > 500) {
+        response.status(400).json({ message: "Enter a reason for rejecting this application (3–500 characters)." });
+        return;
+    }
+    try {
+        if (!(await getPartnerApplication(reference))) {
+            response.status(404).json({ message: "Application not found." });
+            return;
+        }
+        const reviewed = await reviewPartnerApplication(reference, "rejected", sessionAdminId(response), note);
+        if (!reviewed) {
+            response.status(409).json({ message: "This application has already been reviewed." });
+            return;
+        }
+        const emailed = await sendPartnerApplicationMail(reviewed.email, `Update on your Scorenow partner application ${reference}`, `Hi ${reviewed.fullName},\n\nThank you for applying to become a Scorenow partner. We're unable to approve application ${reference} at this time.\n\nReason: ${note}\n\nYou're welcome to apply again with updated details.\n\nTeam Scorenow`);
+        auditAdmin(request, response, "partner_application_rejected", { type: "partner_application", id: reference, details: { email: reviewed.email } });
+        response.json({ application: reviewed, emailed });
+    }
+    catch (error) {
+        console.error("Partner application rejection failed", error);
+        response.status(500).json({ message: "Unable to reject this application." });
+    }
+});
 const startServer = async () => {
     try {
         await initializeDatabase();
         await initializeLeads();
         await initializeLegalCases();
+        await initializePartnerApplications();
+        await initializePartnerWorkspace();
         await initializeHr();
         setHrMailer(async (to, subject, text) => {
             const transport = createMailTransport();
