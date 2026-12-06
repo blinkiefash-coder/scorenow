@@ -555,7 +555,7 @@ function SiteFooter() {
         <div className="site-app" role="img" aria-label="Android app coming soon"><svg viewBox="0 0 24 24"><path d="M6 18c0 .55.45 1 1 1h1v3.5a1.5 1.5 0 0 0 3 0V19h2v3.5a1.5 1.5 0 0 0 3 0V19h1c.55 0 1-.45 1-1V8H6zM3.5 8A1.5 1.5 0 0 0 2 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 3.5 8zm17 0A1.5 1.5 0 0 0 19 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 20.5 8zm-4.97-5.84l1.3-1.3a.3.3 0 0 0-.42-.42l-1.48 1.48A5.5 5.5 0 0 0 12 1.5c-.96 0-1.86.25-2.65.72L7.87.74a.3.3 0 0 0-.42.42l1.3 1.3A5.48 5.48 0 0 0 6.5 7h11a5.48 5.48 0 0 0-1.97-4.84zM10 5H9V4h1zm5 0h-1V4h1z" fill="currentColor" /></svg><span><small>Coming soon</small><b>Android app</b></span></div>
         <div className="site-app" role="img" aria-label="iOS app coming soon"><svg viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" fill="currentColor" /></svg><span><small>Coming soon</small><b>iOS app</b></span></div>
       </div>
-      <div className="site-footer-bottom"><div><a href="/partner/apply">Become a partner</a><a href="mailto:info@scorenow.in?subject=Advertise%20with%20Scorenow">Advertise</a><a href="/#faq">Help center</a><span>© 2026 Scorenow, a brand of Tgs Consumer Services Private Limited. All rights reserved.</span></div></div>
+      <div className="site-footer-bottom"><div><a href="/partner/apply">Become a partner</a><a href="/advertise">Advertise</a><a href="/help">Help center</a><span>© 2026 Scorenow, a brand of Tgs Consumer Services Private Limited. All rights reserved.</span></div></div>
     </footer>
   )
 }
@@ -3029,6 +3029,73 @@ const guideProductOptions = [
     message: 'Hello Scorenow, I would like guidance on choosing and managing a credit card responsibly.',
   },
 ]
+
+function HelpCenterPage() {
+  const topics = [
+    { title: 'Raise a support ticket', text: 'Sign in and tell us about your issue. Track replies in your dashboard.', href: '/dashboard?ticket=general#help-support' },
+    { title: 'Report or dispute an error', text: 'Found a wrong entry on your credit report? Raise it with our team.', href: '/dashboard?ticket=report#help-support' },
+    { title: 'Billing & payments', text: 'Questions about a payment, invoice or plan activation.', href: '/dashboard?ticket=billing#help-support' },
+    { title: 'Refunds & cancellation', text: 'Read the policy, or raise a refund request.', href: '/refund-policy' },
+    { title: 'Complaints', text: 'Escalate through our grievance redressal process.', href: '/grievance' },
+    { title: 'Security & privacy', text: 'How we protect your data and what you can do.', href: '/security' },
+  ]
+  return (
+    <div className="site-shell legal-page">
+      <header className="site-header">
+        <div className="nav-wrap">
+          <Brand href="/" />
+          <a className="guide-back-link" href="/"><ArrowLeft /> Back to home</a>
+        </div>
+      </header>
+      <main className="legal-main">
+        <div className="legal-wrap">
+          <article className="legal-article">
+            <header className="legal-title">
+              <p className="section-kicker">Help center</p>
+              <h1>How can we help you?</h1>
+              <p>Find quick answers, or reach our team. We are available Mon–Sat, 10 AM – 7 PM.</p>
+            </header>
+            <section className="legal-section" id="topics"><h2>Get help</h2><div className="help-topics">{topics.map((topic) => <a className="help-topic" href={topic.href} key={topic.title}><strong>{topic.title}</strong><span>{topic.text}</span></a>)}</div></section>
+            <section className="legal-section" id="faq"><h2>Frequently asked questions</h2><div className="home-faq-list">{helpFaqs.map((faq) => <details key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div></section>
+            <section className="legal-section" id="contact-us"><h2>Still need help?</h2><ul><li>Call <a href={company.phoneHref}>{company.phone}</a> or message us on <a href="https://wa.me/919114141011" target="_blank" rel="noreferrer">WhatsApp</a>.</li><li>Email <a href={`mailto:${company.email}`}>{company.email}</a>.</li><li>See all options on our <a href="/contact">Contact page</a>.</li></ul></section>
+          </article>
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
+  )
+}
+
+function AdvertisePage() {
+  const subject = encodeURIComponent('Advertise with Scorenow')
+  const body = encodeURIComponent('Hello Scorenow,\n\nCompany / brand:\nWebsite:\nWhat would you like to promote:\nPreferred budget and timeline:\nContact name and number:\n')
+  return (
+    <div className="site-shell legal-page">
+      <header className="site-header">
+        <div className="nav-wrap">
+          <Brand href="/" />
+          <a className="guide-back-link" href="/"><ArrowLeft /> Back to home</a>
+        </div>
+      </header>
+      <main className="legal-main">
+        <div className="legal-wrap">
+          <article className="legal-article">
+            <header className="legal-title">
+              <p className="section-kicker">Advertise</p>
+              <h1>Advertise with Scorenow</h1>
+              <p>Reach people who are actively working on their credit health, from first-time borrowers to businesses planning their next loan.</p>
+            </header>
+            <section className="legal-section" id="why"><h2>Why advertise with us</h2><ul><li>An audience that is interested in credit scores, loans and cards.</li><li>Relevant placements next to guides, reports and tools, with clear sponsored labelling.</li><li>Responsible, transparent advertising only. We do not promote misleading credit claims.</li></ul></section>
+            <section className="legal-section" id="formats"><h2>Ways to work with us</h2><ul><li><strong>Sponsored content:</strong> guides and articles for your products.</li><li><strong>Website placements:</strong> banners and featured listings.</li><li><strong>Partnerships:</strong> co-branded offers and campaigns for lenders, card issuers and financial services.</li></ul></section>
+            <section className="legal-section" id="guidelines"><h2>Advertising guidelines</h2><ul><li>All advertising must be lawful and clearly identify the advertiser.</li><li>No guaranteed approvals or guaranteed score outcomes.</li><li>We may decline or remove any advertisement at our discretion.</li></ul></section>
+            <section className="legal-section" id="enquire"><h2>Send an enquiry</h2><p>Tell us about your brand and goals and our team will get back to you.</p><p><a className="button button-primary" href={`mailto:${company.email}?subject=${subject}&body=${body}`}>Email our team</a></p><p>Prefer to talk? Call <a href={company.phoneHref}>{company.phone}</a> (Mon–Sat, 10 AM – 7 PM) or visit our <a href="/contact">Contact page</a>. Looking to sell Scorenow in your city instead? <a href="/partner/apply">Become a partner</a>.</p></section>
+          </article>
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
+  )
+}
 
 function SecurityPage() {
   return (
@@ -6108,7 +6175,7 @@ function App() {
   const guideSlug = pathname.startsWith('/guides/') ? pathname.slice('/guides/'.length) : ''
   const currentGuide = creditGuides[guideSlug as CreditGuideSlug]
   const legalDocument = legalDocumentForPath(pathname)
-  const isKnownPath = ['', '/index.html', '/business', '/creditscore', '/dashboard', '/partner/apply', '/about', '/contact', '/security'].includes(pathname) ||
+  const isKnownPath = ['', '/index.html', '/business', '/creditscore', '/dashboard', '/partner/apply', '/about', '/contact', '/security', '/help', '/advertise'].includes(pathname) ||
     pathname.startsWith('/guides/') || Boolean(legalDocument) || portalForPath(pathname) !== null
   useEffect(() => {
     if (!isKnownPath) {
@@ -6120,7 +6187,7 @@ function App() {
     const isCreditScorePage = pathname === '/creditscore'
     const isAdminPage = portalForPath(pathname) !== null
     const isPartnerApplyPage = pathname === '/partner/apply'
-    const infoTitle = pathname === '/about' ? 'About Us | Scorenow' : pathname === '/contact' ? 'Contact Us | Scorenow' : pathname === '/security' ? 'Security | Scorenow' : ''
+    const infoTitle = pathname === '/about' ? 'About Us | Scorenow' : pathname === '/contact' ? 'Contact Us | Scorenow' : pathname === '/security' ? 'Security | Scorenow' : pathname === '/help' ? 'Help Center | Scorenow' : pathname === '/advertise' ? 'Advertise with Scorenow' : ''
     const title = infoTitle ? infoTitle : legalDocument
       ? `${legalDocument.title} | Scorenow`
       : currentGuide
@@ -6169,6 +6236,8 @@ function App() {
   if (pathname === '/creditscore') return <CreditScorePage />
   if (pathname === '/dashboard') return <DashboardRoute />
   if (pathname === '/partner/apply') return <PartnerApply />
+  if (pathname === '/help') return <HelpCenterPage />
+  if (pathname === '/advertise') return <AdvertisePage />
   if (pathname === '/security') return <SecurityPage />
   if (pathname === '/about' || pathname === '/contact') return <InfoPage kind={pathname === '/about' ? 'about' : 'contact'} />
   const adminPortal = portalForPath(pathname)

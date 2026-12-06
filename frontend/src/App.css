@@ -5854,3 +5854,5 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
 .situation-result .text-link{display:inline-block;margin:12px 0 0 16px;color:#fff;font-weight:700;font-size:14px;text-decoration:underline}
 
 .insights-cta{display:flex;width:fit-content;margin:32px 0 0}@media (max-width:849px){.insights-cta{margin-inline:auto}}
+
+.help-topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.help-topic{display:grid;gap:6px;padding:16px;border:1px solid #e1e7f4;border-radius:12px;background:#fff}.help-topic strong{color:var(--navy)}.help-topic span{color:var(--muted);font-size:14px}.help-topic:hover{border-color:var(--blue)}
