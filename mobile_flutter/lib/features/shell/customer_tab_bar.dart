@@ -80,7 +80,8 @@ class _TabButton extends StatefulWidget {
   State<_TabButton> createState() => _TabButtonState();
 }
 
-class _TabButtonState extends State<_TabButton> with SingleTickerProviderStateMixin {
+class _TabButtonState extends State<_TabButton>
+    with SingleTickerProviderStateMixin {
   late AnimationController _controller;
 
   @override
@@ -109,10 +110,20 @@ class _TabButtonState extends State<_TabButton> with SingleTickerProviderStateMi
     super.dispose();
   }
 
+  // Rebuild on every animation tick so the tab losing focus also fades back to idle.
   @override
   Widget build(BuildContext context) {
-    final tint = Color.lerp(_idleTint, AppColors.blue, _controller.value) ?? _idleTint;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => _buildTab(),
+    );
+  }
+
+  Widget _buildTab() {
+    final tint =
+        Color.lerp(_idleTint, AppColors.blue, _controller.value) ?? _idleTint;
     return GestureDetector(
+      behavior: HitTestBehavior.opaque,
       onTap: widget.onTap,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -126,7 +137,11 @@ class _TabButtonState extends State<_TabButton> with SingleTickerProviderStateMi
               height: 28,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: Color.lerp(Colors.transparent, const Color(0xFFEAF1FF), _controller.value),
+                color: Color.lerp(
+                  Colors.transparent,
+                  const Color(0xFFEAF1FF),
+                  _controller.value,
+                ),
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Icon(

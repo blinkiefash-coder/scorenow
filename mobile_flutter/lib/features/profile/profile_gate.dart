@@ -16,7 +16,9 @@ class ProfileGate extends StatelessWidget {
     if (scope == null) return child;
     final controller = scope.notifier!;
     final dashboard = controller.dashboard;
-    if (dashboard.data != null && dashboard.data!.profile == null) {
+    if (dashboard.data != null &&
+        dashboard.data!.profile == null &&
+        !controller.profilePromptSkipped) {
       return const ProfileSetupScreen(gated: true);
     }
     return child;

@@ -6,20 +6,18 @@ import 'package:scorenow_mobile/core/app_services.dart';
 import 'package:scorenow_mobile/core/theme.dart';
 import 'package:scorenow_mobile/features/dashboard/completed_reports.dart';
 import 'package:scorenow_mobile/features/dashboard/dashboard_scope.dart';
-import 'package:scorenow_mobile/features/home/bureau_pills.dart';
 import 'package:scorenow_mobile/features/home/complete_profile_banner.dart';
-import 'package:scorenow_mobile/features/home/home_banner.dart';
-import 'package:scorenow_mobile/features/home/home_header.dart';
+import 'package:scorenow_mobile/features/home/home_explore.dart';
+import 'package:scorenow_mobile/features/home/home_hero.dart';
+import 'package:scorenow_mobile/features/home/home_more.dart';
 import 'package:scorenow_mobile/features/home/home_tabs.dart';
 import 'package:scorenow_mobile/features/home/score_predictor.dart';
 import 'package:scorenow_mobile/features/landing/assessment_api.dart';
 import 'package:scorenow_mobile/models/report.dart';
 import 'package:scorenow_mobile/widgets/animations.dart';
-import 'package:scorenow_mobile/widgets/app_card.dart';
 import 'package:scorenow_mobile/widgets/app_pill.dart';
 import 'package:scorenow_mobile/widgets/brand_spinner.dart';
 import 'package:scorenow_mobile/widgets/feedback_widgets.dart';
-import 'package:scorenow_mobile/widgets/score_gauge.dart';
 import 'package:scorenow_mobile/widgets/underline_tabs.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -75,12 +73,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final initials = parts.take(2).map((part) => part[0].toUpperCase()).join();
 
     final overdue = best?.overdueAccounts;
-    final score = best?.creditScore;
     final reportDate = best == null
         ? null
         : (best.reportDate ?? best.requestedAt);
 
     final padding = MediaQuery.paddingOf(context);
+    final needsProfile = dashboard != null && dashboard.profile == null;
+    final alerts = buildNotifications(
+      dashboard,
+    ).where((item) => item.important).length;
     return ColoredBox(
       color: AppColors.bg,
       child: RefreshIndicator(
@@ -89,153 +90,149 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ListView(
           padding: EdgeInsets.only(bottom: padding.bottom + 28),
           children: [
-            HomeHeader(
-              initials: initials.isEmpty ? 'S' : initials,
-              topInset: padding.top,
-              alerts: buildNotifications(
-                dashboard,
-              ).where((item) => item.important).length,
-            ),
-            SlideUpAnimation(
-              delay: const Duration(milliseconds: 100),
-              child: HomeBanner(
-                name: firstName,
-                subtitle: reportDate == null
-                    ? 'Get your first report to see your score'
-                    : 'Your Credit Health Report • ${formatReportDate(reportDate)}',
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 14),
-                  SlideUpAnimation(
-                    delay: const Duration(milliseconds: 200),
-                    child: BureauPills(
-                      completed: completed,
-                      selected: best?.bureau,
-                      onSelect: (bureau) => setState(() => _selected = bureau),
-                    ),
+            // The quick-actions card overlaps the bottom of the curved hero.
+            Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 56),
+                  child: HomeHero(
+                    firstName: firstName,
+                    initials: initials.isEmpty ? 'S' : initials,
+                    topInset: padding.top,
+                    alerts: alerts,
+                    report: best,
+                    completed: completed,
+                    reportDate: reportDate == null
+                        ? null
+                        : formatReportDate(reportDate),
+                    needsProfile: needsProfile,
+                    onSelectBureau: (bureau) =>
+                        setState(() => _selected = bureau),
                   ),
-                  const SizedBox(height: 14),
-                  ScaleInAnimation(
-                    delay: const Duration(milliseconds: 300),
-                    child: AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          LayoutBuilder(
-                            builder: (context, box) => Row(
-                              children: [
-                                ScoreGauge(
-                                  score: score,
-                                  band: best?.scoreBand,
-                                  size: (box.maxWidth * 0.5).clamp(
-                                    120.0,
-                                    160.0,
-                                  ),
-                                  compact: true,
-                                ),
-                                Container(
-                                  width: 1,
-                                  height: 78,
-                                  margin: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                  ),
-                                  color: AppColors.line,
-                                ),
-                                Expanded(
-                                  child: _ScoreSummary(
-                                    score: score,
-                                    onTap: () => context.push('/guides'),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (best != null) ...[
-                            const SizedBox(height: 4),
-                            _DownloadButton(
-                              onTap: () =>
-                                  context.push('/report/${best.requestId}'),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _QuickCard(
-                            icon: Icons.description_outlined,
-                            label: 'Report Summary',
-                            onTap: () => context.push('/reports'),
-                          ),
+                ),
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 0,
+                  child: SlideUpAnimation(
+                    delay: const Duration(milliseconds: 150),
+                    child: HomeQuickActions(
+                      actions: [
+                        (
+                          icon: 'f81d610aca38a64f',
+                          label: 'Full Report',
+                          onTap: () => best == null
+                              ? context.push('/reports')
+                              : context.push('/report/${best.requestId}'),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _QuickCard(
-                            icon: Icons.trending_up_rounded,
-                            label: 'Score Predictor',
-                            badge: best?.creditScore == null
-                                ? null
-                                : 'Personalised',
-                            onTap: best?.creditScore == null
-                                ? null
-                                : () => showScorePredictor(context, best!),
-                          ),
+                        (
+                          icon: 'f1bb395a241f532b',
+                          label: 'Score Simulator',
+                          onTap: () => best?.creditScore == null
+                              ? context.push('/reports')
+                              : showScorePredictor(context, best!),
+                        ),
+                        (
+                          icon: '78da614c0f6c1161',
+                          label: 'Improve Score',
+                          onTap: () => context.go('/guides'),
+                        ),
+                        (
+                          icon: '7e7a446b84557e61',
+                          label: 'Ask Neha',
+                          onTap: () => context.push('/assistant'),
                         ),
                       ],
                     ),
                   ),
-                  if (overdue != null && overdue > 0) ...[
-                    const SizedBox(height: 14),
-                    SlideUpAnimation(
-                      delay: const Duration(milliseconds: 250),
-                      child: _AlertTile(
-                        text:
-                            '$overdue overdue ${overdue == 1 ? 'account needs' : 'accounts need'} attention',
-                        onTap: () => context.push('/reports'),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 4),
-                  StaggeredListAnimation(
-                    baseDelay: const Duration(milliseconds: 350),
-                    delayBetween: const Duration(milliseconds: 50),
-                    animationType: AnimationType.slideUp,
-                    children: [
-                      const SizedBox(height: 4),
-                      UnderlineTabs<HomeTab>(
-                        options: homeTabOptions,
-                        selected: _tab,
-                        onChanged: (tab) => setState(() => _tab = tab),
-                      ),
-                      const SizedBox(height: 14),
-                      HomeTabContent(tab: _tab, best: best),
-                      const SizedBox(height: 14),
-                      _AskNehaCard(onTap: () => context.push('/assistant')),
-                      const SizedBox(height: 12),
-                      _ImproveCard(onTap: () => context.push('/guides')),
-                    ],
-                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   if (state.error.isNotEmpty)
                     ErrorBanner(
                       message: state.error,
                       onRetry: controller.dashboard.reload,
                     ),
-                  if (dashboard != null && dashboard.profile == null)
-                    const CompleteProfileBanner(),
-                  if (dashboard == null && !state.loading)
-                    const EmptyState(
-                      title: 'Nothing to show yet',
-                      text: 'Pull down to refresh.',
+                  if (needsProfile) const CompleteProfileBanner(),
+                  if (overdue != null && overdue > 0) ...[
+                    _AlertTile(
+                      text:
+                          '$overdue overdue ${overdue == 1 ? 'account needs' : 'accounts need'} attention',
+                      onTap: () => context.push('/reports'),
                     ),
+                    const SizedBox(height: 18),
+                  ],
+                  if (best != null) ...[
+                    HomeSectionTitle(
+                      title: 'What affects your score',
+                      subtitle: 'From your ${best.bureau.displayName} report',
+                    ),
+                    CreditFactorStrip(report: best),
+                    const SizedBox(height: 24),
+                  ],
+                  const HomeSectionTitle(
+                    title: 'Explore products',
+                    subtitle: 'Loans, cards and savings for your profile',
+                  ),
+                  const ProductGrid(),
+                  const SizedBox(height: 24),
+                  const OfferCarousel(),
+                  const SizedBox(height: 24),
+                  if (best == null) ...[
+                    const HomeSectionTitle(
+                      title: 'Your credit journey',
+                      subtitle: 'Four steps to a healthier credit profile',
+                    ),
+                    CreditJourney(
+                      profileDone: dashboard?.profile != null,
+                      reportDone: completed.isNotEmpty,
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+                  const HomeSectionTitle(
+                    title: 'Know your score range',
+                    subtitle: 'What lenders see at each level',
+                  ),
+                  ScoreRangeCard(score: best?.creditScore),
+                  const SizedBox(height: 24),
+                  if (best != null) ...[
+                    HomeSectionTitle(
+                      title: 'Your credit report',
+                      action: 'View all',
+                      onAction: () => context.push('/reports'),
+                    ),
+                    UnderlineTabs<HomeTab>(
+                      options: homeTabOptions,
+                      selected: _tab,
+                      onChanged: (tab) => setState(() => _tab = tab),
+                    ),
+                    const SizedBox(height: 14),
+                    HomeTabContent(tab: _tab, best: best),
+                    const SizedBox(height: 20),
+                  ],
+                  const HomeSectionTitle(
+                    title: 'Watch & learn',
+                    subtitle: 'Credit basics in under a minute',
+                  ),
+                  const HomeVideos(),
+                  const SizedBox(height: 24),
+                  HomeSectionTitle(
+                    title: 'Credit guides',
+                    action: 'See all',
+                    onAction: () => context.go('/guides'),
+                  ),
+                  const HomeGuides(),
+                  const SizedBox(height: 14),
+                  _AskNehaCard(onTap: () => context.push('/assistant')),
+                  const SizedBox(height: 24),
+                  const HomeImpact(),
+                  const SizedBox(height: 20),
+                  const TrustFooter(),
                 ],
               ),
             ),
@@ -425,265 +422,6 @@ class _AskNehaCard extends StatelessWidget {
                 size: 18,
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ImproveCard extends StatelessWidget {
-  const _ImproveCard({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [AppColors.buttonBlueDark, AppColors.blue],
-          ),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: const Icon(
-                Icons.menu_book_outlined,
-                color: Colors.white,
-                size: 24,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Improve your score',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Short, practical guides on credit health',
-                    style: TextStyle(color: Colors.white70, fontSize: 11),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 10),
-            Container(
-              width: 36,
-              height: 36,
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.arrow_forward_rounded,
-                color: AppColors.blueDark,
-                size: 18,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ScoreSummary extends StatelessWidget {
-  const _ScoreSummary({required this.score, required this.onTap});
-
-  final int? score;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final value = score;
-    final label = value == null ? null : scoreBandLabel(value);
-    final color = value == null ? AppColors.muted : scoreColor(value);
-    final hint = value == null
-        ? 'Get your first report to see your score'
-        : value >= 750
-        ? 'Great work! Keep paying on time to stay on track'
-        : 'Take a few steps to improve it to 750+';
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Your Credit Score',
-                style: TextStyle(
-                  color: AppColors.navy,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              if (label != null)
-                Text.rich(
-                  TextSpan(
-                    text: 'is ',
-                    children: [
-                      TextSpan(
-                        text: label,
-                        style: TextStyle(color: color),
-                      ),
-                    ],
-                  ),
-                  style: const TextStyle(
-                    color: AppColors.navy,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              const SizedBox(height: 8),
-              Text(
-                hint,
-                style: const TextStyle(color: AppColors.muted, fontSize: 11),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 6),
-        InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Container(
-            width: 30,
-            height: 30,
-            decoration: const BoxDecoration(
-              color: AppColors.blue,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.chevron_right_rounded,
-              color: Colors.white,
-              size: 20,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _DownloadButton extends StatelessWidget {
-  const _DownloadButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [AppColors.buttonBlue, AppColors.buttonBlueDark],
-          ),
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.pill),
-          onTap: onTap,
-          child: const SizedBox(
-            height: 44,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.download_rounded, size: 18, color: Colors.white),
-                SizedBox(width: 8),
-                Text(
-                  'Download Report',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickCard extends StatelessWidget {
-  const _QuickCard({
-    required this.icon,
-    required this.label,
-    this.onTap,
-    this.badge,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-  final String? badge;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.cardBorder),
-          boxShadow: AppShadow.card,
-        ),
-        child: Row(
-          children: [
-            Icon(icon, color: AppColors.blue, size: 22),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: const TextStyle(
-                      color: AppColors.navy,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  if (badge != null) ...[
-                    const SizedBox(height: 3),
-                    AppPill(label: badge!, color: AppColors.violet),
-                  ],
-                ],
-              ),
-            ),
-            if (onTap != null)
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: AppColors.muted,
-                size: 18,
-              ),
           ],
         ),
       ),

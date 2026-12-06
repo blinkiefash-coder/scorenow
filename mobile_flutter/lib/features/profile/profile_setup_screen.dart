@@ -72,6 +72,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   void _fail(String message) => setState(() => _error = message);
 
+  void _skip() => DashboardScope.of(context).skipProfilePrompt();
+
   Future<void> _submit() async {
     setState(() => _error = '');
     final pan = _pan.text.toUpperCase();
@@ -139,89 +141,98 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   Widget build(BuildContext context) {
     final hasEmail =
         (AppScope.of(context).auth.customer?.user.email ?? '').isNotEmpty;
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: widget.gated ? null : const ModalHeader(title: 'Credit profile'),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 40),
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF4D6),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.auto_awesome,
-                      size: 14,
-                      color: Color(0xFF9A6A00),
-                    ),
-                    SizedBox(width: 6),
-                    Text(
-                      'Almost there',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
+    // As the first-run screen there is nothing to pop to, so back skips to home instead of closing the app.
+    return PopScope(
+      canPop: !widget.gated,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && widget.gated) _skip();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.bg,
+        appBar: widget.gated
+            ? null
+            : const ModalHeader(title: 'Credit profile'),
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 40),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF4D6),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.auto_awesome,
+                        size: 14,
                         color: Color(0xFF9A6A00),
                       ),
-                    ),
-                  ],
+                      SizedBox(width: 6),
+                      Text(
+                        'Almost there',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF9A6A00),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Complete your credit profile',
-                style: _introTitleStyle,
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'We need these details to fetch your credit report from CIBIL, Equifax, or Experian.',
-                style: TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 13,
-                  height: 1.4,
+                const SizedBox(height: 12),
+                const Text(
+                  'Complete your credit profile',
+                  style: _introTitleStyle,
                 ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Use the details exactly as they appear on your PAN card.',
-                style: TextStyle(
-                  color: AppColors.muted,
-                  fontSize: 13,
-                  height: 1.4,
+                const SizedBox(height: 6),
+                const Text(
+                  'We need these details to fetch your credit report from CIBIL, Equifax, or Experian.',
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.line),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x0F0A3D9C),
-                      blurRadius: 24,
-                      offset: Offset(0, 10),
-                    ),
-                  ],
+                const SizedBox(height: 4),
+                const Text(
+                  'Use the details exactly as they appear on your PAN card.',
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 13,
+                    height: 1.4,
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: _formChildren(hasEmail),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.line),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x0F0A3D9C),
+                        blurRadius: 24,
+                        offset: Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: _formChildren(hasEmail),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -307,6 +318,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       ),
       if (widget.gated) ...[
         const SizedBox(height: 4),
+        AppButton(
+          label: 'Skip for now',
+          variant: AppButtonVariant.outline,
+          onPressed: _loading ? null : _skip,
+        ),
         Center(
           child: TextButton(
             onPressed: () => AppScope.of(context).customerAuth.signOut(),

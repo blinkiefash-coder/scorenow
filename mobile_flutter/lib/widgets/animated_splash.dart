@@ -365,7 +365,7 @@ class _AnimatedSplashState extends State<AnimatedSplash>
         _reveal(
           _headline,
           const Text(
-            'Check your credit score',
+            'Know your credit score',
             textAlign: TextAlign.center,
             style: headline,
           ),
@@ -399,7 +399,7 @@ class _AnimatedSplashState extends State<AnimatedSplash>
               );
             },
             child: Text(
-              'for FREE',
+              '& improve it',
               style: headline.copyWith(color: Colors.white, fontSize: 34),
             ),
           ),

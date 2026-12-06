@@ -33,7 +33,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _loading = false;
   String _error = '';
   int _resendIn = 0;
-  String? _verificationId;
+
+  String get _mobileDigits => _mobile.text.replaceAll(RegExp(r'\D'), '');
 
   bool get _emailLogin => _mode == _Mode.login && _method == _Method.email;
 
@@ -97,7 +98,7 @@ class _LoginScreenState extends State<LoginScreen> {
           'Choose a password of at least 8 characters.',
         );
     }
-    _verificationId = await services.firebase.sendPhoneCode(_mobile.text);
+    await services.customerAuth.requestMobileOtp(_mobileDigits);
     _code.clear();
     _startResendTimer();
     setState(() => _otpStep = true);
@@ -105,17 +106,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submitOtp() => _run(() async {
     final services = AppScope.of(context);
-    final verificationId = _verificationId;
-    if (verificationId == null)
-      throw const FirebaseFlowException(
-        'Request a new SMS code and try again.',
-      );
-    final idToken = await services.firebase.confirmPhoneCode(
-      verificationId,
-      _code.text,
-    );
-    await services.customerAuth.firebaseSession(
-      idToken: idToken,
+    if (!RegExp(r'^\d{6}$').hasMatch(_code.text)) {
+      throw const FirebaseFlowException('Enter the 6-digit code you received.');
+    }
+    await services.customerAuth.verifyMobileOtp(
+      mobile: _mobileDigits,
+      code: _code.text,
       intent: _mode.name,
       fullName: _name.text.trim(),
       email: _email.text.trim(),
@@ -125,9 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
   });
 
   Future<void> _resend() => _run(() async {
-    _verificationId = await AppScope.of(
-      context,
-    ).firebase.sendPhoneCode(_mobile.text, resend: true);
+    await AppScope.of(context).customerAuth.requestMobileOtp(_mobileDigits);
     _code.clear();
     _startResendTimer();
   });

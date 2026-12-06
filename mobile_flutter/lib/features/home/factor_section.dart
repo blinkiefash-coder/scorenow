@@ -241,13 +241,13 @@ class _NextStepsCard extends StatelessWidget {
                     steps[i].detail == 'Payment history' ||
                         steps[i].detail == 'Credit age'
                     ? context.go('/payments')
-                    : context.push('/guides'),
+                    : context.go('/guides'),
               ),
               const SizedBox(height: 10),
             ],
           InkWell(
             borderRadius: BorderRadius.circular(AppRadius.sm),
-            onTap: () => context.push('/guides'),
+            onTap: () => context.go('/guides'),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
               decoration: BoxDecoration(

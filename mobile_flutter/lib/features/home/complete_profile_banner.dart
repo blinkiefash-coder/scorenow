@@ -42,7 +42,7 @@ class CompleteProfileBanner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Complete your profile',
+                      'Get your credit report',
                       style: TextStyle(
                         color: AppColors.navy,
                         fontSize: 14,
@@ -51,8 +51,12 @@ class CompleteProfileBanner extends StatelessWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Add your PAN details to unlock your credit reports.',
-                      style: TextStyle(color: AppColors.navy, fontSize: 11),
+                      'Complete your profile with PAN to get your CIBIL, Experian, Equifax & CRIF reports.',
+                      style: TextStyle(
+                        color: AppColors.navy,
+                        fontSize: 12,
+                        height: 1.35,
+                      ),
                     ),
                   ],
                 ),

@@ -38,6 +38,15 @@ class DashboardController extends ChangeNotifier {
   late final ApiResource<DashboardStatus> dashboard;
   late final ApiResource<ReportOptions> options;
 
+  // Set when the customer skips the first-run profile form; home then nudges them instead.
+  bool profilePromptSkipped = false;
+
+  void skipProfilePrompt() {
+    if (profilePromptSkipped) return;
+    profilePromptSkipped = true;
+    notifyListeners();
+  }
+
   BureauId? busyBureau;
 
   // Returns a notice when the UI should show an alert.

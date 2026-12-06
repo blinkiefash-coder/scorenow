@@ -32,6 +32,40 @@ class CustomerAuthService {
     );
   }
 
+  // Same SMS OTP flow as the website: the backend sends and checks the code.
+  Future<void> requestMobileOtp(String mobile) async {
+    await _api.request(
+      'POST',
+      '/api/auth/otp/request',
+      body: {'type': 'mobile', 'value': mobile},
+    );
+  }
+
+  Future<void> verifyMobileOtp({
+    required String mobile,
+    required String code,
+    required String intent,
+    String? fullName,
+    String? email,
+    String? password,
+  }) async {
+    await _store(
+      await _api.request(
+        'POST',
+        '/api/auth/otp/verify',
+        body: {
+          'type': 'mobile',
+          'value': mobile,
+          'code': code,
+          'intent': intent,
+          'fullName': ?fullName,
+          'email': ?email,
+          'password': ?password,
+        },
+      ),
+    );
+  }
+
   Future<void> firebaseSession({
     required String idToken,
     required String intent,
