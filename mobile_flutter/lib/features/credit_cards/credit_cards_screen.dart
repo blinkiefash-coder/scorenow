@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:scorenow_mobile/features/products/product_enquiry.dart';
 import 'package:scorenow_mobile/core/content/credit_card_offers.dart';
-import 'package:scorenow_mobile/core/dashboard.dart';
 import 'package:scorenow_mobile/core/theme.dart';
 import 'package:scorenow_mobile/features/credit_cards/card_offer_tile.dart';
 import 'package:scorenow_mobile/widgets/app_scaffold.dart';
 import 'package:scorenow_mobile/widgets/feedback_widgets.dart';
-import 'package:scorenow_mobile/widgets/notice_dialog.dart';
 import 'package:scorenow_mobile/widgets/segmented_chips.dart';
 
 class CreditCardsScreen extends StatefulWidget {
@@ -45,13 +44,11 @@ class _CreditCardsScreenState extends State<CreditCardsScreen> {
         for (final card in cards)
           CardOfferTile(
             card: card,
-            onCheckEligibility: () => showNotice(
+            onCheckEligibility: () => requestEligibility(
               context,
-              DashboardNotice(
-                title: 'Coming soon',
-                message:
-                    'Applications for ${card.name} will open here soon. Fees, rewards and eligibility are set by the issuer.',
-              ),
+              category: ProductCategory.card,
+              provider: card.bank,
+              name: card.name,
             ),
           ),
       const Padding(

@@ -1,7 +1,7 @@
 import { randomBytes, scryptSync } from "node:crypto";
 import { DEFAULT_CUSTOMER_PASSWORD, pool } from "./database.js";
 export const LEAD_SOURCES = ["Franchise partner", "Google Ads", "TATA AIG referral", "Website form", "WhatsApp", "Walk-in", "Mobile app"];
-export const LEAD_PRODUCTS = ["CIBIL check", "Credit report", "Dispute support", "Credit score repair", "Car insurance", "Loan assistance", "Health insurance"];
+export const LEAD_PRODUCTS = ["CIBIL check", "Credit report", "Dispute support", "Credit score repair", "Car insurance", "Loan assistance", "Health insurance", "Credit card", "Fixed deposit"];
 // Only credit products run the dispute ladder; insurance and loan leads never escalate to the bank or RBI.
 export const DISPUTE_PRODUCTS = ["CIBIL check", "Credit report", "Dispute support", "Credit score repair"];
 export const LEAD_STATUSES = ["new", "contacted", "follow_up", "converted", "lost"];

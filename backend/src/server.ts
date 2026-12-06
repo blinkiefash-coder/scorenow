@@ -244,7 +244,7 @@ import {
   WALLET_MAX_TOPUP_RUPEES,
   WALLET_MIN_TOPUP_RUPEES,
 } from "./partnerWorkspace.js";
-import { createScoreBuildRequest, initializeScoreBuilding, listScoreBuildRequests, openScoreBuildChat, ScoreBuildError } from "./scoreBuilding.js";
+import { createScoreBuildRequest, initializeScoreBuilding, listScoreBuildRequests, openScoreBuildChat, ScoreBuildError, createProductEnquiry } from "./scoreBuilding.js";
 import { notifyCustomer } from "./notifications.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents, type PartnerActivityEvent } from "./realtime.js";
@@ -4478,6 +4478,20 @@ app.post("/api/score-building/requests", requireUser, async (request, response) 
       return;
     }
     console.error("Score building request failed", error);
+    response.status(500).json({ message: "Unable to send your request. Please try again." });
+  }
+});
+
+app.post("/api/product-enquiries", requireUser, async (request, response) => {
+  try {
+    await createProductEnquiry(sessionUser(response).id, request.body || {});
+    response.status(201).json({ message: "Request sent. Our team will check your eligibility and contact you." });
+  } catch (error) {
+    if (error instanceof ScoreBuildError) {
+      response.status(error.status).json({ message: error.message });
+      return;
+    }
+    console.error("Product enquiry failed", error);
     response.status(500).json({ message: "Unable to send your request. Please try again." });
   }
 });

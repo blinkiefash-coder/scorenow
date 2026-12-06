@@ -229,21 +229,61 @@ class _PlanCardState extends State<PlanCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                plan.name,
+                                style: const TextStyle(
+                                  color: AppColors.navy,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            if (plan.featured) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.blue,
+                                  borderRadius: BorderRadius.circular(
+                                    AppRadius.pill,
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Popular',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 2),
                         Text(
-                          plan.name,
+                          '₹${plan.price}',
                           style: const TextStyle(
-                            color: AppColors.navy,
-                            fontSize: 15,
+                            fontFamily: 'Sora',
+                            color: AppColors.blue,
+                            fontSize: 20,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        Text(
-                          '₹${plan.price} · ${plan.note}',
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 12.5,
+                        if (plan.note.isNotEmpty)
+                          Text(
+                            plan.note,
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),

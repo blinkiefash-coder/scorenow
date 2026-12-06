@@ -202,7 +202,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
                   for (final option in chatConcerns)
                     ChatChoice(
                       label: option,
-                      onTap: () => setState(() => _concern = option),
+                      onTap: () {
+                        setState(() => _concern = option);
+                        _goTo(1);
+                      },
                     ),
                 ],
               ),

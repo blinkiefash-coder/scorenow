@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:scorenow_mobile/features/products/product_enquiry.dart';
 import 'package:scorenow_mobile/core/content/fixed_deposit_plans.dart';
-import 'package:scorenow_mobile/core/dashboard.dart';
 import 'package:scorenow_mobile/core/format.dart';
 import 'package:scorenow_mobile/core/theme.dart';
 import 'package:scorenow_mobile/widgets/app_button.dart';
 import 'package:scorenow_mobile/widgets/app_card.dart';
 import 'package:scorenow_mobile/widgets/app_scaffold.dart';
 import 'package:scorenow_mobile/widgets/feedback_widgets.dart';
-import 'package:scorenow_mobile/widgets/notice_dialog.dart';
 import 'package:scorenow_mobile/widgets/segmented_chips.dart';
 import 'package:scorenow_mobile/widgets/select_field.dart';
 
@@ -193,17 +192,15 @@ class _PlanCard extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: AppButton(
-              label: 'Invest now',
+              label: 'Check eligibility',
               small: true,
               expanded: false,
               variant: AppButtonVariant.outline,
-              onPressed: () => showNotice(
+              onPressed: () => requestEligibility(
                 context,
-                DashboardNotice(
-                  title: 'Coming soon',
-                  message:
-                      'Online FD booking with ${plan.bank} is coming soon. Please contact the bank directly to invest.',
-                ),
+                category: ProductCategory.fd,
+                provider: plan.bank,
+                name: '${plan.bank} fixed deposit',
               ),
             ),
           ),

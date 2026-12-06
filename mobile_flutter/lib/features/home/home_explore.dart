@@ -425,7 +425,7 @@ class _OfferCarouselState extends State<OfferCarousel> {
       cta: 'Get help',
       icon: '323f6902b5183bba',
       colors: [Color(0xFF5B3FD6), Color(0xFF7C5CFF)],
-      route: '/support',
+      route: '/build-score',
     ),
     (
       title: 'Loans & cards for you',
@@ -475,7 +475,7 @@ class _OfferCarouselState extends State<OfferCarousel> {
     return Column(
       children: [
         SizedBox(
-          height: 136,
+          height: 164,
           child: PageView.builder(
             controller: _controller,
             padEnds: false,
@@ -487,7 +487,9 @@ class _OfferCarouselState extends State<OfferCarousel> {
                 padding: const EdgeInsets.only(right: 10),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(AppRadius.lg),
-                  onTap: () => context.push(slide.route),
+                  onTap: () => slide.route == '/build-score'
+                      ? context.go(slide.route)
+                      : context.push(slide.route),
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
                     decoration: BoxDecoration(
@@ -522,22 +524,40 @@ class _OfferCarouselState extends State<OfferCarousel> {
                               const SizedBox(height: 10),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
+                                  horizontal: 16,
+                                  vertical: 8,
                                 ),
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(
                                     AppRadius.pill,
                                   ),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x33000000),
+                                      blurRadius: 8,
+                                      offset: Offset(0, 3),
+                                    ),
+                                  ],
                                 ),
-                                child: Text(
-                                  slide.cta,
-                                  style: TextStyle(
-                                    color: slide.colors.first,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      slide.cta,
+                                      style: TextStyle(
+                                        color: slide.colors.first,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 16,
+                                      color: slide.colors.first,
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],

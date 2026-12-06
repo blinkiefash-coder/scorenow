@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:scorenow_mobile/features/products/product_enquiry.dart';
 import 'package:scorenow_mobile/core/content/loan_offers.dart';
-import 'package:scorenow_mobile/core/dashboard.dart';
 import 'package:scorenow_mobile/core/theme.dart';
 import 'package:scorenow_mobile/widgets/app_button.dart';
 import 'package:scorenow_mobile/widgets/app_pill.dart';
-import 'package:scorenow_mobile/widgets/notice_dialog.dart';
 import 'package:scorenow_mobile/widgets/segmented_chips.dart';
 
 const _typeColors = {
@@ -74,13 +73,12 @@ class _LoansSectionState extends State<LoansSection> {
         for (final offer in offers)
           _LoanOfferTile(
             offer: offer,
-            onCheck: () => showNotice(
+            onCheck: () => requestEligibility(
               context,
-              DashboardNotice(
-                title: 'Coming soon',
-                message:
-                    'Applications for ${offer.lender} loans will open here soon. Rates, fees and eligibility are set by the lender.',
-              ),
+              category: ProductCategory.loan,
+              provider: offer.lender,
+              name:
+                  '${offer.lender} ${loanTypeLabels[offer.type]!.toLowerCase()} loan',
             ),
           ),
         const Padding(

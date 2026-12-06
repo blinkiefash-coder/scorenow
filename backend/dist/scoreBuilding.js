@@ -126,3 +126,46 @@ export const openScoreBuildChat = async (userId) => {
     await pool.query(`INSERT INTO neha_messages (conversation_id, sender_type, sender_name, message) VALUES ($1, 'system', 'Scorenow', $2)`, [id, "You are chatting with the Scorenow credit team. An expert will reply here shortly."]);
     return id;
 };
+// "Check eligibility" on a loan, card or FD in the app: the request goes to the admin lead desk.
+const ENQUIRY_PRODUCTS = { loan: "Loan assistance", card: "Credit card", fd: "Fixed deposit" };
+export const createProductEnquiry = async (userId, input) => {
+    const category = String(input.category || "");
+    const provider = String(input.provider || "").trim().slice(0, 80);
+    const name = String(input.name || "").trim().slice(0, 120);
+    if (!(category in ENQUIRY_PRODUCTS) || !provider || !name) {
+        throw new ScoreBuildError("Choose a product to check eligibility.");
+    }
+    const product = ENQUIRY_PRODUCTS[category];
+    const note = `Eligibility request from the mobile app: ${name} (${provider}).`;
+    const client = await pool.connect();
+    try {
+        await client.query("BEGIN");
+        const user = (await client.query(`SELECT full_name, mobile, email FROM users WHERE id = $1`, [userId])).rows[0];
+        if (!user)
+            throw new ScoreBuildError("Your account could not be found.", 404);
+        const open = (await client.query(`SELECT id::text AS id FROM crm_leads WHERE user_id = $1 AND status IN ('new', 'contacted', 'follow_up')
+        ORDER BY created_at DESC LIMIT 1 FOR UPDATE`, [userId])).rows[0];
+        if (open) {
+            // Tapping the same product again within a day should not flood the lead log.
+            const repeat = await client.query(`SELECT 1 FROM crm_lead_log WHERE lead_id = $1 AND body = $2 AND created_at > NOW() - INTERVAL '1 day'`, [open.id, note]);
+            if (!repeat.rowCount) {
+                await client.query(`INSERT INTO crm_lead_log (lead_id, body, created_by) VALUES ($1, $2, 'customer')`, [open.id, note]);
+                await client.query(`UPDATE crm_leads SET next_call = CURRENT_DATE, updated_at = NOW() WHERE id = $1`, [open.id]);
+            }
+        }
+        else {
+            const leadId = (await client.query(`INSERT INTO crm_leads (name, phone, email, product, source, status, user_id, created_by)
+         VALUES ($1, $2, $3, $4, 'Mobile app', 'new', $5, 'customer') RETURNING id::text AS id`, [user.full_name || "Customer", user.mobile, user.email, product, userId])).rows[0].id;
+            await client.query(`INSERT INTO crm_lead_synced_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING`, [userId]);
+            await client.query(`INSERT INTO crm_lead_log (lead_id, body, created_by) VALUES ($1, $2, 'customer')`, [leadId, note]);
+        }
+        await client.query("COMMIT");
+    }
+    catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+    }
+    finally {
+        client.release();
+    }
+};
