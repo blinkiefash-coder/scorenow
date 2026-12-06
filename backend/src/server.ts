@@ -249,6 +249,7 @@ import { notifyCustomer } from "./notifications.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents, type PartnerActivityEvent } from "./realtime.js";
 import { gstIncluded } from "./subscriptions.js";
+import { getCmsAdminState, getCmsAsset, getCmsVersion, getPublishedCms, discardCmsDraft, ensureCmsTables, listCmsAssets, publishCmsDraft, restoreCmsVersion, saveCmsAsset, saveCmsDraft, validateCmsDoc } from "./cms.js";
 import { isSiteContentKey, resolveReportPrice, resolveSubscriptionPlans, validateSiteContent } from "./siteContent.js";
 import { generateReportPdf } from "./reportPdf.js";
 import { captureBureauDocument, htmlToPdf } from "./bureauDocument.js";
@@ -304,7 +305,10 @@ app.use((_request, response, next) => {
   response.setHeader("Strict-Transport-Security", "max-age=31536000");
   next();
 });
-app.use(express.json());
+const defaultJson = express.json();
+const cmsJson = express.json({ limit: "2mb" });
+// Only the owner-gated CMS draft endpoint accepts large documents.
+app.use((request, response, next) => (request.path === "/api/admin/cms/draft" ? cmsJson : defaultJson)(request, response, next));
 
 type SessionUser = NonNullable<Awaited<ReturnType<typeof findSessionUser>>>;
 
@@ -391,6 +395,7 @@ const ADMIN_MODULE_PREFIXES: [string, string][] = [
   ["/api/admin/audit", "audit"],
   ["/api/admin/crm", "crm"],
   ["/api/admin/site-content", "content"],
+  ["/api/admin/cms", "content"],
   ["/api/admin/partner-monitor", "monitor"],
   ["/api/admin/refunds", "ops"], ["/api/admin/exports", "ops"],
 ];
@@ -4892,6 +4897,74 @@ const publicSiteContent = async () => {
 };
 
 // Public values come from the admin-editable catalogue; null means the site uses its built-in copy for that section.
+// ---- Website CMS (owner only). The public site reads only the published copy. ----
+const CMS_CHANNEL = "cms-published";
+app.get("/api/cms", async (_request, response) => {
+  try {
+    response.setHeader("Cache-Control", "no-cache");
+    response.json(await getPublishedCms());
+  } catch {
+    response.json({ version: 0, doc: null });
+  }
+});
+app.get("/api/cms/stream", (request, response) => {
+  response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
+  const send = (version: number) => response.write(`event: version\ndata: ${version}\n\n`);
+  const onPublish = (version: number) => send(version);
+  partnerEvents.on(CMS_CHANNEL, onPublish);
+  const heartbeat = setInterval(() => response.write(": ping\n\n"), 25000);
+  getCmsVersion().then(send).catch(() => undefined);
+  request.on("close", () => { clearInterval(heartbeat); partnerEvents.off(CMS_CHANNEL, onPublish); });
+});
+app.get("/api/cms/assets/:id", async (request, response) => {
+  const id = String(request.params.id);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) { response.status(404).end(); return; }
+  const asset = await getCmsAsset(id).catch(() => null);
+  if (!asset) { response.status(404).end(); return; }
+  response.setHeader("Content-Type", asset.mime);
+  response.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+  response.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'");
+  response.send(asset.data);
+});
+app.get("/api/admin/cms", requireAdmin, requireAdminRoles("owner"), async (_request, response) => {
+  response.json({ ...(await getCmsAdminState()), assets: await listCmsAssets() });
+});
+app.put("/api/admin/cms/draft", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+  const result = validateCmsDoc(request.body?.doc);
+  if (!result.ok) { response.status(400).json({ message: result.error }); return; }
+  await saveCmsDraft(result.value, sessionAdminId(response));
+  response.json({ ok: true });
+});
+app.post("/api/admin/cms/publish", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+  const note = typeof request.body?.note === "string" ? request.body.note.slice(0, 200) : "";
+  await publishCmsDraft(sessionAdminId(response), note);
+  const version = await getCmsVersion();
+  partnerEvents.emit(CMS_CHANNEL, version);
+  auditAdmin(request, response, "cms.publish", { type: "cms", id: String(version), details: { note } });
+  response.json({ ok: true, version });
+});
+app.post("/api/admin/cms/discard", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+  await discardCmsDraft(sessionAdminId(response));
+  auditAdmin(request, response, "cms.discard", { type: "cms" });
+  response.json({ ok: true });
+});
+app.post("/api/admin/cms/restore/:id", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+  const ok = await restoreCmsVersion(Number(request.params.id), sessionAdminId(response));
+  if (!ok) { response.status(404).json({ message: "Version not found." }); return; }
+  auditAdmin(request, response, "cms.restore", { type: "cms", id: String(request.params.id) });
+  response.json({ ok: true });
+});
+app.post("/api/admin/cms/assets", requireAdmin, requireAdminRoles("owner"), express.raw({ type: "image/*", limit: "2mb" }), async (request, response) => {
+  try {
+    const name = String(request.header("x-file-name") || "image").slice(0, 120);
+    const id = await saveCmsAsset(name, String(request.header("content-type") || "").split(";")[0], Buffer.isBuffer(request.body) ? request.body : Buffer.alloc(0), sessionAdminId(response));
+    auditAdmin(request, response, "cms.upload", { type: "cms_asset", id });
+    response.json({ id, url: `/api/cms/assets/${id}` });
+  } catch (error) {
+    response.status(400).json({ message: error instanceof Error ? error.message : "Upload failed." });
+  }
+});
+
 app.get("/api/site-content", async (_request, response) => {
   try {
     response.json(await publicSiteContent());
@@ -5424,6 +5497,7 @@ app.post("/api/admin/partner-applications/:reference/reject", requireAdmin, requ
 const startServer = async () => {
   try {
     await initializeDatabase();
+    await ensureCmsTables();
     await initializeLeads();
     await initializeScoreBuilding();
     await initializeLegalCases();

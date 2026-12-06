@@ -20,6 +20,8 @@ import { ForcePasswordReset, SharedUpdatesCard } from './CustomerShared'
 import { AgentTypeSelect, AgentTypesManager, ShareReportButton } from './AgentTypes'
 import { portalForPath, portalForRole, type PortalConfig } from './portalConfig'
 import { AdminSiteContent } from './AdminSiteContent'
+import { AdminWebsiteEditor } from './AdminWebsiteEditor'
+import { CmsBlocks, findCmsPage, useCms } from './cms'
 import { AdminTestimonials } from './AdminTestimonials'
 import { AccessEditor, FollowUpsPanel, PartnerAgentsPanel, StaffAssignmentPanel, type TeamMember } from './AdminAccess'
 import { accessSummary, roleLabel } from './adminAccessShared'
@@ -4646,7 +4648,7 @@ type AdminAnalytics = {
   bureaus: { bureau: string; paid_orders: number; revenue: number; completed: number; failed: number }[]
 }
 
-type AdminSectionId = 'leads' | 'agentTypes' | 'overview' | 'customers' | 'reports' | 'analytics' | 'tickets' | 'journey' | 'team' | 'failed' | 'health' | 'audit' | 'partners' | 'portal' | 'applications' | 'earnings' | 'monitor' | 'crm' | 'partnerApplications' | 'work' | 'content' | 'testimonials' | 'assessments' | 'ops' | 'neha' | 'agents' | 'followups' | 'hr' | 'legalCases' | 'partnerOnboarding' | 'customerRequests'
+type AdminSectionId = 'leads' | 'agentTypes' | 'overview' | 'customers' | 'reports' | 'analytics' | 'tickets' | 'journey' | 'team' | 'failed' | 'health' | 'audit' | 'partners' | 'portal' | 'applications' | 'earnings' | 'monitor' | 'crm' | 'partnerApplications' | 'work' | 'content' | 'website' | 'testimonials' | 'assessments' | 'ops' | 'neha' | 'agents' | 'followups' | 'hr' | 'legalCases' | 'partnerOnboarding' | 'customerRequests'
 const defaultAdminSection = (role?: AdminRole): AdminSectionId => role === 'legal_team' ? 'legalCases' : role === 'support' ? 'customers' : role === 'analyst' ? 'analytics' : role === 'agent' ? 'crm' : role === 'partner' ? 'portal' : 'overview'
 // Falls back to the first page a narrowed staff account can still open.
 const firstAllowedSection = (role: AdminRole | undefined, modules: string[] | null): AdminSectionId => {
@@ -5534,6 +5536,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
     { id: 'partnerApplications', label: 'Partner Application Review', icon: FileCheck2, roles: ['owner', 'manager'] },
     { id: 'work', label: 'My verification tasks', icon: FileCheck2, roles: ['agent'] },
     { id: 'content', label: 'Site content', icon: Settings, roles: ['owner', 'manager'] },
+    { id: 'website', label: 'Website editor', icon: Settings, roles: ['owner'] },
     { id: 'testimonials', label: 'Testimonials', icon: Star, roles: ['owner'] },
     { id: 'partners', label: 'Partners & agents', icon: Handshake, roles: ['owner'] },
     { id: 'partnerOnboarding', label: 'Partner onboarding', icon: FileCheck2, roles: ['owner'] },
@@ -5551,7 +5554,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   const sectionModules: Partial<Record<AdminSectionId, string[]>> = {
     overview: ['overview'], customers: ['customers'], reports: ['reports'], analytics: ['analytics'], tickets: ['tickets'],
     journey: ['customers', 'analytics'], failed: ['failed'], health: ['health'], audit: ['audit'], crm: ['crm'], leads: ['crm'],
-    content: ['content'], monitor: ['monitor'], customerRequests: ['crm'], partnerApplications: ['crm'], assessments: ['assessments'], ops: ['ops'],
+    content: ['content'], website: ['content'], monitor: ['monitor'], customerRequests: ['crm'], partnerApplications: ['crm'], assessments: ['assessments'], ops: ['ops'],
   }
   const sectionAllowedByModules = (id: AdminSectionId) => !adminModules || (sectionModules[id] ?? []).every((module) => adminModules.includes(module))
   const visibleAdminSections = adminSections.filter((section) => (section.roles.includes(adminRole) && sectionAllowedByModules(section.id)) || (isPartnerRole && partnerPages.includes(section.id)))
@@ -5588,7 +5591,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   }
   const sectionHasData: Record<AdminSectionId, boolean> = {
     overview: Boolean(activity), reports: Boolean(report), customers: customers.length > 0, analytics: Boolean(analytics),
-    journey: Boolean(analytics) && journeyCustomers.length > 0, tickets: tickets.length > 0, team: team.length > 0 || Boolean(primaryAdmin), neha: nehaConversations.length > 0, legalCases: true, customerRequests: true,
+    journey: Boolean(analytics) && journeyCustomers.length > 0, tickets: tickets.length > 0, team: team.length > 0 || Boolean(primaryAdmin), neha: nehaConversations.length > 0, legalCases: true, customerRequests: true, website: true,
     failed: Boolean(failedOps), health: Boolean(health), audit: Boolean(auditLog), partners: true, partnerOnboarding: true, portal: true, applications: true, earnings: true, monitor: true, crm: true, leads: true, partnerApplications: true, agentTypes: true, work: true, content: true, agents: true, followups: true, testimonials: true, assessments: true, ops: true, hr: true,
   }
   const sectionIsLoading = activeSection === 'overview' ? activityLoading : activeSection === 'reports' ? loading : sectionLoading
@@ -6043,7 +6046,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
         : activeSection === 'hr' ? <PeopleHub token={token} role={adminRole} who={agentAccess.label ? `${adminId} · ${agentAccess.label}` : adminId} refreshKey={sectionRefresh} />
         : (activeSection === 'crm' || activeSection === 'leads') && isAgentShell ? <div className="agent-desk-page"><LeadDesk token={token} refreshKey={sectionRefresh} title="Agent dashboard" subtitle="Leads received by source, including franchise partners, plus today’s follow-ups and conversions." /></div>
         : activeSection === 'crm' || activeSection === 'leads' ? <CrmHub token={token} refreshKey={sectionRefresh} role={adminRole} who={agentAccess.label ? `${adminId} · ${agentAccess.label}` : adminId}
-            customers={['owner', 'manager', 'support'].includes(adminRole) ? <CrmManagement token={token} role={adminRole} refreshKey={sectionRefresh} /> : undefined} />        : activeSection === 'partnerApplications' ? <><div className="admin-heading"><span>PARTNER OPERATIONS</span><h1>Partner Application Review</h1><p>Review customer data submitted by partners, verify documents, and approve or return applications.</p></div><PartnerApplications token={token} role={adminRole === 'owner' ? 'owner' : 'manager'} /></>        : activeSection === 'agentTypes' ? <AgentTypesManager token={token} canEditTypes={adminRole === 'owner'} />        : activeSection === 'content' ? <AdminSiteContent token={token} refreshKey={sectionRefresh} />        : activeSection === 'testimonials' ? <AdminTestimonials token={token} refreshKey={sectionRefresh} />        : activeSection === 'partnerOnboarding' ? <PartnerOnboarding token={token} refreshKey={sectionRefresh} />
+            customers={['owner', 'manager', 'support'].includes(adminRole) ? <CrmManagement token={token} role={adminRole} refreshKey={sectionRefresh} /> : undefined} />        : activeSection === 'partnerApplications' ? <><div className="admin-heading"><span>PARTNER OPERATIONS</span><h1>Partner Application Review</h1><p>Review customer data submitted by partners, verify documents, and approve or return applications.</p></div><PartnerApplications token={token} role={adminRole === 'owner' ? 'owner' : 'manager'} /></>        : activeSection === 'agentTypes' ? <AgentTypesManager token={token} canEditTypes={adminRole === 'owner'} />        : activeSection === 'content' ? <AdminSiteContent token={token} refreshKey={sectionRefresh} />        : activeSection === 'website' ? <AdminWebsiteEditor token={token} />        : activeSection === 'testimonials' ? <AdminTestimonials token={token} refreshKey={sectionRefresh} />        : activeSection === 'partnerOnboarding' ? <PartnerOnboarding token={token} refreshKey={sectionRefresh} />
         : activeSection === 'partners' ? <PartnerManagement token={token} refreshKey={sectionRefresh} />
         : activeSection === 'monitor' ? <PartnerMonitor token={token} enabled={adminRole === 'owner' || adminRole === 'manager' || partnerPages.includes('monitor')} />
         : activeSection === 'agents' ? <PartnerAgentsPanel token={token} refreshKey={sectionRefresh} />
@@ -6175,8 +6178,10 @@ function App() {
   const guideSlug = pathname.startsWith('/guides/') ? pathname.slice('/guides/'.length) : ''
   const currentGuide = creditGuides[guideSlug as CreditGuideSlug]
   const legalDocument = legalDocumentForPath(pathname)
+  const cms = useCms()
+  const cmsPageKnown = findCmsPage(cms.doc, pathname, cms.editing) !== null
   const isKnownPath = ['', '/index.html', '/business', '/creditscore', '/dashboard', '/partner/apply', '/about', '/contact', '/security', '/help', '/advertise'].includes(pathname) ||
-    pathname.startsWith('/guides/') || Boolean(legalDocument) || portalForPath(pathname) !== null
+    pathname.startsWith('/guides/') || Boolean(legalDocument) || portalForPath(pathname) !== null || cmsPageKnown
   useEffect(() => {
     if (!isKnownPath) {
       document.title = 'Page not found | Scorenow'
@@ -6246,7 +6251,26 @@ function App() {
   if (pathname.startsWith('/guides/')) return <CreditGuidePage slug={guideSlug} />
   if (pathname === '/business') return <BusinessPage />
   if (pathname === '' || pathname === '/index.html') return <HomePage />
-  return <NotFoundPage />
+  return <CmsCustomPage pathname={pathname} />
+}
+
+function CmsCustomPage({ pathname }: { pathname: string }) {
+  const { doc, editing, ready } = useCms()
+  const page = findCmsPage(doc, pathname, editing)
+  useEffect(() => { if (page) document.title = `${page.title} | Scorenow` }, [page])
+  if (!page) return ready ? <NotFoundPage /> : null
+  return (
+    <div className="site-shell legal-page cms-page">
+      <header className="site-header">
+        <div className="nav-wrap">
+          <Brand href="/" />
+          <a className="guide-back-link" href="/"><ArrowLeft /> Back to home</a>
+        </div>
+      </header>
+      <main><CmsBlocks page={page} /></main>
+      <SiteFooter />
+    </div>
+  )
 }
 
 function NotFoundPage() {

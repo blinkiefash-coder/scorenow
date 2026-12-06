@@ -1,0 +1,52 @@
+.cms-hidden { display: none !important; }
+.cms-ghost { opacity: .35; outline: 2px dashed #e0457b; }
+body.cms-editing { padding-top: 52px; }
+body.cms-editing a, body.cms-editing button, body.cms-editing p, body.cms-editing h1, body.cms-editing h2, body.cms-editing h3, body.cms-editing span, body.cms-editing li, body.cms-editing img { cursor: pointer; }
+body.cms-editing :is(a, p, h1, h2, h3, h4, span, li, img, button, label):hover { outline: 2px solid #3b82f6; outline-offset: 2px; }
+.cms-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 99999; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 14px; background: #081446; color: #fff; font: 600 13px/1.2 system-ui, sans-serif; box-shadow: 0 2px 12px rgba(0,0,0,.3); }
+.cms-bar * { box-sizing: border-box; }
+.cms-bar button, .cms-bar select { padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff; font: inherit; cursor: pointer; }
+.cms-bar select option { color: #111; }
+.cms-bar button:disabled { opacity: .4; cursor: default; }
+.cms-bar .cms-primary, .cms-popover .cms-primary { background: #f4b523; border-color: #f4b523; color: #1a1300; }
+.cms-hint { opacity: .75; font-weight: 500; }
+.cms-status { margin-left: auto; color: #f4b523; }
+.cms-panel, .cms-popover { position: fixed; background: #fff; color: #101948; border-radius: 12px; box-shadow: 0 12px 40px rgba(8,20,70,.35); padding: 14px; font: 500 13px/1.4 system-ui, sans-serif; z-index: 100000; width: 340px; max-width: calc(100vw - 20px); }
+.cms-panel { top: 56px; right: 14px; max-height: calc(100vh - 80px); overflow: auto; }
+.cms-panel h4 { margin: 0 0 8px; }
+.cms-panel label, .cms-popover label { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.cms-popover label { flex-direction: column; align-items: stretch; }
+.cms-panel label span { flex: 1; }
+.cms-popover textarea, .cms-popover input:not([type=file]) { width: 100%; padding: 8px; border: 1px solid #c9d6ea; border-radius: 8px; font: inherit; color: #101948; }
+.cms-panel button, .cms-popover button { padding: 7px 12px; border-radius: 8px; border: 1px solid #c9d6ea; background: #fff; color: #101948; cursor: pointer; font: inherit; }
+.cms-panel select { padding: 6px; border-radius: 8px; border: 1px solid #c9d6ea; color: #101948; background: #fff; }
+.cms-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.cms-note { color: #68728c; margin: 6px 0; }
+.cms-error { color: #c0262d; margin: 6px 0; }
+
+.cms-page main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 56px; }
+.cms-page section, .cms-page figure { margin: 0 0 40px; }
+.cms-hero { display: flex; gap: 32px; align-items: center; padding: 40px 0; flex-wrap: wrap; }
+.cms-hero > div { flex: 1 1 360px; }
+.cms-hero h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 12px; color: var(--navy); }
+.cms-hero p { color: var(--muted); font-size: 1.1rem; }
+.cms-hero img { flex: 1 1 300px; max-width: 100%; border-radius: 16px; }
+.cms-text h2, .cms-cards h2, .cms-faq h2, .cms-cta h2 { color: var(--navy); }
+.cms-text p, .cms-cta p, .cms-faq p { color: var(--muted); line-height: 1.7; }
+.cms-cards > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.cms-cards article { border: 1px solid var(--line); border-radius: 14px; padding: 20px; background: #fff; }
+.cms-cards article h3 { margin: 0 0 8px; color: var(--navy); }
+.cms-faq details { border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 10px; background: #fff; }
+.cms-faq summary { font-weight: 700; cursor: pointer; color: var(--navy); }
+.cms-cta { background: var(--sky); border-radius: 18px; padding: 36px; text-align: center; }
+.cms-image img { max-width: 100%; border-radius: 14px; }
+.cms-image figcaption { color: var(--muted); text-align: center; margin-top: 8px; }
+
+.cms-admin { display: grid; gap: 18px; }
+.cms-admin-card { background: #fff; border: 1px solid var(--line, #dce8f5); border-radius: 14px; padding: 18px; }
+.cms-admin-card h3 { margin: 0 0 8px; }
+.cms-admin-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.cms-admin-row input, .cms-admin-row textarea, .cms-admin-row select { flex: 1 1 200px; padding: 8px; border: 1px solid #c9d6ea; border-radius: 8px; font: inherit; }
+.cms-admin-block { border: 1px solid var(--line, #dce8f5); border-radius: 12px; padding: 12px; margin: 10px 0; background: #f8fbff; }
+.cms-admin-block label { display: block; font-size: 12px; font-weight: 700; margin-top: 8px; }
+.cms-admin-block label input, .cms-admin-block label textarea { display: block; width: 100%; margin-top: 4px; padding: 8px; border: 1px solid #c9d6ea; border-radius: 8px; font: inherit; }
