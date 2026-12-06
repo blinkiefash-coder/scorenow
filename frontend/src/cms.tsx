@@ -386,11 +386,38 @@ export const BLOCK_TYPES: Record<string, { label: string; fields: { key: string;
   cards: { label: 'Card grid', fields: [{ key: 'heading', label: 'Heading' }], itemsLabel: 'Card', items: [{ key: 'title', label: 'Title' }, { key: 'body', label: 'Text', multiline: true }, { key: 'href', label: 'Link (optional)' }] },
   faq: { label: 'FAQ', fields: [{ key: 'heading', label: 'Heading' }], itemsLabel: 'Question', items: [{ key: 'q', label: 'Question' }, { key: 'a', label: 'Answer', multiline: true }] },
   cta: { label: 'Call to action', fields: [{ key: 'title', label: 'Title' }, { key: 'body', label: 'Text', multiline: true }, { key: 'label', label: 'Button label' }, { key: 'href', label: 'Button link' }] },
+  records: { label: 'Data list (from a collection)', fields: [{ key: 'heading', label: 'Heading' }, { key: 'collection', label: 'Collection slug (e.g. offers)' }] },
   image: { label: 'Image', fields: [{ key: 'src', label: 'Image URL' }, { key: 'alt', label: 'Alt text' }, { key: 'caption', label: 'Caption' }] },
 }
 
 const str = (value: unknown) => (typeof value === 'string' ? value : '')
 const href = (value: unknown) => (safeUrl(str(value)) ? str(value) : '#')
+
+function CollectionList({ slug, heading }: { slug: string; heading: string }) {
+  const [items, setItems] = useState<Record<string, unknown>[]>([])
+  useEffect(() => {
+    if (!/^[a-z][a-z0-9_]{1,39}$/.test(slug)) return
+    fetch(`${apiUrl}/api/data/${slug}`).then((response) => (response.ok ? response.json() : { items: [] })).then((body: { items: Record<string, unknown>[] }) => setItems(body.items)).catch(() => undefined)
+  }, [slug])
+  return (
+    <section className="cms-cards">{heading && <h2>{heading}</h2>}
+      <div>{items.map((item, index) => {
+        const entries = Object.entries(item).filter(([key, value]) => key !== 'id' && typeof value === 'string' && value && !safeUrl(value) === false || (key !== 'id' && typeof value === 'number'))
+        const image = entries.find(([, value]) => typeof value === 'string' && /\.(png|jpe?g|webp|gif|svg)(\?|$)|\/api\/cms\/assets\//i.test(value))
+        const link = entries.find(([key, value]) => typeof value === 'string' && /^(https?:\/\/|\/)/.test(value) && /link|url|href/i.test(key))
+        const rest = entries.filter((entry) => entry !== image && entry !== link)
+        return (
+          <article key={String(item.id ?? index)}>
+            {image && <img src={String(image[1])} alt="" style={{ maxWidth: '100%', borderRadius: 10 }} />}
+            {rest[0] && <h3>{String(rest[0][1])}</h3>}
+            {rest.slice(1).map(([key, value]) => <p key={key}>{String(value)}</p>)}
+            {link && <a href={String(link[1])}>Learn more →</a>}
+          </article>
+        )
+      })}</div>
+    </section>
+  )
+}
 
 export function CmsBlocks({ page }: { page: CmsPage }) {
   return (
@@ -421,6 +448,7 @@ export function CmsBlocks({ page }: { page: CmsPage }) {
           case 'cta': return (
             <section key={block.id} className="cms-cta"><h2>{str(p.title)}</h2><p>{str(p.body)}</p>{str(p.label) && <a className="button button-primary" href={href(p.href)}>{str(p.label)}</a>}</section>
           )
+          case 'records': return <CollectionList key={block.id} slug={str(p.collection)} heading={str(p.heading)} />
           case 'image': return (
             <figure key={block.id} className="cms-image">{safeUrl(str(p.src)) && <img src={str(p.src)} alt={str(p.alt)} />}{str(p.caption) && <figcaption>{str(p.caption)}</figcaption>}</figure>
           )

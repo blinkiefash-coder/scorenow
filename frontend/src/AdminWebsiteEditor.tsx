@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { apiUrl } from './siteContent'
+import { AdminApiSettings } from './AdminApiSettings'
 import { BLOCK_TYPES, startVisualEditor, type CmsBlock, type CmsDoc, type CmsPage } from './cms'
 
 type AdminState = {
@@ -142,6 +143,8 @@ export function AdminWebsiteEditor({ token }: { token: string }) {
           </div>
         ))}
       </div>
+
+      <AdminApiSettings token={token} />
 
       <div className="cms-admin-card">
         <h3>Publish history</h3>

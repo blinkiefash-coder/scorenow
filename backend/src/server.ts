@@ -250,6 +250,7 @@ import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents, type PartnerActivityEvent } from "./realtime.js";
 import { gstIncluded } from "./subscriptions.js";
 import { getCmsAdminState, getCmsAsset, getCmsVersion, getPublishedCms, discardCmsDraft, ensureCmsTables, listCmsAssets, publishCmsDraft, restoreCmsVersion, saveCmsAsset, saveCmsDraft, validateCmsDoc } from "./cms.js";
+import { applyIntegrationOverrides, createWebhook, deleteCollection, deleteRecord, deleteWebhook, ensureCmsApiTables, fireWebhooks, INTEGRATION_KEYS, listCollections, listIntegrations, listRecords, listWebhooks, resetIntegration, saveIntegration, saveRecord, setWebhookActive, testWebhook, upsertCollection, validateCollection, WEBHOOK_EVENTS } from "./cmsApi.js";
 import { isSiteContentKey, resolveReportPrice, resolveSubscriptionPlans, validateSiteContent } from "./siteContent.js";
 import { generateReportPdf } from "./reportPdf.js";
 import { captureBureauDocument, htmlToPdf } from "./bureauDocument.js";
@@ -1061,6 +1062,7 @@ app.post("/api/support/tickets", requireUser, async (request, response) => {
       createdBy: "customer",
       userId: user.id,
     });
+    fireWebhooks("ticket.created", { id });
     response.status(201).json({ id, message: "Your support ticket was sent to our team." });
   } catch (error) {
     console.error("Customer support ticket creation failed", error);
@@ -1715,6 +1717,7 @@ app.get("/api/admin/crm/leads", requireAdmin, requireAdminRoles(...LEAD_ROLES), 
 app.post("/api/admin/crm/leads", requireAdmin, requireAdminRoles(...LEAD_ROLES), async (request, response) => {
   try {
     const id = await createLead(leadViewer(response), request.body ?? {});
+    fireWebhooks("lead.created", { id });
     auditAdmin(request, response, "crm_lead_created", { type: "lead", id });
     response.status(201).json({ id, message: "Lead added." });
   } catch (error) {
@@ -3911,6 +3914,7 @@ app.post("/api/reports/verify", requireUser, async (request, response) => {
   try {
     const bureau = payment.report_bureau;
     const requestId = await markPaymentPaidAndCreateRequest({ userId: user.id, paymentDbId: payment.id, gatewayPaymentId: paymentId, bureau });
+    if (requestId) fireWebhooks("payment.completed", { paymentId: payment.id, kind: "report" });
     if (!requestId) {
       response.status(409).json({ message: "This payment was already processed." });
       return;
@@ -4000,6 +4004,7 @@ app.post("/api/subscription/verify", requireUser, async (request, response) => {
     // Activate at the price recorded when the order was placed, so later catalogue edits never change what the customer paid for.
     const paidAmount = Math.round((Number(payment.amount) + Number(payment.gst_amount)) * 100) / 100;
     await activateSubscription({ userId: user.id, paymentDbId: payment.id, gatewayPaymentId: paymentId, plan: { ...plan, price: paidAmount } });
+    fireWebhooks("payment.completed", { paymentId: payment.id, kind: "subscription" });
     response.json({ plans: await currentSubscriptionPlans(), ...(await getUserSubscriptions(user.id)) });
   } catch (error) {
     console.error("Subscription activation failed", error);
@@ -4158,6 +4163,7 @@ app.post("/api/inquiries", requireUser, async (request, response) => {
     await saveWebsiteInquiry({ userId: user.id, fullName, mobile, concern, scoreRange });
     // Track the callback for staff and in the customer's "My requests"; the inquiry itself is already saved.
     await createCallbackRequest(user.id, { concern, scoreRange, mobile })
+      .then(() => fireWebhooks("request.created", { kind: "callback" }))
       .catch((error) => console.error("Callback request tracking failed", error));
     response.status(201).json({ message: "Your callback request was saved." });
   } catch (error) {
@@ -4479,6 +4485,7 @@ app.get("/api/score-building/requests", requireUser, async (_request, response) 
 app.post("/api/score-building/requests", requireUser, async (request, response) => {
   try {
     const created = await createScoreBuildRequest(sessionUser(response).id, request.body || {});
+    fireWebhooks("request.created", { kind: "score_build" });
     response.status(201).json({ request: created, message: "Request received. Our credit expert will call you soon." });
   } catch (error) {
     if (error instanceof ScoreBuildError) {
@@ -4530,6 +4537,7 @@ app.patch("/api/admin/customer-requests/:id", requireAdmin, requireAdminRoles("o
 app.post("/api/product-enquiries", requireUser, async (request, response) => {
   try {
     const result = await createProductEnquiry(sessionUser(response).id, request.body || {});
+    if (!result.duplicate) fireWebhooks("request.created", { id: result.id, kind: "product_enquiry" });
     response.status(201).json({
       id: result.id,
       message: result.duplicate
@@ -4940,6 +4948,7 @@ app.post("/api/admin/cms/publish", requireAdmin, requireAdminRoles("owner"), asy
   await publishCmsDraft(sessionAdminId(response), note);
   const version = await getCmsVersion();
   partnerEvents.emit(CMS_CHANNEL, version);
+  fireWebhooks("cms.published", { version });
   auditAdmin(request, response, "cms.publish", { type: "cms", id: String(version), details: { note } });
   response.json({ ok: true, version });
 });
@@ -4963,6 +4972,79 @@ app.post("/api/admin/cms/assets", requireAdmin, requireAdminRoles("owner"), expr
   } catch (error) {
     response.status(400).json({ message: error instanceof Error ? error.message : "Upload failed." });
   }
+});
+
+// ---- Owner API settings: integrations, data collections, webhooks ----
+const ownerOnly = [requireAdmin, requireAdminRoles("owner")] as const;
+app.get("/api/data/:slug", async (request, response) => {
+  const rows = await listRecords(String(request.params.slug), true).catch(() => null);
+  if (!rows) { response.status(404).json({ message: "Not found." }); return; }
+  response.setHeader("Cache-Control", "no-cache");
+  response.json({ items: rows.map((row) => ({ id: row.id, ...row.data })) });
+});
+app.get("/api/admin/cms/api", ...ownerOnly, async (_request, response) => {
+  response.json({ integrations: await listIntegrations(), collections: await listCollections(), webhooks: await listWebhooks(), events: WEBHOOK_EVENTS, groups: [...new Set(INTEGRATION_KEYS.map((item) => item.group))] });
+});
+app.put("/api/admin/cms/api/integrations/:key", ...ownerOnly, async (request, response) => {
+  try {
+    await saveIntegration(String(request.params.key), String(request.body?.value ?? ""), sessionAdminId(response));
+    auditAdmin(request, response, "cms.integration_set", { type: "integration", id: String(request.params.key) });
+    response.json({ ok: true });
+  } catch (error) { response.status(400).json({ message: error instanceof Error ? error.message : "Could not save." }); }
+});
+app.delete("/api/admin/cms/api/integrations/:key", ...ownerOnly, async (request, response) => {
+  try {
+    await resetIntegration(String(request.params.key));
+    auditAdmin(request, response, "cms.integration_reset", { type: "integration", id: String(request.params.key) });
+    response.json({ ok: true });
+  } catch (error) { response.status(400).json({ message: error instanceof Error ? error.message : "Could not reset." }); }
+});
+app.put("/api/admin/cms/api/collections", ...ownerOnly, async (request, response) => {
+  const result = validateCollection(request.body);
+  if (!result.ok) { response.status(400).json({ message: result.error }); return; }
+  await upsertCollection(result);
+  auditAdmin(request, response, "cms.collection_saved", { type: "collection", id: result.slug });
+  response.json({ ok: true });
+});
+app.delete("/api/admin/cms/api/collections/:slug", ...ownerOnly, async (request, response) => {
+  await deleteCollection(String(request.params.slug));
+  auditAdmin(request, response, "cms.collection_deleted", { type: "collection", id: String(request.params.slug) });
+  response.json({ ok: true });
+});
+app.get("/api/admin/cms/api/collections/:slug/records", ...ownerOnly, async (request, response) => {
+  const rows = await listRecords(String(request.params.slug), false);
+  if (!rows) { response.status(404).json({ message: "Collection not found." }); return; }
+  response.json({ items: rows.map((row) => ({ id: row.id, ...row.data })) });
+});
+app.post("/api/admin/cms/api/collections/:slug/records", ...ownerOnly, async (request, response) => {
+  const result = await saveRecord(String(request.params.slug), typeof request.body?.id === "string" ? request.body.id : null, request.body?.data);
+  if (!result.ok) { response.status(400).json({ message: result.error }); return; }
+  auditAdmin(request, response, "cms.record_saved", { type: "collection", id: String(request.params.slug) });
+  response.json({ ok: true, id: result.id });
+});
+app.delete("/api/admin/cms/api/collections/:slug/records/:id", ...ownerOnly, async (request, response) => {
+  await deleteRecord(String(request.params.slug), String(request.params.id));
+  auditAdmin(request, response, "cms.record_deleted", { type: "collection", id: String(request.params.slug) });
+  response.json({ ok: true });
+});
+app.post("/api/admin/cms/api/webhooks", ...ownerOnly, async (request, response) => {
+  try {
+    const secret = await createWebhook({ name: String(request.body?.name ?? ""), url: String(request.body?.url ?? ""), events: Array.isArray(request.body?.events) ? request.body.events.map(String) : [] });
+    auditAdmin(request, response, "cms.webhook_created", { type: "webhook" });
+    response.status(201).json({ ok: true, secret });
+  } catch (error) { response.status(400).json({ message: error instanceof Error ? error.message : "Could not create the webhook." }); }
+});
+app.post("/api/admin/cms/api/webhooks/:id/test", ...ownerOnly, async (request, response) => {
+  response.json({ status: await testWebhook(String(request.params.id)) });
+});
+app.patch("/api/admin/cms/api/webhooks/:id", ...ownerOnly, async (request, response) => {
+  await setWebhookActive(String(request.params.id), request.body?.active === true);
+  response.json({ ok: true });
+});
+app.delete("/api/admin/cms/api/webhooks/:id", ...ownerOnly, async (request, response) => {
+  await deleteWebhook(String(request.params.id));
+  auditAdmin(request, response, "cms.webhook_deleted", { type: "webhook" });
+  response.json({ ok: true });
 });
 
 app.get("/api/site-content", async (_request, response) => {
@@ -5498,6 +5580,8 @@ const startServer = async () => {
   try {
     await initializeDatabase();
     await ensureCmsTables();
+    await ensureCmsApiTables();
+    await applyIntegrationOverrides();
     await initializeLeads();
     await initializeScoreBuilding();
     await initializeLegalCases();
