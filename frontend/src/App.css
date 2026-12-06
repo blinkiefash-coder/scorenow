@@ -5845,3 +5845,5 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
 .home-faq-list summary { cursor: pointer; font-weight: 700; }
 .home-faq-list p { margin: 10px 0 0; color: #5b6475; }
 .home-faq-more { margin-top: 20px; color: #5b6475; }
+
+.legal-ticket-cta{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:24px 0;padding:18px 20px;border:1px solid #c7d7f5;border-radius:12px;background:#f3f7ff}.legal-ticket-cta div{display:grid;gap:4px}.legal-ticket-cta span{color:#475569;font-size:14px}

@@ -119,6 +119,8 @@ const supportCategories = [
   { id: 'score', label: 'Score Related', icon: TrendingUp, color: '#ffc000' },
   { id: 'technical', label: 'Technical Issue', icon: AlertTriangle, color: '#e74c3c' },
   { id: 'billing', label: 'Billing/Payment', icon: CreditCard, color: '#9b59b6' },
+  { id: 'refund', label: 'Refund / Cancellation', icon: CreditCard, color: '#e67e22' },
+  { id: 'grievance', label: 'Grievance / Complaint', icon: AlertTriangle, color: '#c0392b' },
 ]
 
 const faqLinkTarget = (label: string) =>
@@ -535,7 +537,7 @@ function SiteFooter() {
         <section><h4>About</h4><ul><li><a href="/contact">Contact us</a></li><li><a href="/about">About us</a></li><li><a href="/partner/apply">Partner with us</a></li></ul></section>
         <section><h4>Services</h4><ul><li><a href="/#insights">Check credit score</a></li><li><a href="/#insights">Credit report</a></li><li><a href="/#services">Score improvement</a></li><li><a href="/#services">Dispute fixing</a></li></ul></section>
         <section><h4>Help</h4><ul><li><a href="/#plans">Plans &amp; payments</a></li><li><a href="/refund-policy">Cancellation & refunds</a></li><li><a href="/#faq">FAQ</a></li><li><a href="/grievance">Report an issue</a></li></ul></section>
-        <section><h4>Policies</h4><ul><li><a href="/terms">Terms &amp; conditions</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/refund-policy">Cancellation &amp; refund policy</a></li><li><a href="/disclaimer">Disclaimer</a></li><li><a href="/privacy#data-security">Security</a></li><li><a href="/grievance">Grievance redressal</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></section>
+        <section><h4>Policies</h4><ul><li><a href="/terms">Terms &amp; conditions</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/refund-policy">Cancellation &amp; refund policy</a></li><li><a href="/disclaimer">Disclaimer</a></li><li><a href="/security">Security</a></li><li><a href="/grievance">Grievance redressal</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></section>
         <section className="site-footer-mail"><h4>Mail us</h4>
           <address>Tgs Consumer Services Private Limited,<br />Bapuji Nagar, Pani Tanki Lane<br />Bhubaneswar, Odisha – 751009<br />India</address>
           <h4 className="site-footer-social-title">Social</h4>
@@ -3026,6 +3028,40 @@ const guideProductOptions = [
   },
 ]
 
+function SecurityPage() {
+  return (
+    <div className="site-shell legal-page">
+      <header className="site-header">
+        <div className="nav-wrap">
+          <Brand href="/" />
+          <a className="guide-back-link" href="/"><ArrowLeft /> Back to home</a>
+        </div>
+      </header>
+      <main className="legal-main">
+        <div className="legal-wrap">
+          <article className="legal-article">
+            <header className="legal-title">
+              <p className="section-kicker">Security</p>
+              <h1>How we keep your data safe</h1>
+              <p>Your credit and identity information is sensitive. This page explains the safeguards we use and how you can help protect your account.</p>
+            </header>
+            <section className="legal-section" id="data-protection"><h2>Data protection</h2><ul><li>Data is encrypted in transit between your device and our servers.</li><li>Your PAN is encrypted at rest.</li><li>PAN details are shared only with the credit bureau you choose to fetch your report.</li><li>Internal review notes are kept separate from what partners can see.</li></ul></section>
+            <section className="legal-section" id="access-control"><h2>Access control</h2><ul><li>Only authorised staff can access customer data, on a need-to-know basis.</li><li>Staff and partner portals use role-based access and sign-in checks.</li><li>Administrative actions are recorded in audit logs.</li></ul></section>
+            <section className="legal-section" id="payments"><h2>Payments</h2><p>Payments are processed by Razorpay. We do not store your card, UPI or net-banking credentials.</p></section>
+            <section className="legal-section" id="your-account"><h2>Protecting your account</h2><ul><li>Sign in only with your own mobile number and never share your OTP with anyone, including people claiming to be from Scorenow.</li><li>Sign out on shared devices.</li><li>We will never ask for your OTP, card PIN or password over a call or message.</li></ul></section>
+            <section className="legal-section" id="report-security"><h2>Report a security concern</h2><p>If you notice suspicious activity or believe you have found a vulnerability, email <a href={`mailto:${company.email}?subject=Security%20concern`}>{company.email}</a> or <a href="/dashboard?ticket=grievance#help-support">raise a ticket</a> after signing in. In case of a personal data breach, we will notify you and the authorities as required by law.</p><p>See also our <a href="/privacy">Privacy policy</a> and <a href="/grievance">Grievance redressal</a>.</p></section>
+            <footer className="legal-contact">
+              <strong>{company.legalName}</strong>
+              <span>Email: <a href={`mailto:${company.email}`}>{company.email}</a> · Phone: <a href={company.phoneHref}>{company.phone}</a></span>
+            </footer>
+          </article>
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
+  )
+}
+
 function InfoPage({ kind }: { kind: 'about' | 'contact' }) {
   const isAbout = kind === 'about'
   return (
@@ -3111,6 +3147,13 @@ function LegalPage({ document: legal }: { document: LegalDocument }) {
                 {section.bullets && <ul>{section.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}</ul>}
               </section>
             ))}
+            {(legal.slug === 'refund-policy' || legal.slug === 'grievance') && <aside className="legal-ticket-cta">
+              <div>
+                <strong>{legal.slug === 'refund-policy' ? 'Need a refund or want to cancel?' : 'Want to raise a complaint?'}</strong>
+                <span>Sign in and raise a ticket. Our team replies in your dashboard, where you can track it.</span>
+              </div>
+              <a className="button button-primary" href={`/dashboard?ticket=${legal.slug === 'refund-policy' ? 'refund' : 'grievance'}#help-support`}>Raise a ticket</a>
+            </aside>}
             <footer className="legal-contact">
               <strong>{company.legalName}</strong>
               <span>CIN: {company.cin}</span>
@@ -3266,7 +3309,10 @@ function DashboardPage({ user, onLogout }: { user: AuthUser; onLogout: () => voi
   const [supportReplying, setSupportReplying] = useState<string | null>(null)
   const [supportError, setSupportError] = useState('')
   const [supportNotice, setSupportNotice] = useState('')
-  const [supportCategory, setSupportCategory] = useState('general')
+  const [supportCategory, setSupportCategory] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get('ticket') || ''
+    return supportCategories.some((cat) => cat.id === requested) ? requested : 'general'
+  })
   const [expandedFaqs, setExpandedFaqs] = useState<Set<number>>(new Set())
   const [showFaqs, setShowFaqs] = useState(false)
   const [busyBureau, setBusyBureau] = useState<BureauId | null>(null)
@@ -3367,7 +3413,10 @@ function DashboardPage({ user, onLogout }: { user: AuthUser; onLogout: () => voi
       const response = await fetch(`${apiUrl}/api/support/tickets`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...authHeaders(user) },
-        body: JSON.stringify(Object.fromEntries(form.entries())),
+        body: JSON.stringify({
+          ...Object.fromEntries(form.entries()),
+          subject: `[${supportCategories.find((cat) => cat.id === supportCategory)?.label || 'General'}] ${String(form.get('subject') || '')}`.slice(0, 180),
+        }),
       })
       const result = await response.json() as { message?: string }
       if (!response.ok) throw new Error(result.message || 'Unable to submit your support ticket.')
@@ -6050,7 +6099,7 @@ function App() {
   const guideSlug = pathname.startsWith('/guides/') ? pathname.slice('/guides/'.length) : ''
   const currentGuide = creditGuides[guideSlug as CreditGuideSlug]
   const legalDocument = legalDocumentForPath(pathname)
-  const isKnownPath = ['', '/index.html', '/business', '/creditscore', '/dashboard', '/partner/apply', '/about', '/contact'].includes(pathname) ||
+  const isKnownPath = ['', '/index.html', '/business', '/creditscore', '/dashboard', '/partner/apply', '/about', '/contact', '/security'].includes(pathname) ||
     pathname.startsWith('/guides/') || Boolean(legalDocument) || portalForPath(pathname) !== null
   useEffect(() => {
     if (!isKnownPath) {
@@ -6062,7 +6111,7 @@ function App() {
     const isCreditScorePage = pathname === '/creditscore'
     const isAdminPage = portalForPath(pathname) !== null
     const isPartnerApplyPage = pathname === '/partner/apply'
-    const infoTitle = pathname === '/about' ? 'About Us | Scorenow' : pathname === '/contact' ? 'Contact Us | Scorenow' : ''
+    const infoTitle = pathname === '/about' ? 'About Us | Scorenow' : pathname === '/contact' ? 'Contact Us | Scorenow' : pathname === '/security' ? 'Security | Scorenow' : ''
     const title = infoTitle ? infoTitle : legalDocument
       ? `${legalDocument.title} | Scorenow`
       : currentGuide
@@ -6111,6 +6160,7 @@ function App() {
   if (pathname === '/creditscore') return <CreditScorePage />
   if (pathname === '/dashboard') return <DashboardRoute />
   if (pathname === '/partner/apply') return <PartnerApply />
+  if (pathname === '/security') return <SecurityPage />
   if (pathname === '/about' || pathname === '/contact') return <InfoPage kind={pathname === '/about' ? 'about' : 'contact'} />
   const adminPortal = portalForPath(pathname)
   if (adminPortal) return <AdminPage portal={adminPortal} />
