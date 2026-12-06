@@ -247,9 +247,11 @@ class _PlanCardState extends State<PlanCard> {
                       ],
                     ),
                   ),
+                  const SizedBox(width: 12),
                   AppButton(
                     label: current != null ? 'Extend' : 'Subscribe',
                     small: true,
+                    expanded: false,
                     loading: _busyPlan == plan.id,
                     onPressed: _busyPlan != null
                         ? null
