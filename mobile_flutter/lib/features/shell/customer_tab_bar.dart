@@ -11,9 +11,13 @@ class _TabItem {
 
 const _items = [
   _TabItem('Home', Icons.home_outlined, Icons.home_rounded),
+  _TabItem('Credit Score', Icons.speed_outlined, Icons.speed_rounded),
+  _TabItem(
+    'Build Score',
+    Icons.trending_up_outlined,
+    Icons.trending_up_rounded,
+  ),
   _TabItem('Payments', Icons.payments_outlined, Icons.payments_rounded),
-  _TabItem('Products', Icons.grid_view_outlined, Icons.grid_view_rounded),
-  _TabItem('Learn', Icons.menu_book_outlined, Icons.menu_book_rounded),
   _TabItem('Profile', Icons.person_outline_rounded, Icons.person_rounded),
 ];
 

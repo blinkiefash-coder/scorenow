@@ -390,9 +390,9 @@ class _AnimatedSplashState extends State<AnimatedSplash>
                   begin: Alignment(x - 0.6, 0),
                   end: Alignment(x + 0.6, 0),
                   colors: const [
-                    AppColors.gold,
-                    Color(0xFFFFF1C4),
-                    AppColors.gold,
+                    Color(0xFF9CCBFF),
+                    Colors.white,
+                    Color(0xFF9CCBFF),
                   ],
                 ).createShader(rect),
                 child: child,
@@ -446,7 +446,7 @@ class _AnimatedSplashState extends State<AnimatedSplash>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(items[i].$1, size: 16, color: AppColors.gold),
+                  Icon(items[i].$1, size: 16, color: AppColors.mint),
                   const SizedBox(width: 6),
                   Text(
                     items[i].$2,
@@ -559,7 +559,7 @@ class _AnimatedSplashState extends State<AnimatedSplash>
                 child: const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [AppColors.gold, Color(0xFFFFD66B)],
+                      colors: [Color(0xFF9CCBFF), Colors.white],
                     ),
                   ),
                   child: SizedBox(height: 4),
@@ -592,7 +592,7 @@ class _AnimatedSplashState extends State<AnimatedSplash>
                   shape: BoxShape.circle,
                   color: Color.lerp(
                     const Color(0x66FFFFFF),
-                    AppColors.gold,
+                    Colors.white,
                     lift,
                   ),
                 ),
@@ -695,7 +695,7 @@ class _GaugePainter extends CustomPainter {
       for (var i = 0; i < 12; i++) {
         final a = i / 12 * 2 * math.pi;
         final d = 10 + 34 * burst;
-        spark.color = (i.isEven ? AppColors.gold : Colors.white).withValues(
+        spark.color = (i.isEven ? AppColors.mint : Colors.white).withValues(
           alpha: 1 - burst,
         );
         canvas.drawCircle(
@@ -710,7 +710,7 @@ class _GaugePainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
-          ..color = AppColors.gold.withValues(alpha: 0.8 * (1 - burst)),
+          ..color = Colors.white.withValues(alpha: 0.8 * (1 - burst)),
       );
     }
   }

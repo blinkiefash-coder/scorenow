@@ -265,68 +265,25 @@ class _FactorCard extends StatelessWidget {
   }
 }
 
-// Paisabazaar-style product grid with 3D icons.
-class ProductGrid extends StatelessWidget {
-  const ProductGrid({super.key});
+typedef ProductTile = ({
+  String icon,
+  String label,
+  String? tag,
+  VoidCallback onTap,
+});
 
-  static const _items = [
-    (
-      icon: '1d4a9bf1ec71ab79',
-      label: 'Credit Cards',
-      tag: 'Popular',
-      route: '/credit-cards',
-      tab: false,
-    ),
-    (
-      icon: 'd2cf65475ec75a74',
-      label: 'Personal Loan',
-      tag: null,
-      route: '/products',
-      tab: true,
-    ),
-    (
-      icon: '1bcac97a1936ebb9',
-      label: 'Home Loan',
-      tag: null,
-      route: '/products',
-      tab: true,
-    ),
-    (
-      icon: '1c2db40da8b9f3b7',
-      label: 'Fixed Deposits',
-      tag: null,
-      route: '/fixed-deposits',
-      tab: false,
-    ),
-    (
-      icon: '0b1794fb465020f2',
-      label: 'Business Loan',
-      tag: null,
-      route: '/products',
-      tab: true,
-    ),
-    (
-      icon: 'f81d610aca38a64f',
-      label: 'Credit Report',
-      tag: null,
-      route: '/reports',
-      tab: false,
-    ),
-    (
-      icon: '323f6902b5183bba',
-      label: 'Dispute Help',
-      tag: null,
-      route: '/support',
-      tab: false,
-    ),
-    (
-      icon: '7e7a446b84557e61',
-      label: 'Talk to Expert',
-      tag: null,
-      route: '/assistant',
-      tab: false,
-    ),
-  ];
+// Paisabazaar-style titled card of 3D icon tiles ("Loans & Cards", "Grow your money", ...).
+class ProductSection extends StatelessWidget {
+  const ProductSection({
+    super.key,
+    required this.title,
+    required this.items,
+    this.accent = AppColors.blue,
+  });
+
+  final String title;
+  final List<ProductTile> items;
+  final Color accent;
 
   @override
   Widget build(BuildContext context) {
@@ -338,78 +295,114 @@ class ProductGrid extends StatelessWidget {
         border: Border.all(color: AppColors.cardBorder),
         boxShadow: AppShadow.card,
       ),
-      child: GridView.count(
-        crossAxisCount: 4,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        childAspectRatio: 0.82,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final item in _items)
-            InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () =>
-                  item.tab ? context.go(item.route) : context.push(item.route),
-              child: Column(
-                children: [
-                  Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        width: 54,
-                        height: 54,
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [Color(0xFFF3F7FF), Color(0xFFE4EEFF)],
-                          ),
-                          borderRadius: BorderRadius.circular(17),
-                        ),
-                        child: Image.asset(_icon(item.icon)),
-                      ),
-                      if (item.tag != null)
-                        Positioned(
-                          top: -6,
-                          right: -10,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: item.tag == 'New'
-                                  ? AppColors.green
-                                  : AppColors.red,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              item.tag!,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: accent,
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    item.label,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    style: const TextStyle(
-                      color: AppColors.navy,
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w700,
-                      height: 1.2,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppColors.navy,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          GridView.count(
+            crossAxisCount: 4,
+            shrinkWrap: true,
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            childAspectRatio: 0.82,
+            children: [for (final item in items) _Tile(item: item)],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Tile extends StatelessWidget {
+  const _Tile({required this.item});
+
+  final ProductTile item;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: item.onTap,
+      child: Column(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 54,
+                height: 54,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFF3F7FF), Color(0xFFE4EEFF)],
+                  ),
+                  borderRadius: BorderRadius.circular(17),
+                ),
+                child: Image.asset(_icon(item.icon)),
+              ),
+              if (item.tag != null)
+                Positioned(
+                  top: -6,
+                  right: -10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.red,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      item.tag!,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 8.5,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                ],
-              ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            item.label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            style: const TextStyle(
+              color: AppColors.navy,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              height: 1.2,
             ),
+          ),
         ],
       ),
     );
@@ -433,7 +426,6 @@ class _OfferCarouselState extends State<OfferCarousel> {
       icon: '323f6902b5183bba',
       colors: [Color(0xFF5B3FD6), Color(0xFF7C5CFF)],
       route: '/support',
-      tab: false,
     ),
     (
       title: 'Loans & cards for you',
@@ -442,16 +434,14 @@ class _OfferCarouselState extends State<OfferCarousel> {
       icon: '0b1794fb465020f2',
       colors: [Color(0xFF0E8A5F), Color(0xFF14BC78)],
       route: '/products',
-      tab: true,
     ),
     (
       title: 'Reach a 750+ score',
       text: 'Short, practical guides to improve your credit health.',
       cta: 'Start learning',
       icon: '88ec06fd2a7fc36c',
-      colors: [Color(0xFFD9860A), Color(0xFFF4B523)],
+      colors: [Color(0xFF08358A), Color(0xFF1D5FD1)],
       route: '/guides',
-      tab: true,
     ),
   ];
 
@@ -497,9 +487,7 @@ class _OfferCarouselState extends State<OfferCarousel> {
                 padding: const EdgeInsets.only(right: 10),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(AppRadius.lg),
-                  onTap: () => slide.tab
-                      ? context.go(slide.route)
-                      : context.push(slide.route),
+                  onTap: () => context.push(slide.route),
                   child: Container(
                     padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
                     decoration: BoxDecoration(

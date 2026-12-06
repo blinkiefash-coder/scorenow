@@ -2,7 +2,7 @@ import { randomBytes, scryptSync } from "node:crypto";
 import type { PoolClient } from "pg";
 import { DEFAULT_CUSTOMER_PASSWORD, pool } from "./database.js";
 
-export const LEAD_SOURCES = ["Franchise partner", "Google Ads", "TATA AIG referral", "Website form", "WhatsApp", "Walk-in"] as const;
+export const LEAD_SOURCES = ["Franchise partner", "Google Ads", "TATA AIG referral", "Website form", "WhatsApp", "Walk-in", "Mobile app"] as const;
 export const LEAD_PRODUCTS = ["CIBIL check", "Credit report", "Dispute support", "Credit score repair", "Car insurance", "Loan assistance", "Health insurance"] as const;
 // Only credit products run the dispute ladder; insurance and loan leads never escalate to the bank or RBI.
 export const DISPUTE_PRODUCTS: readonly string[] = ["CIBIL check", "Credit report", "Dispute support", "Credit score repair"];

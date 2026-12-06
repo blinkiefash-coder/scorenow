@@ -84,7 +84,7 @@ class ProfileScreen extends StatelessWidget {
               ProfileMenuItem(
                 icon: Icons.menu_book_outlined,
                 label: 'Credit guides',
-                onTap: () => context.go('/guides'),
+                onTap: () => context.push('/guides'),
               ),
               ProfileMenuItem(
                 icon: Icons.forum_outlined,

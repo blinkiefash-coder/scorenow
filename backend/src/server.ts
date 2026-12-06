@@ -244,6 +244,7 @@ import {
   WALLET_MAX_TOPUP_RUPEES,
   WALLET_MIN_TOPUP_RUPEES,
 } from "./partnerWorkspace.js";
+import { createScoreBuildRequest, initializeScoreBuilding, listScoreBuildRequests, ScoreBuildError } from "./scoreBuilding.js";
 import { notifyCustomer } from "./notifications.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents, type PartnerActivityEvent } from "./realtime.js";
@@ -4450,6 +4451,30 @@ app.use((error: Error, _request: express.Request, response: express.Response, _n
   response.status(400).json({ message: error.message || "Invalid assessment submission." });
 });
 
+// Build Score: the customer asks for expert help; the request becomes a lead in the agent CRM.
+app.get("/api/score-building/requests", requireUser, async (_request, response) => {
+  try {
+    response.json({ requests: await listScoreBuildRequests(sessionUser(response).id) });
+  } catch (error) {
+    console.error("Score building list failed", error);
+    response.status(500).json({ message: "Unable to load your requests." });
+  }
+});
+
+app.post("/api/score-building/requests", requireUser, async (request, response) => {
+  try {
+    const created = await createScoreBuildRequest(sessionUser(response).id, request.body || {});
+    response.status(201).json({ request: created, message: "Request received. Our credit expert will call you soon." });
+  } catch (error) {
+    if (error instanceof ScoreBuildError) {
+      response.status(error.status).json({ message: error.message });
+      return;
+    }
+    console.error("Score building request failed", error);
+    response.status(500).json({ message: "Unable to send your request. Please try again." });
+  }
+});
+
 // Health Assessment Requests
 app.post("/api/health-assessment-requests", requireUser, async (request, response) => {
   try {
@@ -5325,6 +5350,7 @@ const startServer = async () => {
   try {
     await initializeDatabase();
     await initializeLeads();
+    await initializeScoreBuilding();
     await initializeLegalCases();
     await initializePartnerApplications();
     await initializePartnerWorkspace();

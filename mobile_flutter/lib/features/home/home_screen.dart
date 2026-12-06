@@ -6,19 +6,15 @@ import 'package:scorenow_mobile/core/app_services.dart';
 import 'package:scorenow_mobile/core/theme.dart';
 import 'package:scorenow_mobile/features/dashboard/completed_reports.dart';
 import 'package:scorenow_mobile/features/dashboard/dashboard_scope.dart';
-import 'package:scorenow_mobile/features/home/complete_profile_banner.dart';
 import 'package:scorenow_mobile/features/home/home_explore.dart';
 import 'package:scorenow_mobile/features/home/home_hero.dart';
 import 'package:scorenow_mobile/features/home/home_more.dart';
-import 'package:scorenow_mobile/features/home/home_tabs.dart';
-import 'package:scorenow_mobile/features/home/score_predictor.dart';
 import 'package:scorenow_mobile/features/landing/assessment_api.dart';
 import 'package:scorenow_mobile/models/report.dart';
 import 'package:scorenow_mobile/widgets/animations.dart';
 import 'package:scorenow_mobile/widgets/app_pill.dart';
 import 'package:scorenow_mobile/widgets/brand_spinner.dart';
 import 'package:scorenow_mobile/widgets/feedback_widgets.dart';
-import 'package:scorenow_mobile/widgets/underline_tabs.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -29,7 +25,6 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   BureauId? _selected;
-  HomeTab _tab = HomeTab.overview;
 
   @override
   void initState() {
@@ -90,66 +85,51 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ListView(
           padding: EdgeInsets.only(bottom: padding.bottom + 28),
           children: [
-            // The quick-actions card overlaps the bottom of the curved hero.
-            Stack(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 56),
-                  child: HomeHero(
-                    firstName: firstName,
-                    initials: initials.isEmpty ? 'S' : initials,
-                    topInset: padding.top,
-                    alerts: alerts,
-                    report: best,
-                    completed: completed,
-                    reportDate: reportDate == null
-                        ? null
-                        : formatReportDate(reportDate),
-                    needsProfile: needsProfile,
-                    onSelectBureau: (bureau) =>
-                        setState(() => _selected = bureau),
-                  ),
-                ),
-                Positioned(
-                  left: 16,
-                  right: 16,
-                  bottom: 0,
-                  child: SlideUpAnimation(
-                    delay: const Duration(milliseconds: 150),
-                    child: HomeQuickActions(
-                      actions: [
-                        (
-                          icon: 'f81d610aca38a64f',
-                          label: 'Full Report',
-                          onTap: () => best == null
-                              ? context.push('/reports')
-                              : context.push('/report/${best.requestId}'),
-                        ),
-                        (
-                          icon: 'f1bb395a241f532b',
-                          label: 'Score Simulator',
-                          onTap: () => best?.creditScore == null
-                              ? context.push('/reports')
-                              : showScorePredictor(context, best!),
-                        ),
-                        (
-                          icon: '78da614c0f6c1161',
-                          label: 'Improve Score',
-                          onTap: () => context.go('/guides'),
-                        ),
-                        (
-                          icon: '7e7a446b84557e61',
-                          label: 'Ask Neha',
-                          onTap: () => context.push('/assistant'),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+            HomeHero(
+              firstName: firstName,
+              initials: initials.isEmpty ? 'S' : initials,
+              topInset: padding.top,
+              alerts: alerts,
+              report: best,
+              completed: completed,
+              reportDate: reportDate == null
+                  ? null
+                  : formatReportDate(reportDate),
+              needsProfile: needsProfile,
+              onSelectBureau: (bureau) => setState(() => _selected = bureau),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: SlideUpAnimation(
+                delay: const Duration(milliseconds: 150),
+                child: HomeQuickActions(
+                  actions: [
+                    (
+                      icon: '7e7a446b84557e61',
+                      label: 'Ask Neha',
+                      onTap: () => context.push('/assistant'),
+                    ),
+                    (
+                      icon: '595dc8b28b982a37',
+                      label: 'Help & Support',
+                      onTap: () => context.push('/support'),
+                    ),
+                    (
+                      icon: '953d8caf7b33e789',
+                      label: 'Learn',
+                      onTap: () => context.push('/guides'),
+                    ),
+                    (
+                      icon: 'ee4e7008110907f5',
+                      label: 'My Profile',
+                      onTap: () => context.go('/profile'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -158,7 +138,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       message: state.error,
                       onRetry: controller.dashboard.reload,
                     ),
-                  if (needsProfile) const CompleteProfileBanner(),
                   if (overdue != null && overdue > 0) ...[
                     _AlertTile(
                       text:
@@ -167,19 +146,62 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     const SizedBox(height: 18),
                   ],
-                  if (best != null) ...[
-                    HomeSectionTitle(
-                      title: 'What affects your score',
-                      subtitle: 'From your ${best.bureau.displayName} report',
-                    ),
-                    CreditFactorStrip(report: best),
-                    const SizedBox(height: 24),
-                  ],
-                  const HomeSectionTitle(
-                    title: 'Explore products',
-                    subtitle: 'Loans, cards and savings for your profile',
+                  ProductSection(
+                    title: 'Loans & Cards',
+                    items: [
+                      (
+                        icon: '1d4a9bf1ec71ab79',
+                        label: 'Credit Cards',
+                        tag: 'Popular',
+                        onTap: () => context.push('/credit-cards'),
+                      ),
+                      (
+                        icon: 'd2cf65475ec75a74',
+                        label: 'Personal Loan',
+                        tag: null,
+                        onTap: () => context.push('/products'),
+                      ),
+                      (
+                        icon: '1bcac97a1936ebb9',
+                        label: 'Home Loan',
+                        tag: null,
+                        onTap: () => context.push('/products'),
+                      ),
+                      (
+                        icon: '0b1794fb465020f2',
+                        label: 'Business Loan',
+                        tag: null,
+                        onTap: () => context.push('/products'),
+                      ),
+                    ],
                   ),
-                  const ProductGrid(),
+                  const SizedBox(height: 14),
+                  ProductSection(
+                    title: 'Grow your money',
+                    accent: AppColors.green,
+                    items: [
+                      (
+                        icon: '1c2db40da8b9f3b7',
+                        label: 'Fixed Deposits',
+                        tag: null,
+                        onTap: () => context.push('/fixed-deposits'),
+                      ),
+                      (
+                        icon: '1d4a9bf1ec71ab79',
+                        label: 'FD-backed Cards',
+                        tag: null,
+                        onTap: () => context.push('/credit-cards'),
+                      ),
+                      (
+                        icon: '88ec06fd2a7fc36c',
+                        label: 'Money Tips',
+                        tag: null,
+                        onTap: () => context.push('/guides'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  const _BuildScoreCard(),
                   const SizedBox(height: 24),
                   const OfferCarousel(),
                   const SizedBox(height: 24),
@@ -195,27 +217,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 24),
                   ],
                   const HomeSectionTitle(
-                    title: 'Know your score range',
-                    subtitle: 'What lenders see at each level',
-                  ),
-                  ScoreRangeCard(score: best?.creditScore),
-                  const SizedBox(height: 24),
-                  if (best != null) ...[
-                    HomeSectionTitle(
-                      title: 'Your credit report',
-                      action: 'View all',
-                      onAction: () => context.push('/reports'),
-                    ),
-                    UnderlineTabs<HomeTab>(
-                      options: homeTabOptions,
-                      selected: _tab,
-                      onChanged: (tab) => setState(() => _tab = tab),
-                    ),
-                    const SizedBox(height: 14),
-                    HomeTabContent(tab: _tab, best: best),
-                    const SizedBox(height: 20),
-                  ],
-                  const HomeSectionTitle(
                     title: 'Watch & learn',
                     subtitle: 'Credit basics in under a minute',
                   ),
@@ -224,13 +225,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   HomeSectionTitle(
                     title: 'Credit guides',
                     action: 'See all',
-                    onAction: () => context.go('/guides'),
+                    onAction: () => context.push('/guides'),
                   ),
                   const HomeGuides(),
                   const SizedBox(height: 14),
                   _AskNehaCard(onTap: () => context.push('/assistant')),
                   const SizedBox(height: 24),
                   const HomeImpact(),
+                  const SizedBox(height: 24),
+                  const HomeSectionTitle(
+                    title: 'Explore more by us',
+                    subtitle: 'More ways Scorenow can help',
+                  ),
+                  const ExploreMoreByUs(),
                   const SizedBox(height: 20),
                   const TrustFooter(),
                 ],
@@ -304,6 +311,90 @@ class _AlertTile extends StatelessWidget {
               ),
             ),
             const Icon(Icons.chevron_right_rounded, color: AppColors.red),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Points customers to the Build Score tab, where an agent takes their request.
+class _BuildScoreCard extends StatelessWidget {
+  const _BuildScoreCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      onTap: () => context.go('/build-score'),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.blue, AppColors.blueBright],
+          ),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x3308358A),
+              blurRadius: 18,
+              offset: Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Build your score with an expert',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Fix report errors, improve your score or get loan-ready. We call you.',
+                    style: TextStyle(
+                      color: Color(0xFFD7EAFF),
+                      fontSize: 12.5,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                    child: const Text(
+                      'Request a call',
+                      style: TextStyle(
+                        color: AppColors.blue,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Image.asset(
+              'assets/icons-3d/image-78da614c0f6c1161.png',
+              width: 86,
+              height: 86,
+            ),
           ],
         ),
       ),

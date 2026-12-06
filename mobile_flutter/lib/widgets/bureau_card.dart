@@ -198,7 +198,7 @@ class BureauCard extends StatelessWidget {
                           : 'Get report${options != null ? ' · ₹${options.price}' : ''}')
                     : 'Coming soon',
                 small: true,
-                variant: AppButtonVariant.gold,
+                variant: AppButtonVariant.primary,
                 loading: busy,
                 onPressed: available ? () => _getReport(context) : null,
               ),

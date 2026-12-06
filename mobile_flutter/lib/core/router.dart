@@ -16,6 +16,8 @@ import 'package:scorenow_mobile/features/partner/partner_monitor_screen.dart';
 import 'package:scorenow_mobile/features/partner/partner_portal_screen.dart';
 import 'package:scorenow_mobile/features/assistant/assistant_screen.dart';
 import 'package:scorenow_mobile/features/auth/login_screen.dart';
+import 'package:scorenow_mobile/features/build_score/build_score_screen.dart';
+import 'package:scorenow_mobile/features/credit_score/credit_score_screen.dart';
 import 'package:scorenow_mobile/features/credit_cards/credit_cards_screen.dart';
 import 'package:scorenow_mobile/features/fixed_deposits/fixed_deposits_screen.dart';
 import 'package:scorenow_mobile/features/guides/guide_detail_screen.dart';
@@ -39,10 +41,12 @@ import 'package:scorenow_mobile/features/support/ticket_screen.dart';
 
 const _customerTabs = {
   '/home',
+  '/credit-score',
+  '/build-score',
   '/payments',
+  '/profile',
   '/products',
   '/guides',
-  '/profile',
 };
 
 // Mirrors the Expo guards: tabs need a customer session, and the admin panel needs an admin session.
@@ -102,24 +106,24 @@ GoRouter createRouter(AppServices services) {
           StatefulShellBranch(
             routes: [
               GoRoute(
+                path: '/credit-score',
+                builder: (context, state) => const CreditScoreScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/build-score',
+                builder: (context, state) => const BuildScoreScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
                 path: '/payments',
                 builder: (context, state) => const PaymentsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/products',
-                builder: (context, state) => const ProductsScreen(),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/guides',
-                builder: (context, state) => const GuidesScreen(),
               ),
             ],
           ),
@@ -132,6 +136,15 @@ GoRouter createRouter(AppServices services) {
             ],
           ),
         ],
+      ),
+      // Products and Learn open from Home as full pages.
+      GoRoute(
+        path: '/products',
+        builder: (context, state) => const ProductsScreen(),
+      ),
+      GoRoute(
+        path: '/guides',
+        builder: (context, state) => const GuidesScreen(),
       ),
       GoRoute(
         path: '/notifications',

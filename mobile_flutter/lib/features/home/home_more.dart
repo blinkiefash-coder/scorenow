@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:scorenow_mobile/core/content/credit_guides.dart';
 import 'package:scorenow_mobile/core/content/learn_content.dart';
 import 'package:scorenow_mobile/core/theme.dart';
@@ -99,9 +100,7 @@ class CreditJourney extends StatelessWidget {
               done: steps[i].done,
               current: i == next,
               last: i == steps.length - 1,
-              onTap: () => steps[i].route == '/products'
-                  ? context.go(steps[i].route)
-                  : context.push(steps[i].route),
+              onTap: () => context.push(steps[i].route),
             ),
         ],
       ),
@@ -648,7 +647,7 @@ class HomeImpact extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(icon, color: AppColors.gold, size: 22),
+                      Icon(icon, color: AppColors.mint, size: 22),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(
@@ -759,6 +758,175 @@ class _BankTickerState extends State<_BankTicker> {
           );
         },
       ),
+    );
+  }
+}
+
+// Paisabazaar-style "Explore more by us": other Scorenow services and channels.
+class ExploreMoreByUs extends StatelessWidget {
+  const ExploreMoreByUs({super.key});
+
+  static const _cards = [
+    (
+      icon: '78da614c0f6c1161',
+      title: 'Scorenow for Business',
+      text: 'CMR and business credit reports',
+      url: 'https://scorenow.in/business',
+      colors: [Color(0xFFEAF1FF), Color(0xFFD6E6FF)],
+    ),
+    (
+      icon: '0b1794fb465020f2',
+      title: 'Become a partner',
+      text: 'Earn by referring customers',
+      url: 'https://scorenow.in/partner/apply',
+      colors: [Color(0xFFE7F8F0), Color(0xFFCDEFDF)],
+    ),
+    (
+      icon: '953d8caf7b33e789',
+      title: 'Scorenow on the web',
+      text: 'Your full dashboard at scorenow.in',
+      url: 'https://scorenow.in',
+      colors: [Color(0xFFEAF6FF), Color(0xFFD3EBFF)],
+    ),
+    (
+      icon: '7e7a446b84557e61',
+      title: 'Chat on WhatsApp',
+      text: '+91 91141 41011',
+      url:
+          'https://wa.me/919114141011?text=Hello%20Scorenow%2C%20I%20need%20help%20with%20my%20credit%20score.',
+      colors: [Color(0xFFF1EBFF), Color(0xFFE0D4FF)],
+    ),
+  ];
+
+  static const _social = [
+    ('youtube', 'https://youtube.com/@scorenow_india'),
+    (
+      'instagram',
+      'https://www.instagram.com/scorenow_india?mdxt=MTM3a2xmaWNtcTlqZg==',
+    ),
+    ('facebook', 'https://www.facebook.com/share/1C3ZnKmG8o/'),
+    ('x', 'https://x.com/Scorenow_india'),
+    ('linkedin', 'https://linkedin.com/company/scorenow'),
+  ];
+
+  static Future<void> _open(String url) =>
+      launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 1.25,
+          children: [
+            for (final card in _cards)
+              InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                onTap: () => _open(card.url),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: card.colors,
+                    ),
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Image.asset(
+                            'assets/icons-3d/image-${card.icon}.png',
+                            width: 44,
+                            height: 44,
+                          ),
+                          const Spacer(),
+                          const Icon(
+                            Icons.north_east_rounded,
+                            size: 16,
+                            color: AppColors.navy,
+                          ),
+                        ],
+                      ),
+                      const Spacer(),
+                      Text(
+                        card.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.navy,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        card.text,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 11,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'Follow us',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: AppColors.navy,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (final (name, url) in _social)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                child: Semantics(
+                  button: true,
+                  label: 'Scorenow on $name',
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => _open(url),
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.cardBorder),
+                        boxShadow: AppShadow.card,
+                      ),
+                      child: Image.asset('assets/icons-3d/social-$name.png'),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

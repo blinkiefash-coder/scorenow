@@ -1,22 +1,26 @@
 import 'package:flutter/material.dart';
 
+// Palette mirrors the website's CSS variables (frontend/src/index.css :root).
 abstract final class AppColors {
-  static const navy = Color(0xFF10213F);
-  static const blue = Color(0xFF1746A2);
-  static const blueDark = Color(0xFF0B2F72);
-  static const buttonBlue = Color(0xFF0A3D9C);
-  static const buttonBlueDark = Color(0xFF062A75);
-  static const sky = Color(0xFFEEF5FF);
-  static const muted = Color(0xFF69768D);
-  static const line = Color(0xFFE3EAF4);
+  static const navy = Color(0xFF081446);
+  static const blue = Color(0xFF08358A);
+  static const blueDark = Color(0xFF062A6E);
+  static const blueBright = Color(0xFF1D5FD1);
+  static const buttonBlue = Color(0xFF08358A);
+  static const buttonBlueDark = Color(0xFF062A6E);
+  static const sky = Color(0xFFEAF6FF);
+  static const muted = Color(0xFF68728C);
+  static const line = Color(0xFFDCE8F5);
   static const gold = Color(0xFFF4B523);
   static const green = Color(0xFF14BC78);
+  // Mint used for ticks on dark blue panels, as on the web assessment section.
+  static const mint = Color(0xFF75E6B3);
   static const red = Color(0xFFE5484D);
   static const violet = Color(0xFF7859E8);
-  static const bg = Color(0xFFF4F7FC);
+  static const bg = Color(0xFFF6FBFF);
   static const card = Color(0xFFFFFFFF);
   static const placeholder = Color(0xFF9AA5BD);
-  static const cardBorder = Color(0xFFE9EEF6);
+  static const cardBorder = Color(0xFFDCE8F5);
   static const fieldFill = Color(0xFFF8FBFF);
   static const errorFill = Color(0xFFFDECEC);
   static const scorePoor = Color(0xFFE3262B);
