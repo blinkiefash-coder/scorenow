@@ -28,6 +28,7 @@ const ENQUIRY_PRODUCTS = {
   loan: { product: "Loan assistance", label: "Loan" },
   card: { product: "Credit card", label: "Credit card" },
   fd: { product: "Fixed deposit", label: "Fixed deposit" },
+  service_plan: { product: "Credit score repair", label: "Credit improvement plan" },
 } as const;
 
 type Goal = keyof typeof SCORE_BUILD_GOALS;
@@ -184,7 +185,8 @@ export const createProductEnquiry = async (userId: string, input: Record<string,
   if (!(category in ENQUIRY_PRODUCTS) || !provider || !name) {
     throw new ScoreBuildError("Choose a product to check eligibility.");
   }
-  const title = `Eligibility: ${name}`;
+  const isPlan = category === "service_plan";
+  const title = `${isPlan ? "Plan" : "Eligibility"}: ${name}`;
   return inTransaction(async (client) => {
     await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`customer-request:${userId}`]);
     // Tapping the same product again while it is still open returns the existing request.
@@ -195,7 +197,7 @@ export const createProductEnquiry = async (userId: string, input: Record<string,
     if (existing.rows[0]) return { id: existing.rows[0].id, duplicate: true };
     const leadId = await attachToLead(
       client, userId, ENQUIRY_PRODUCTS[category].product,
-      `Eligibility request from the mobile app: ${name} (${provider}).`, false,
+      isPlan ? `Plan request: ${name} (${provider}). Confirm scope, pricing and start date.` : `Eligibility request: ${name} (${provider}).`, false,
     );
     const id = await insertRequest(client, {
       userId, leadId, kind: "eligibility", title,

@@ -5825,3 +5825,23 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
 .customer-requests-summary strong { color: #08358a; font-size: 28px; font-weight: 800; line-height: 1.1; }
 .customer-requests-summary small { color: #68728c; font-size: 13px; font-weight: 600; }
 @media (max-width: 640px) { .customer-requests-summary { grid-template-columns: 1fr; } }
+
+.plan-selected { border: 2px solid #f4b400; background: #fffbea; border-radius: 16px; padding: 20px; margin: 4px 0 20px; display: grid; gap: 12px; }
+.plan-selected-kicker { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8a6200; }
+.plan-selected-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.plan-selected-head h3 { margin: 0; font-size: 22px; }
+.plan-selected-head strong { font-size: 26px; }
+.plan-selected ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.plan-selected li { display: flex; gap: 8px; align-items: flex-start; }
+.plan-selected li svg { width: 18px; height: 18px; color: #1f8f4e; flex: none; margin-top: 2px; }
+.plan-selected-note { display: flex; gap: 8px; margin: 0; font-size: 13px; color: #5b6475; }
+.plan-selected-note svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.plan-selected .button { justify-self: start; }
+
+.home-faq { max-width: 860px; text-align: center; }
+.home-faq h2 { margin: 8px 0 24px; }
+.home-faq-list { display: grid; gap: 10px; text-align: left; }
+.home-faq-list details { background: #fff; border: 1px solid #e3e8f2; border-radius: 12px; padding: 14px 18px; }
+.home-faq-list summary { cursor: pointer; font-weight: 700; }
+.home-faq-list p { margin: 10px 0 0; color: #5b6475; }
+.home-faq-more { margin-top: 20px; color: #5b6475; }

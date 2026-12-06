@@ -121,6 +121,13 @@ const supportCategories = [
   { id: 'billing', label: 'Billing/Payment', icon: CreditCard, color: '#9b59b6' },
 ]
 
+const faqLinkTarget = (label: string) =>
+  /improve|plan/i.test(label) ? '/guides/improve-credit-score'
+    : /enquir/i.test(label) ? '/guides/credit-enquiries'
+    : /factor|understand/i.test(label) ? '/guides/good-credit-score'
+    : /dashboard/i.test(label) ? '/dashboard'
+    : '#help-support'
+
 const helpFaqs = [
   {
     category: 'general',
@@ -527,7 +534,7 @@ function SiteFooter() {
       <div className="site-footer-cols">
         <section><h4>About</h4><ul><li><a href="/#contact">Contact us</a></li><li><a href="/#about">About us</a></li><li><a href="/partner/apply">Partner with us</a></li></ul></section>
         <section><h4>Services</h4><ul><li><a href="/#insights">Check credit score</a></li><li><a href="/#insights">Credit report</a></li><li><a href="/#services">Score improvement</a></li><li><a href="/#services">Dispute fixing</a></li></ul></section>
-        <section><h4>Help</h4><ul><li><a href="/#contact">Payments</a></li><li><a href="/refund-policy">Cancellation & refunds</a></li><li><a href="/#contact">FAQ</a></li><li><a href="/grievance">Report an issue</a></li></ul></section>
+        <section><h4>Help</h4><ul><li><a href="/#plans">Plans &amp; payments</a></li><li><a href="/refund-policy">Cancellation & refunds</a></li><li><a href="/#faq">FAQ</a></li><li><a href="/grievance">Report an issue</a></li></ul></section>
         <section><h4>Policies</h4><ul><li><a href="/terms">Terms &amp; conditions</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/refund-policy">Cancellation &amp; refund policy</a></li><li><a href="/disclaimer">Disclaimer</a></li><li><a href="/privacy#data-security">Security</a></li><li><a href="/grievance">Grievance redressal</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></section>
         <section className="site-footer-mail"><h4>Mail us</h4>
           <address>Tgs Consumer Services Private Limited,<br />Bapuji Nagar, Pani Tanki Lane<br />Bhubaneswar, Odisha – 751009<br />India</address>
@@ -543,7 +550,7 @@ function SiteFooter() {
         <div className="site-app" role="img" aria-label="Android app coming soon"><svg viewBox="0 0 24 24"><path d="M6 18c0 .55.45 1 1 1h1v3.5a1.5 1.5 0 0 0 3 0V19h2v3.5a1.5 1.5 0 0 0 3 0V19h1c.55 0 1-.45 1-1V8H6zM3.5 8A1.5 1.5 0 0 0 2 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 3.5 8zm17 0A1.5 1.5 0 0 0 19 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 20.5 8zm-4.97-5.84l1.3-1.3a.3.3 0 0 0-.42-.42l-1.48 1.48A5.5 5.5 0 0 0 12 1.5c-.96 0-1.86.25-2.65.72L7.87.74a.3.3 0 0 0-.42.42l1.3 1.3A5.48 5.48 0 0 0 6.5 7h11a5.48 5.48 0 0 0-1.97-4.84zM10 5H9V4h1zm5 0h-1V4h1z" fill="currentColor" /></svg><span><small>Coming soon</small><b>Android app</b></span></div>
         <div className="site-app" role="img" aria-label="iOS app coming soon"><svg viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701" fill="currentColor" /></svg><span><small>Coming soon</small><b>iOS app</b></span></div>
       </div>
-      <div className="site-footer-bottom"><div><a href="/partner/apply">Become a partner</a><a href="#">Advertise</a><a href="#">Gift cards</a><a href="/#contact">Help center</a><span>© 2026 Scorenow, a brand of Tgs Consumer Services Private Limited. All rights reserved.</span></div></div>
+      <div className="site-footer-bottom"><div><a href="/partner/apply">Become a partner</a><a href="mailto:info@scorenow.in?subject=Advertise%20with%20Scorenow">Advertise</a><a href="/#faq">Help center</a><span>© 2026 Scorenow, a brand of Tgs Consumer Services Private Limited. All rights reserved.</span></div></div>
     </footer>
   )
 }
@@ -1317,8 +1324,7 @@ function PlansSection() {
       <div className="container plans-heading"><p className="section-kicker">35% Launch Offer</p><h2>Choose the Support That <span>Fits Your Profile</span></h2><p>Limited-period pricing across all plans. The final service scope is confirmed after reviewing your credit profile.</p></div>
       <div className="container plans-grid">
         {servicePlans.map((plan) => {
-          const message = encodeURIComponent(`Hello Scorenow, I am interested in the ${plan.name} plan. Please share the recommended scope and pricing for my credit profile.`)
-          return <article className={plan.featured ? 'featured' : ''} key={plan.name}>{plan.featured && <span className="popular-label"><Star /> Most Popular</span>}<span className="discount-badge">35% OFF</span><p>Best for</p><h3>{plan.name}</h3><span className="plan-audience">{plan.audience}</span><ul>{plan.features.map((feature) => <li key={feature}><Check />{feature}</li>)}</ul><div className="plan-footer"><small>{plan.duration}</small><span className="original-price">{plan.originalPrice} + GST</span><strong>{plan.offerPrice} <small>+ GST</small></strong><a className="button button-primary" href={`https://wa.me/919114141011?text=${message}`} target="_blank" rel="noreferrer">Choose {plan.name}<ArrowRight /></a></div></article>
+          return <article className={plan.featured ? 'featured' : ''} key={plan.name}>{plan.featured && <span className="popular-label"><Star /> Most Popular</span>}<span className="discount-badge">35% OFF</span><p>Best for</p><h3>{plan.name}</h3><span className="plan-audience">{plan.audience}</span><ul>{plan.features.map((feature) => <li key={feature}><Check />{feature}</li>)}</ul><div className="plan-footer"><small>{plan.duration}</small><span className="original-price">{plan.originalPrice} + GST</span><strong>{plan.offerPrice} <small>+ GST</small></strong><a className="button button-primary" href={`/dashboard?service=${encodeURIComponent(plan.name)}#plans-services`}>Choose {plan.name}<ArrowRight /></a></div></article>
         })}
       </div>
       <div className="container subscription-panel" id="subscription">
@@ -1326,13 +1332,13 @@ function PlansSection() {
         <div className="subscription-pricing" aria-label="Scorenow subscription plans">
           {subscriptionPlans.map((plan) => {
             const price = formatRupees(plan.price)
-            return <article className={plan.featured ? 'featured' : ''} key={plan.id}>{plan.featured && <span className="subscription-popular">Most Popular</span>}<small>{formatSubscriptionDuration(plan.months)}</small><h4>{plan.name}</h4><strong>{price}</strong><span>{plan.note}</span><a className="button button-primary" href={`https://wa.me/919114141011?text=${encodeURIComponent(`Hello Scorenow, I would like to subscribe to the ${plan.name} plan for ${price}. Please share the next steps.`)}`} target="_blank" rel="noreferrer"><MessageCircle /> Subscribe</a></article>
+            return <article className={plan.featured ? 'featured' : ''} key={plan.id}>{plan.featured && <span className="subscription-popular">Most Popular</span>}<small>{formatSubscriptionDuration(plan.months)}</small><h4>{plan.name}</h4><strong>{price}</strong><span>{plan.note}</span><a className="button button-primary" href={`/dashboard?plan=${encodeURIComponent(plan.id)}#plans-services`}><Check /> Subscribe</a></article>
           })}
         </div>
         <div className="subscription-steps">
           {subscriptionSteps.map((step, index) => { const Icon = step.icon; return <article key={step.title}><span><Icon /></span><small>Step {index + 1}</small><strong>{step.title}</strong><p>{step.text}</p></article> })}
         </div>
-        <a className="button button-primary subscription-cta" href={`https://wa.me/919114141011?text=${encodeURIComponent('Hello Scorenow, I would like to start a subscription. Please help me choose a plan and confirm the scope, pricing, and start date.')}`} target="_blank" rel="noreferrer"><MessageCircle /> Start a subscription <ArrowRight /></a>
+        <a className="button button-primary subscription-cta" href="/dashboard#plans-services">Start a subscription <ArrowRight /></a>
       </div>
       <p className="plans-note container"><ShieldCheck /> No score outcome is guaranteed. Recommendations depend on your report, repayment behaviour, and bureau updates.</p>
       <div className="container inclusions-heading"><p className="section-kicker">Included Support</p><h3>What Our Plans Can Include</h3><p>Service tenure and included support vary by selected plan.</p></div>
@@ -2725,7 +2731,7 @@ type SubscriptionState = { plans: PlanOption[]; current: PlanPurchase | null; va
 
 const planDate = (value: string) => new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 
-function PlansPanel({ user, onLogout }: { user: AuthUser; onLogout: () => void }) {
+function PlansPanel({ user, onLogout, selectedPlanId }: { user: AuthUser; onLogout: () => void; selectedPlanId?: string }) {
   const [state, setState] = useState<SubscriptionState | null>(null)
   const [busyPlan, setBusyPlan] = useState<string | null>(null)
   const [notice, setNotice] = useState<{ tone: 'error' | 'success'; text: string } | null>(null)
@@ -2789,6 +2795,7 @@ function PlansPanel({ user, onLogout }: { user: AuthUser; onLogout: () => void }
 
   if (!state) return null
   const current = state.current
+  const selected = selectedPlanId ? state.plans.find((plan) => plan.id === selectedPlanId) : undefined
   return (
     <section className="dashboard-card plans-panel" id="my-plan">
       <div className="dashboard-card-heading"><strong>Your plan</strong><small><LockKeyhole /> Secure payment by Razorpay</small></div>
@@ -2796,6 +2803,13 @@ function PlansPanel({ user, onLogout }: { user: AuthUser; onLogout: () => void }
         ? <div className="plan-active"><span className="plan-badge"><Star /> Active</span><h3>{current.planName} plan</h3><p>Valid until <b>{planDate(state.validUntil ?? current.expiresAt)}</b> · started {planDate(current.startsAt)}</p></div>
         : <p className="plan-empty">You do not have an active plan. Choose one below to unlock ongoing score support.</p>}
       {notice && <p className={`dashboard-notice ${notice.tone === 'error' ? 'error' : 'info'}`} role="status">{notice.text}</p>}
+      {selected && <div className="plan-selected" role="region" aria-label="Your selected plan">
+        <span className="plan-selected-kicker">Your selected plan</span>
+        <div className="plan-selected-head"><div><h3>{selected.name}</h3><small>{formatSubscriptionDuration(selected.months)} · {selected.note}</small></div><strong>{formatRupees(selected.price)}</strong></div>
+        <ul>{selected.features.map((feature) => <li key={feature}><Check />{feature}</li>)}</ul>
+        <p className="plan-selected-note"><ShieldCheck /> {current ? `Your current plan runs until ${planDate(state.validUntil ?? current.expiresAt)}; this plan is queued after it.` : 'Your plan starts as soon as the payment is confirmed.'} No score outcome is guaranteed.</p>
+        <button type="button" className="button button-primary" disabled={busyPlan !== null} onClick={() => void subscribe(selected)}>{busyPlan === selected.id ? 'Starting…' : `Pay ${formatRupees(selected.price)} & activate`}</button>
+      </div>}
       <div className="plan-options">
         {state.plans.map((plan) => (
           <article className={plan.featured ? 'featured' : ''} key={plan.id}>
@@ -2821,6 +2835,52 @@ function PlansPanel({ user, onLogout }: { user: AuthUser; onLogout: () => void }
             .finally(current.done)
         }}
       />}
+    </section>
+  )
+}
+
+function PlanSelection({ user, onLogout, planId, serviceName, business }: { user: AuthUser; onLogout: () => void; planId: string; serviceName: string; business: string }) {
+  const content = useSiteContent()
+  const businessPrices = effectiveBusinessPrices(content)
+  const businessPlans = {
+    cmr: { name: 'Business CMR Improvement', duration: 'Six-month programme', audience: 'For businesses fixing their commercial credit report', originalPrice: `${businessPrices.cmr.original} ${businessPrices.cmr.suffix}`, offerPrice: businessPrices.cmr.offer, features: ['12 credit counselling sessions', '6 report reviews during the programme', 'Commercial report analysis', 'Error identification guidance', 'Issue-resolution roadmap', 'Senior credit expert access'] },
+    shield: { name: 'Credit Shield 360°', duration: '12-month membership', audience: 'For companies and promoters who want continuous monitoring', originalPrice: `${businessPrices.shield.original} ${businessPrices.shield.suffix}`, offerPrice: businessPrices.shield.offer, features: ['Commercial credit monitoring', 'Monthly CMR tracking and alerts', 'Director and partner credit monitoring', 'Quarterly credit health reviews', 'Dedicated senior credit expert', 'Funding readiness assessment'] },
+  } as const
+  const service = business in businessPlans ? businessPlans[business as keyof typeof businessPlans] : serviceName ? effectiveServicePlans(content).find((plan) => plan.name === serviceName) : undefined
+  const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle')
+  const [notice, setNotice] = useState('')
+  if (planId) return <PlansPanel user={user} onLogout={onLogout} selectedPlanId={planId} />
+  if (!service) return null
+  const request = async () => {
+    setState('sending')
+    setNotice('')
+    try {
+      const response = await fetch(`${apiUrl}/api/product-enquiries`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...authHeaders(user) },
+        body: JSON.stringify({ category: 'service_plan', provider: service.duration, name: business ? service.name : `${service.name} plan` }),
+      })
+      if (response.status === 401) { onLogout(); return }
+      const result = await response.json() as { message?: string }
+      if (!response.ok) throw new Error(result.message || 'Unable to send your request.')
+      setNotice(result.message || 'Request sent.')
+      setState('sent')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Unable to send your request.')
+      setState('idle')
+    }
+  }
+  return (
+    <section className="dashboard-card plans-panel" id="selected-service">
+      <div className="plan-selected" role="region" aria-label="Your selected plan">
+        <span className="plan-selected-kicker">Your selected plan</span>
+        <div className="plan-selected-head"><div><h3>{service.name}</h3><small>{service.duration} · {service.audience}</small></div><div><del>{service.originalPrice}</del> <strong>{service.offerPrice}</strong>{!business && <small> + GST</small>}</div></div>
+        <ul>{service.features.map((feature) => <li key={feature}><Check />{feature}</li>)}</ul>
+        <p className="plan-selected-note"><ShieldCheck /> An expert reviews your credit profile, confirms the final scope and price, and shares a payment link before any work starts. No score outcome is guaranteed.</p>
+        {notice && <p className={`dashboard-notice ${state === 'sent' ? 'info' : 'error'}`} role="status">{notice}</p>}
+        <button type="button" className="button button-primary" disabled={state !== 'idle'} onClick={() => void request()}>{state === 'sending' ? 'Sending…' : state === 'sent' ? 'Request sent' : `Request ${service.name}`}</button>
+        {state === 'sent' && <a className="button button-outline" href="/dashboard#help-support">Need help? Contact support</a>}
+      </div>
     </section>
   )
 }
@@ -2865,7 +2925,7 @@ function ProfileOnboarding({ user, onComplete, onLogout }: { user: AuthUser; onC
 
   return (
     <div className="dashboard-shell onboarding-shell">
-      <aside className="dashboard-sidebar"><Brand href="/" /><div className="dashboard-support"><span><ShieldCheck /></span><strong>Your details stay protected</strong><p>PAN is stored encrypted and only shared with the credit bureau you choose.</p><button type="button" onClick={onLogout}>Log Out <ArrowRight /></button></div></aside>
+      <aside className="dashboard-sidebar"><Brand href="/dashboard" /><div className="dashboard-support"><span><ShieldCheck /></span><strong>Your details stay protected</strong><p>PAN is stored encrypted and only shared with the credit bureau you choose.</p><button type="button" onClick={onLogout}>Log Out <ArrowRight /></button></div></aside>
       <main className="dashboard-main"><div className="onboarding-wrap"><div className="onboarding-intro"><span className="onboarding-kicker"><Sparkles /> Almost there</span><h1>Complete your credit profile</h1><p>We need these details to fetch your credit report from CIBIL, Equifax, or Experian.</p><div className="onboarding-steps"><span className="active"><b>1</b>Profile details</span><span><b>2</b>Choose bureau &amp; pay</span><span><b>3</b>Credit dashboard</span></div></div><form className="onboarding-form" onSubmit={submitProfile}><div className="onboarding-form-heading"><span><FileCheck2 /></span><div><h2>Verify your identity</h2><p>Use the details exactly as they appear on your PAN card.</p></div></div><div className="onboarding-form-grid"><label><span>Name as per PAN *</span><input name="nameAsPerPan" required minLength={2} placeholder="Enter your full name" autoComplete="name" /></label><label><span>PAN number *</span><input name="pan" required pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]" placeholder="ABCDE1234F" autoCapitalize="characters" /></label><label><span>Date of birth *</span><input name="dateOfBirth" type="date" required /></label><label><span>Gender *</span><select name="gender" required defaultValue=""><option value="" disabled>Select gender</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label><label className="field-wide"><span>Address *</span><input name="addressLine1" required placeholder="House number and street" autoComplete="street-address" /></label><label><span>City *</span><input name="city" required placeholder="Your city" autoComplete="address-level2" /></label><label><span>State *</span><select name="state" required defaultValue=""><option value="" disabled>Select state</option>{indianStates.map((state) => <option key={state}>{state}</option>)}</select></label><label><span>PIN code *</span><input name="pincode" required inputMode="numeric" pattern="[0-9]{6}" placeholder="6-digit PIN" autoComplete="postal-code" /></label>{!user.email && <label className="field-wide"><span>Email address *</span><input name="email" type="email" required placeholder="you@example.com" autoComplete="email" /></label>}</div><label className="onboarding-consent"><input type="checkbox" required /><span>I agree to let Scorenow share these details with the credit bureau I choose to fetch my credit report.</span></label>{error && <p className="auth-error">{error}</p>}<button className="button button-primary onboarding-submit" type="submit" disabled={saving}>{saving ? 'Saving profile…' : <>Save Profile &amp; Continue <ArrowRight /></>}</button></form></div></main>
     </div>
   )
@@ -3166,6 +3226,9 @@ function DashboardPage({ user, onLogout }: { user: AuthUser; onLogout: () => voi
   const standalonePages: Record<string, DashboardPage> = { '#score-predictor': 'predictor', '#loan-payment': 'loans', '#fixed-deposits': 'fd', '#credit-cards': 'cards', '#payments-invoices': 'payments', '#plans-services': 'plans', '#health-assessment': 'health', '#settings': 'settings' }
   const initialHash = standalonePages[window.location.hash] ? window.location.hash : '#dashboard-overview'
   const [activeNav, setActiveNav] = useState(initialHash)
+  const planParam = new URLSearchParams(window.location.search).get('plan') ?? ''
+  const serviceParam = new URLSearchParams(window.location.search).get('service') ?? ''
+  const businessParam = new URLSearchParams(window.location.search).get('business') ?? ''
   const [page, setPage] = useState<DashboardPage>(standalonePages[initialHash] ?? 'overview')
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => (localStorage.getItem('scorenow-dashboard-theme') === 'dark' ? 'dark' : 'light'))
@@ -3525,7 +3588,7 @@ function DashboardPage({ user, onLogout }: { user: AuthUser; onLogout: () => voi
           {page === 'predictor' ? <div className="dashboard-score-predictor"><CreditScoreEstimator onGetReportReview={(event) => openNav(event, '#health-assessment')} /></div> : page === 'loans' ? <LoanPaymentPage user={user} report={activeReport} onGetReport={() => setPage('overview')} /> : page === 'fd' ? <FixedDepositsPage /> : page === 'cards' ? <CreditCardsPage /> : page === 'payments' ? <section className="dashboard-card" id="payments-invoices">
             <div className="dashboard-card-heading"><strong>Payments and invoices</strong><small>Your past orders and receipts</small></div>
             <CustomerPaymentsPanel token={user.token} onBrowsePlans={() => { setActiveNav('#plans-services'); window.history.replaceState(null, '', '#plans-services'); setPage('plans'); window.scrollTo({ top: 0 }) }} />
-          </section> : page === 'plans' ? <PlansServicesPage /> : page === 'health' ? <section className="dashboard-card" id="health-assessment">
+          </section> : page === 'plans' ? <>{(planParam || serviceParam || businessParam) && <PlanSelection user={user} onLogout={onLogout} planId={planParam} serviceName={serviceParam} business={businessParam} />}<PlansServicesPage /></> : page === 'health' ? <section className="dashboard-card" id="health-assessment">
             <div className="dashboard-card-heading"><strong>Request a health assessment</strong><small>Our team reviews every request</small></div>
             <HealthAssessmentForm user={{ id: user.id, fullName: user.full_name, mobile: user.mobile, email: user.email ?? undefined }} token={user.token} />
           </section> : page === 'settings' ? <article className="dashboard-card account-card" id="settings">
@@ -3817,7 +3880,7 @@ function DashboardPage({ user, onLogout }: { user: AuthUser; onLogout: () => voi
                                     <small>Related:</small>
                                     <div className="faq-link-buttons">
                                       {faq.relatedLinks.map((link) => (
-                                        <a href="#" key={link} className="faq-link-btn">{link} <ArrowRight size={12} /></a>
+                                        <a href={faqLinkTarget(link)} key={link} className="faq-link-btn">{link} <ArrowRight size={12} /></a>
                                       ))}
                                     </div>
                                   </div>
@@ -4065,6 +4128,14 @@ function HomePage() {
           </div>
         </section>
 
+        <section className="section" id="faq">
+          <div className="container home-faq">
+            <p className="section-kicker">Help centre</p><h2>Frequently asked <span>questions</span></h2>
+            <div className="home-faq-list">{helpFaqs.map((faq) => <details key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div>
+            <p className="home-faq-more">Still need help? Write to <a href="mailto:info@scorenow.in">info@scorenow.in</a> or call <a href="tel:+919114141011">+91 91141 41011</a>.</p>
+          </div>
+        </section>
+
         <section className="about-section section reveal-section" id="about" data-reveal>
           <div className="container about-grid">
             <div><p className="section-kicker">About Scorenow</p><h2>Credit guidance that stays <span>clear and practical.</span></h2></div>
@@ -4109,7 +4180,6 @@ function BusinessPage() {
   const { user, logout, requireLogin, openAuth, authModal } = useLoginGate()
   const businessPrices = effectiveBusinessPrices(useSiteContent())
   const businessMessage = encodeURIComponent('Hello Scorenow, I would like to discuss the Business CMR Improvement Programme.')
-  const shieldMessage = encodeURIComponent('Hello Scorenow, I would like to discuss the Credit Shield 360 annual business membership.')
 
   return (
     <div className="site-shell business-page">
@@ -4138,8 +4208,8 @@ function BusinessPage() {
         <section className="business-plans-section section" id="business-plans">
           <div className="container plans-heading"><p className="section-kicker">Business Credit Plans</p><h2>CMR Support Built for <span>Growing Businesses</span></h2><p>Choose a structured improvement programme or request a custom advisory scope for complex profiles.</p></div>
           <div className="container business-plan-grid">
-            <article className="business-plan-featured"><span className="popular-label"><Star /> CMR Programme</span><span className="business-discount">35% OFF</span><div className="business-plan-heading"><div><small>Six-month programme</small><h3>Business CMR Improvement</h3><p>Credit counselling, issue-resolution guidance, and CMR improvement support for funding readiness.</p></div><div><span>Launch offer</span><del>{businessPrices.cmr.original} {businessPrices.cmr.suffix}</del><strong>{businessPrices.cmr.offer} <small>{businessPrices.cmr.suffix}</small></strong><a className="button button-primary" href={`https://wa.me/919114141011?text=${businessMessage}`} target="_blank" rel="noreferrer">Choose CMR Plan <ArrowRight /></a></div></div><div className="business-plan-details"><div><h4>What’s included</h4><ul><li><Check />12 credit counselling sessions</li><li><Check />6 report reviews during programme</li><li><Check />Commercial report analysis</li><li><Check />Error identification guidance</li></ul></div><div><h4>Dedicated support</h4><ul><li><Check />Issue-resolution roadmap</li><li><Check />Senior credit expert access</li><li><Check />CMR improvement programme</li><li><Check />Financial health check</li></ul></div></div></article>
-            <article className="enterprise-plan"><span className="business-discount">35% OFF</span><span><ShieldCheck /></span><small>12-month membership</small><h3>Credit Shield 360°</h3><p>Continuous business and promoter credit monitoring designed to keep your company funding-ready throughout the year.</p><ul><li><Check />Commercial credit monitoring</li><li><Check />Monthly CMR tracking and alerts</li><li><Check />Director and partner credit monitoring</li><li><Check />Quarterly credit health reviews</li><li><Check />Dedicated senior credit expert</li><li><Check />Funding readiness assessment</li></ul><div className="enterprise-price"><del>{businessPrices.shield.original} {businessPrices.shield.suffix}</del><strong>{businessPrices.shield.offer} <small>{businessPrices.shield.suffix}</small></strong></div><a className="button button-outline" href={`https://wa.me/919114141011?text=${shieldMessage}`} target="_blank" rel="noreferrer">Choose Credit Shield <ArrowRight /></a></article>
+            <article className="business-plan-featured"><span className="popular-label"><Star /> CMR Programme</span><span className="business-discount">35% OFF</span><div className="business-plan-heading"><div><small>Six-month programme</small><h3>Business CMR Improvement</h3><p>Credit counselling, issue-resolution guidance, and CMR improvement support for funding readiness.</p></div><div><span>Launch offer</span><del>{businessPrices.cmr.original} {businessPrices.cmr.suffix}</del><strong>{businessPrices.cmr.offer} <small>{businessPrices.cmr.suffix}</small></strong><a className="button button-primary" href="/dashboard?business=cmr#plans-services">Choose CMR Plan <ArrowRight /></a></div></div><div className="business-plan-details"><div><h4>What’s included</h4><ul><li><Check />12 credit counselling sessions</li><li><Check />6 report reviews during programme</li><li><Check />Commercial report analysis</li><li><Check />Error identification guidance</li></ul></div><div><h4>Dedicated support</h4><ul><li><Check />Issue-resolution roadmap</li><li><Check />Senior credit expert access</li><li><Check />CMR improvement programme</li><li><Check />Financial health check</li></ul></div></div></article>
+            <article className="enterprise-plan"><span className="business-discount">35% OFF</span><span><ShieldCheck /></span><small>12-month membership</small><h3>Credit Shield 360°</h3><p>Continuous business and promoter credit monitoring designed to keep your company funding-ready throughout the year.</p><ul><li><Check />Commercial credit monitoring</li><li><Check />Monthly CMR tracking and alerts</li><li><Check />Director and partner credit monitoring</li><li><Check />Quarterly credit health reviews</li><li><Check />Dedicated senior credit expert</li><li><Check />Funding readiness assessment</li></ul><div className="enterprise-price"><del>{businessPrices.shield.original} {businessPrices.shield.suffix}</del><strong>{businessPrices.shield.offer} <small>{businessPrices.shield.suffix}</small></strong></div><a className="button button-outline" href="/dashboard?business=shield#plans-services">Choose Credit Shield <ArrowRight /></a></article>
           </div>
         </section>
 
@@ -4175,7 +4245,7 @@ function DashboardRoute() {
   }, [user, requireLogin])
   if (!user) return <>
     <main className="guide-not-found">
-      <Brand href="/" />
+      <Brand href="/dashboard" />
       <h1>Sign in required</h1>
       <p>Your dashboard is private. Sign in to see your credit reports and account details.</p>
       <div className="not-found-actions">
@@ -5423,13 +5493,13 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   return (
     <main className={`admin-shell${isAgentShell ? ' agent-shell' : ''}`}>
       {isAgentShell ? <header className="agent-top">
-        <a className="agent-brand" href="/"><img src="/scorenow-logo-2026-transparent.png" alt="Scorenow – Improve Your Credit Score" /></a>
+        <a className="agent-brand" href={window.location.pathname}><img src="/scorenow-logo-2026-transparent.png" alt="Scorenow – Improve Your Credit Score" /></a>
         <nav className="agent-pills" aria-label="Agent sections">
           {agentPills.map((pill) => <button key={pill.key} type="button" className={pill.active ? 'on' : ''} aria-current={pill.active ? 'page' : undefined} onClick={pill.onClick}>{pill.label}{Boolean(pill.badge) && <em>{pill.badge}</em>}</button>)}
         </nav>
         <div className="agent-desk"><b>Agent desk</b><span>{agentAccess.label || adminId}</span></div>
         <button className="agent-signout" type="button" onClick={() => void signOut()}><LockKeyhole /> Sign out</button>
-      </header> : <header className="admin-header"><Brand href="/" />{authState === 'signed-in' && serviceMode && (serviceMode.paymentsMode === 'simulated' || serviceMode.demoMode) && <span className="admin-mode-badge" title="Payments or reports are not live. Revenue and reports shown may be test data."><AlertTriangle /> Test mode{serviceMode.paymentsMode === 'simulated' ? ' · simulated payments' : ''}{serviceMode.demoMode ? ' · demo reports' : ''}</span>}<div><span>SECURE OPERATIONS</span><strong>{authState === 'signed-in' ? adminId : 'Administrator access'}</strong></div>{authState === 'signed-in' && <button className="button button-outline" type="button" onClick={() => void signOut()}><LockKeyhole /> Sign out</button>}</header>}
+      </header> : <header className="admin-header"><Brand href={window.location.pathname} />{authState === 'signed-in' && serviceMode && (serviceMode.paymentsMode === 'simulated' || serviceMode.demoMode) && <span className="admin-mode-badge" title="Payments or reports are not live. Revenue and reports shown may be test data."><AlertTriangle /> Test mode{serviceMode.paymentsMode === 'simulated' ? ' · simulated payments' : ''}{serviceMode.demoMode ? ' · demo reports' : ''}</span>}<div><span>SECURE OPERATIONS</span><strong>{authState === 'signed-in' ? adminId : 'Administrator access'}</strong></div>{authState === 'signed-in' && <button className="button button-outline" type="button" onClick={() => void signOut()}><LockKeyhole /> Sign out</button>}</header>}
       {authState === 'signed-out' ? <section className="admin-login-wrap">
         {teamInviteToken ? <>
           <div className="admin-heading"><span>ADMIN INVITATION</span><h1>Set up your admin account</h1><p>Create your private password and 6-digit PIN to accept this one-time invitation.</p></div>
@@ -5915,6 +5985,17 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
 
 function App() {
   const pathname = window.location.pathname.replace(/\/$/, '')
+  // Arriving from another page (e.g. a footer link) lands on the hash target once its section has rendered.
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1))
+    if (!id) return
+    let attempts = 0
+    const timer = window.setInterval(() => {
+      const target = document.getElementById(id)
+      if (target) { target.scrollIntoView(); window.clearInterval(timer) } else if (++attempts > 20) window.clearInterval(timer)
+    }, 150)
+    return () => window.clearInterval(timer)
+  }, [pathname])
   const guideSlug = pathname.startsWith('/guides/') ? pathname.slice('/guides/'.length) : ''
   const currentGuide = creditGuides[guideSlug as CreditGuideSlug]
   const legalDocument = legalDocumentForPath(pathname)
