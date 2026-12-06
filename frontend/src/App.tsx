@@ -532,7 +532,7 @@ function SiteFooter() {
       `}</style>
 
       <div className="site-footer-cols">
-        <section><h4>About</h4><ul><li><a href="/#contact">Contact us</a></li><li><a href="/#about">About us</a></li><li><a href="/partner/apply">Partner with us</a></li></ul></section>
+        <section><h4>About</h4><ul><li><a href="/contact">Contact us</a></li><li><a href="/about">About us</a></li><li><a href="/partner/apply">Partner with us</a></li></ul></section>
         <section><h4>Services</h4><ul><li><a href="/#insights">Check credit score</a></li><li><a href="/#insights">Credit report</a></li><li><a href="/#services">Score improvement</a></li><li><a href="/#services">Dispute fixing</a></li></ul></section>
         <section><h4>Help</h4><ul><li><a href="/#plans">Plans &amp; payments</a></li><li><a href="/refund-policy">Cancellation & refunds</a></li><li><a href="/#faq">FAQ</a></li><li><a href="/grievance">Report an issue</a></li></ul></section>
         <section><h4>Policies</h4><ul><li><a href="/terms">Terms &amp; conditions</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/refund-policy">Cancellation &amp; refund policy</a></li><li><a href="/disclaimer">Disclaimer</a></li><li><a href="/privacy#data-security">Security</a></li><li><a href="/grievance">Grievance redressal</a></li><li><a href="/sitemap.xml">Sitemap</a></li></ul></section>
@@ -3026,6 +3026,57 @@ const guideProductOptions = [
   },
 ]
 
+function InfoPage({ kind }: { kind: 'about' | 'contact' }) {
+  const isAbout = kind === 'about'
+  return (
+    <div className="site-shell legal-page">
+      <header className="site-header">
+        <div className="nav-wrap">
+          <Brand href="/" />
+          <a className="guide-back-link" href="/"><ArrowLeft /> Back to home</a>
+        </div>
+      </header>
+      <main className="legal-main">
+        <div className="legal-wrap">
+          <nav className="legal-tabs" aria-label="Company">
+            <a href="/about" className={isAbout ? 'active' : ''} aria-current={isAbout ? 'page' : undefined}>About us</a>
+            <a href="/contact" className={!isAbout ? 'active' : ''} aria-current={!isAbout ? 'page' : undefined}>Contact us</a>
+          </nav>
+          <article className="legal-article">
+            {isAbout ? <>
+              <header className="legal-title">
+                <p className="section-kicker">About Scorenow</p>
+                <h1>Credit guidance that stays clear and practical.</h1>
+                <p>Scorenow helps individuals and businesses understand credit reports, spot what needs attention and take informed steps toward a healthier credit profile.</p>
+              </header>
+              <section className="legal-section"><h2>What we do</h2><ul><li>Credit report review across CIBIL, Experian, Equifax and CRIF High Mark.</li><li>Dispute and error-correction guidance.</li><li>Score improvement plans and loan-readiness support.</li><li>Commercial (CMR) report guidance for businesses.</li></ul></section>
+              <section className="legal-section"><h2>How we work</h2><p>We focus on transparent guidance, data privacy and practical actions. Credit outcomes depend on each person's report and financial behaviour, so we never promise instant or guaranteed score changes.</p></section>
+              <section className="legal-section"><h2>Your data</h2><p>PAN details are stored encrypted and shared only with the credit bureau you choose. Read our <a href="/privacy">Privacy policy</a> for details.</p></section>
+              <section className="legal-section"><h2>Work with us</h2><p>Want to grow with Scorenow in your city? <a href="/partner/apply">Become a partner</a>, or <a href="/contact">talk to our team</a>.</p></section>
+            </> : <>
+              <header className="legal-title">
+                <p className="section-kicker">Contact</p>
+                <h1>Contact us</h1>
+                <p>Reach our team for help with your report, plans or payments. We are available Mon–Sat, 10 AM – 7 PM.</p>
+              </header>
+              <section className="legal-section"><h2>Talk to us</h2><ul>
+                <li>Call: <a href={company.phoneHref}>{company.phone}</a></li>
+                <li>WhatsApp: <a href="https://wa.me/919114141011" target="_blank" rel="noreferrer">{company.phone}</a></li>
+                <li>Email: <a href={`mailto:${company.email}`}>{company.email}</a></li>
+                <li>Already a customer? Open a ticket from <a href="/dashboard#help-support">Help &amp; support</a> in your dashboard.</li>
+              </ul></section>
+              <section className="legal-section"><h2>Correspondence address</h2><p>{company.legalName}, {company.correspondenceAddress}</p></section>
+              <section className="legal-section"><h2>Registered office</h2><p>{company.registeredOffice}</p><p>CIN: {company.cin}</p></section>
+              <section className="legal-section"><h2>Complaints</h2><p>To report an issue, use our <a href="/grievance">Grievance redressal</a> page.</p></section>
+            </>}
+          </article>
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
+  )
+}
+
 function LegalPage({ document: legal }: { document: LegalDocument }) {
   return (
     <div className="site-shell legal-page">
@@ -4008,8 +4059,8 @@ function HomePage() {
               <a href="#plans" onClick={closeMenu}>Plans</a>
               <a href="#subscription" onClick={closeMenu}>Subscription</a>
               <a href="/business" onClick={closeMenu}>For Businesses</a>
-              <a href="#about" onClick={closeMenu}>About Us</a>
-              <a href="#contact" onClick={closeMenu}>Contact</a>
+              <a href="/about" onClick={closeMenu}>About Us</a>
+              <a href="/contact" onClick={closeMenu}>Contact</a>
               <a className="button button-primary nav-cta" href="#personal-assessment" onClick={closeMenu}>Free Assessment <ArrowRight /></a>
             </nav>
             <AuthAvatarButton user={user} onClick={openAuth} onLogout={logout} />
@@ -4035,7 +4086,7 @@ function HomePage() {
                 <div><span className="mini-icon blue"><Users /></span><strong>Expert<br />Guidance</strong></div>
               </div>
               <div className="hero-actions">
-                <a className="button button-outline" href="#contact"><Headphones /> Talk to an Expert <ArrowRight /></a>
+                <a className="button button-outline" href="/contact"><Headphones /> Talk to an Expert <ArrowRight /></a>
                 <a className="text-link" href="#how-it-works">View How It Works <ArrowRight /></a>
                 <a className="text-link" href="#score-estimator">Estimate My Score <ArrowRight /></a>
               </div>
@@ -4139,7 +4190,7 @@ function HomePage() {
         <section className="about-section section reveal-section" id="about" data-reveal>
           <div className="container about-grid">
             <div><p className="section-kicker">About Scorenow</p><h2>Credit guidance that stays <span>clear and practical.</span></h2></div>
-            <div className="about-copy"><p>Scorenow helps individuals and businesses understand credit reports, identify areas that need attention, and take informed steps toward a healthier credit profile.</p><p>We focus on transparent guidance, data privacy, and practical actions. Credit outcomes depend on each person's report and financial behaviour, so we never promise instant or guaranteed score changes.</p><a className="text-link" href="#contact">Speak with our team <ArrowRight /></a></div>
+            <div className="about-copy"><p>Scorenow helps individuals and businesses understand credit reports, identify areas that need attention, and take informed steps toward a healthier credit profile.</p><p>We focus on transparent guidance, data privacy, and practical actions. Credit outcomes depend on each person's report and financial behaviour, so we never promise instant or guaranteed score changes.</p><a className="text-link" href="/about">Learn more about us <ArrowRight /></a></div>
           </div>
         </section>
 
@@ -4188,7 +4239,7 @@ function BusinessPage() {
           <Brand href="/" />
           <div className="nav-right">
             <nav className={menuOpen ? 'nav-links open' : 'nav-links'} aria-label="Business navigation">
-              <a href="/">Home</a><a href="/#personal-assessment">For Individuals</a><a className="active" href="/business">For Businesses</a><a href="#business-plans">Business Plans</a><a href="/#about">About Us</a><a href="/#contact">Contact</a><a className="button button-primary nav-cta" href="#business-assessment">Free Assessment <ArrowRight /></a>
+              <a href="/">Home</a><a href="/#personal-assessment">For Individuals</a><a className="active" href="/business">For Businesses</a><a href="#business-plans">Business Plans</a><a href="/about">About Us</a><a href="/contact">Contact</a><a className="button button-primary nav-cta" href="#business-assessment">Free Assessment <ArrowRight /></a>
             </nav>
             <AuthAvatarButton user={user} onClick={openAuth} onLogout={logout} />
             <button className="menu-button" type="button" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}>{menuOpen ? <X /> : <Menu />}</button>
@@ -5999,7 +6050,7 @@ function App() {
   const guideSlug = pathname.startsWith('/guides/') ? pathname.slice('/guides/'.length) : ''
   const currentGuide = creditGuides[guideSlug as CreditGuideSlug]
   const legalDocument = legalDocumentForPath(pathname)
-  const isKnownPath = ['', '/index.html', '/business', '/creditscore', '/dashboard', '/partner/apply'].includes(pathname) ||
+  const isKnownPath = ['', '/index.html', '/business', '/creditscore', '/dashboard', '/partner/apply', '/about', '/contact'].includes(pathname) ||
     pathname.startsWith('/guides/') || Boolean(legalDocument) || portalForPath(pathname) !== null
   useEffect(() => {
     if (!isKnownPath) {
@@ -6011,7 +6062,8 @@ function App() {
     const isCreditScorePage = pathname === '/creditscore'
     const isAdminPage = portalForPath(pathname) !== null
     const isPartnerApplyPage = pathname === '/partner/apply'
-    const title = legalDocument
+    const infoTitle = pathname === '/about' ? 'About Us | Scorenow' : pathname === '/contact' ? 'Contact Us | Scorenow' : ''
+    const title = infoTitle ? infoTitle : legalDocument
       ? `${legalDocument.title} | Scorenow`
       : currentGuide
       ? `${currentGuide.title} | Scorenow`
@@ -6059,6 +6111,7 @@ function App() {
   if (pathname === '/creditscore') return <CreditScorePage />
   if (pathname === '/dashboard') return <DashboardRoute />
   if (pathname === '/partner/apply') return <PartnerApply />
+  if (pathname === '/about' || pathname === '/contact') return <InfoPage kind={pathname === '/about' ? 'about' : 'contact'} />
   const adminPortal = portalForPath(pathname)
   if (adminPortal) return <AdminPage portal={adminPortal} />
   if (legalDocument) return <LegalPage document={legalDocument} />
