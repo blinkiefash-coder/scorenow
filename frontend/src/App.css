@@ -5215,7 +5215,7 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 6
 .legal-section p { margin: 0 0 10px; font-size: 15px; }
 .legal-section ul { margin: 0; padding-left: 22px; font-size: 15px; }
 .legal-section li { margin-bottom: 6px; }
-.legal-contact { display: grid; gap: 4px; margin-top: 32px; padding-top: 20px; border-top: 1px solid #e1e7f4; color: var(--muted); font-size: 14px; }
+.legal-contact, footer.legal-contact { display: grid; gap: 4px; margin-top: 32px; padding: 20px 0 0; background: transparent; border-top: 1px solid #e1e7f4; color: var(--muted); font-size: 14px; }
 .legal-contact strong { color: var(--navy); }
 .legal-contact a { color: var(--blue); font-weight: 600; }
 @media (max-width: 600px) {
