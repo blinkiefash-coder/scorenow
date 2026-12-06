@@ -536,7 +536,7 @@ function SiteFooter() {
       <div className="site-footer-cols">
         <section><h4>About</h4><ul><li><a href="/contact">Contact us</a></li><li><a href="/about">About us</a></li><li><a href="/partner/apply">Partner with us</a></li></ul></section>
         <section><h4>Services</h4><ul><li><a href="/#insights">Check credit score</a></li><li><a href="/#insights">Credit report</a></li><li><a href="/#services">Score improvement</a></li><li><a href="/#services">Dispute fixing</a></li></ul></section>
-        <section><h4>Help</h4><ul><li><a href="/#plans">Plans &amp; payments</a></li><li><a href="/refund-policy">Cancellation & refunds</a></li><li><a href="/#faq">FAQ</a></li><li><a href="/grievance">Report an issue</a></li></ul></section>
+        <section><h4>Help</h4><ul><li><a href="/#plans">Plans &amp; payments</a></li><li><a href="/refund-policy">Cancellation & refunds</a></li><li><a href="/#faq">FAQ</a></li><li><a href="/dashboard?ticket=report#help-support">Report an issue</a></li></ul></section>
         <section><h4>Policies</h4><ul><li><a href="/terms">Terms &amp; conditions</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/refund-policy">Cancellation &amp; refund policy</a></li><li><a href="/disclaimer">Disclaimer</a></li><li><a href="/security">Security</a></li><li><a href="/grievance">Grievance redressal</a></li></ul></section>
         <section className="site-footer-mail"><h4>Mail us</h4>
           <address>Tgs Consumer Services Private Limited,<br />Bapuji Nagar, Pani Tanki Lane<br />Bhubaneswar, Odisha – 751009<br />India</address>
