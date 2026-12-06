@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:scorenow_mobile/core/api.dart';
 import 'package:scorenow_mobile/core/app_services.dart';
@@ -173,6 +174,8 @@ class _BuildScoreScreenState extends State<BuildScoreScreen> {
       ),
       children: [
         const _Intro(),
+        const SizedBox(height: 12),
+        const _LiveChatCard(),
         const SizedBox(height: 20),
         if (_loading)
           const Padding(
@@ -342,6 +345,79 @@ class _Intro extends StatelessWidget {
             height: 84,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LiveChatCard extends StatelessWidget {
+  const _LiveChatCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      onTap: () => context.push('/expert-chat'),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.blue, width: 1.4),
+          boxShadow: AppShadow.card,
+        ),
+        child: Row(
+          children: [
+            Stack(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: const BoxDecoration(
+                    color: AppColors.sky,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.forum_rounded, color: AppColors.blue),
+                ),
+                Positioned(
+                  right: 1,
+                  top: 1,
+                  child: Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: AppColors.green,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Chat live with an expert',
+                    style: TextStyle(
+                      color: AppColors.navy,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Ask anything about your score or report. Our team replies here.',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.blue),
+          ],
+        ),
       ),
     );
   }
@@ -524,6 +600,12 @@ class _OpenRequest extends StatelessWidget {
               current: i == current,
               last: i == _statusSteps.length - 1,
             ),
+          const SizedBox(height: 14),
+          AppButton(
+            label: 'Chat with your expert',
+            variant: AppButtonVariant.outline,
+            onPressed: () => context.push('/expert-chat'),
+          ),
         ],
       ),
     );

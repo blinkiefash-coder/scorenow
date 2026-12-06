@@ -145,3 +145,32 @@ export const createScoreBuildRequest = async (userId: string, input: Record<stri
     client.release();
   }
 };
+
+// Opens (or reuses) the customer's live chat with the Scorenow team. When the customer has an assigned
+// agent or partner, the chat is routed to them; otherwise it waits in the shared staff inbox.
+export const openScoreBuildChat = async (userId: string) => {
+  const existing = await pool.query<{ id: string }>(
+    `SELECT id FROM neha_conversations WHERE customer_id = $1 AND status IN ('open', 'pending')
+      ORDER BY created_at DESC LIMIT 1`,
+    [userId],
+  );
+  if (existing.rows[0]) return existing.rows[0].id;
+
+  const owner = (await pool.query<{ email: string; role: string }>(
+    `SELECT a.email, a.role FROM customer_assignments ca
+       JOIN admin_accounts a ON LOWER(a.email) = LOWER(ca.owner_email) AND a.status = 'active'
+      WHERE ca.user_id = $1 AND a.role IN ('agent', 'partner')`,
+    [userId],
+  )).rows[0];
+  const created = await pool.query<{ id: string }>(
+    `INSERT INTO neha_conversations (customer_id, status, assigned_to_id, assigned_to_role)
+     VALUES ($1, 'open', $2, $3) RETURNING id`,
+    [userId, owner?.email ?? null, owner ? (owner.role === "partner" ? "partner" : "admin") : null],
+  );
+  const id = created.rows[0].id;
+  await pool.query(
+    `INSERT INTO neha_messages (conversation_id, sender_type, sender_name, message) VALUES ($1, 'system', 'Scorenow', $2)`,
+    [id, "You are chatting with the Scorenow credit team. An expert will reply here shortly."],
+  );
+  return id;
+};

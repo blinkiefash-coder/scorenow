@@ -2967,12 +2967,15 @@ export const saveNehaMessage = async (conversationId, senderId, senderType, send
      RETURNING id, conversation_id, sender_id, sender_type, sender_name, message, created_at`, [conversationId, senderId ?? null, senderType, senderName, message]);
     return rows[0] ?? null;
 };
-export const getNehaMessages = async (conversationId, limit = 50) => {
-    const { rows } = await pool.query(`SELECT id, conversation_id, sender_id, sender_type, sender_name, message, created_at
-     FROM neha_messages
-     WHERE conversation_id = $1
-     ORDER BY created_at ASC
-     LIMIT $2`, [conversationId, limit]);
+// Latest messages, returned oldest first so chats read top to bottom.
+export const getNehaMessages = async (conversationId, limit = 200) => {
+    const { rows } = await pool.query(`SELECT * FROM (
+       SELECT id, conversation_id, sender_id, sender_type, sender_name, message, created_at
+       FROM neha_messages
+       WHERE conversation_id = $1
+       ORDER BY created_at DESC
+       LIMIT $2
+     ) latest ORDER BY created_at ASC`, [conversationId, limit]);
     return rows;
 };
 export const updateAgentStatus = async (agentId, agentName, agentRole, status) => {

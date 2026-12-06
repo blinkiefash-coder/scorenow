@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:scorenow_mobile/core/theme.dart';
 
 class _TabItem {
@@ -14,14 +15,21 @@ const _items = [
   _TabItem('Credit Score', Icons.speed_outlined, Icons.speed_rounded),
   _TabItem(
     'Build Score',
-    Icons.trending_up_outlined,
-    Icons.trending_up_rounded,
+    Icons.rocket_launch_outlined,
+    Icons.rocket_launch_rounded,
   ),
-  _TabItem('Payments', Icons.payments_outlined, Icons.payments_rounded),
+  _TabItem(
+    'Payments',
+    Icons.account_balance_wallet_outlined,
+    Icons.account_balance_wallet_rounded,
+  ),
   _TabItem('Profile', Icons.person_outline_rounded, Icons.person_rounded),
 ];
 
-const _idleTint = Color(0xFF8D98A9);
+// Build Score is the raised centre action.
+const _featuredIndex = 2;
+const _idleTint = Color(0xFF8A94A8);
+const _barHeight = 66.0;
 
 class CustomerTabBar extends StatelessWidget {
   const CustomerTabBar({
@@ -37,35 +45,44 @@ class CustomerTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Container(
-      height: 64 + bottomInset,
-      padding: EdgeInsets.only(
-        top: 7,
-        bottom: bottomInset < 8 ? 8 : bottomInset,
-      ),
-      decoration: BoxDecoration(
+      height: _barHeight + bottomInset,
+      padding: EdgeInsets.only(bottom: bottomInset),
+      decoration: const BoxDecoration(
         color: Colors.white,
-        border: const Border(top: BorderSide(color: AppColors.line)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
         boxShadow: [
           BoxShadow(
-            color: const Color(0x1417315F),
-            blurRadius: 20,
-            offset: const Offset(0, -6),
+            color: Color(0x1A08358A),
+            blurRadius: 24,
+            offset: Offset(0, -6),
           ),
         ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < _items.length; i++)
             Expanded(
-              child: _TabButton(
-                item: _items[i],
-                focused: i == currentIndex,
-                onTap: () => onTap(i),
-              ),
+              child: i == _featuredIndex
+                  ? _FeaturedTab(
+                      item: _items[i],
+                      focused: i == currentIndex,
+                      onTap: () => _select(i),
+                    )
+                  : _TabButton(
+                      item: _items[i],
+                      focused: i == currentIndex,
+                      onTap: () => _select(i),
+                    ),
             ),
         ],
       ),
     );
+  }
+
+  void _select(int index) {
+    HapticFeedback.selectionClick();
+    onTap(index);
   }
 }
 
@@ -86,25 +103,17 @@ class _TabButton extends StatefulWidget {
 
 class _TabButtonState extends State<_TabButton>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 400),
-    );
-    if (widget.focused) _controller.forward();
-  }
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+    value: widget.focused ? 1 : 0,
+  );
 
   @override
   void didUpdateWidget(_TabButton oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.focused && !oldWidget.focused) {
-      _controller.forward();
-    } else if (!widget.focused && oldWidget.focused) {
-      _controller.reverse();
+    if (widget.focused != oldWidget.focused) {
+      widget.focused ? _controller.forward() : _controller.reverse();
     }
   }
 
@@ -114,57 +123,143 @@ class _TabButtonState extends State<_TabButton>
     super.dispose();
   }
 
-  // Rebuild on every animation tick so the tab losing focus also fades back to idle.
+  // Rebuild on every tick so the tab losing focus also fades back to idle.
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, _) => _buildTab(),
+    return Semantics(
+      button: true,
+      selected: widget.focused,
+      label: widget.item.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final t = _controller.value;
+            final eased = Curves.easeOutBack.transform(t);
+            final tint = Color.lerp(_idleTint, AppColors.blue, t)!;
+            return Stack(
+              alignment: Alignment.topCenter,
+              children: [
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 30,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Color.lerp(Colors.transparent, AppColors.sky, t),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Transform.scale(
+                        scale: 1 + 0.12 * eased,
+                        child: Icon(
+                          widget.focused
+                              ? widget.item.activeIcon
+                              : widget.item.icon,
+                          size: 23,
+                          color: tint,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      widget.item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: t > 0.5 ? FontWeight.w800 : FontWeight.w600,
+                        color: tint,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
+}
 
-  Widget _buildTab() {
-    final tint =
-        Color.lerp(_idleTint, AppColors.blue, _controller.value) ?? _idleTint;
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: widget.onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          ScaleTransition(
-            scale: Tween<double>(begin: 1.0, end: 1.1).animate(
-              CurvedAnimation(parent: _controller, curve: Curves.easeOut),
-            ),
-            child: Container(
-              width: 40,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Color.lerp(
-                  Colors.transparent,
-                  const Color(0xFFEAF1FF),
-                  _controller.value,
+// Raised round button in the centre of the bar.
+class _FeaturedTab extends StatelessWidget {
+  const _FeaturedTab({
+    required this.item,
+    required this.focused,
+    required this.onTap,
+  });
+
+  final _TabItem item;
+  final bool focused;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: focused,
+      label: item.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.topCenter,
+          children: [
+            Positioned(
+              top: -20,
+              child: AnimatedScale(
+                scale: focused ? 1.06 : 1,
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutBack,
+                child: Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.blueBright, AppColors.blue],
+                    ),
+                    border: Border.all(color: Colors.white, width: 4),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.blue.withValues(
+                          alpha: focused ? 0.45 : 0.3,
+                        ),
+                        blurRadius: focused ? 18 : 12,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    focused ? item.activeIcon : item.icon,
+                    color: Colors.white,
+                    size: 24,
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Icon(
-                widget.focused ? widget.item.activeIcon : widget.item.icon,
-                size: 24,
-                color: tint,
               ),
             ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            widget.item.label,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: tint,
+            Positioned(
+              bottom: 9,
+              child: Text(
+                item.label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: focused ? FontWeight.w800 : FontWeight.w700,
+                  color: focused ? AppColors.blue : AppColors.navy,
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

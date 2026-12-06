@@ -9,7 +9,7 @@ import { BUREAUS, bureauNames, fetchBureauReport, isBureau, isBureauAvailable, m
 import { completeReportRequest, authenticateCustomerByEmail, authenticateDatabaseAdmin, createDemoReportRequest, createAdminReportAudit, addSupportTicketComment, createAdminSession, completeAdminReportAudit, createOtp, createCustomerInvitation, createAdminInvitation, acceptAdminInvitation, createReportPayment, createSession, failReportRequest, findReportPayment, findReportRequest, findSessionUser, withVerifiedName, findAdminSession, customerScopeOwners, isCustomerInScope, updateAdminAccess, getAdminAccount, assignCustomerToStaff, unassignCustomerFromStaff, listStaffAssignments, listPartnerAgents, setPartnerAgentStatus, assignPartnerCustomer, addCustomerInteraction, listCustomerInteractions, INTERACTION_CHANNELS, INTERACTION_OUTCOMES, extendAdminSession, ADMIN_SESSION_TTL_MS, findUserByEmail, getApplicant, getAdminActivity, getAdminAnalytics, getRevenueReport, getAdminCustomers, getAdminReportDocument, getDashboardStatus, getPrimaryAdminEmail, getPrimaryAdminRow, createPrimaryAdmin, updateAdminCredentials, getReportDetail, getReportPdf, initializeDatabase, listAdminAccounts, listAdminUsers, listCustomerInvitations, listSupportTickets, markEmailVerified, markPaymentFailed, markPaymentPaidAndCreateRequest, recordPaymentFailure, markReportProcessing, revokeSession, revokeAdminSession, setAdminAccountStatus, setCustomerPassword, setCustomerAccountStatus, updateSupportTicket, createSupportTicket, cancelCustomerInvitation, saveAssessment, saveReportPdf, createSubscriptionPayment, findSubscriptionPayment, activateSubscription, getUserSubscriptions, saveReportDocument, saveAdminReportDocument, saveWebsiteInquiry, saveKycProfile, setUserEmailIfMissing, upsertUserByMobile, verifyOtp, exportAdminActivity, recordAdminAudit, listAdminAudit, getAdminCustomerDetail, getCustomerProfileForEdit, updateCustomerProfile, CustomerEditError, findCustomerForFollowUp, findAdminRetryableReport, getAdminAttention, getFailedOperations, getHealthStats, listPartnerAccounts, getPortalCustomers, getPortalEarnings, getPayoutProfile, savePayoutProfile, listCommissions, createCommission, markCommissionPaid, assignCustomerToOwner, unassignCustomer, CRM_ACTIVITY_KINDS, CRM_STAGES, CrmApplicationConflict, addCrmActivity, closeCrmCustomerCase, createCrmApplication, createCrmTask, createCrmVerificationTask, getCrmApplicationDetail, getCrmApplicationDocument, getCrmExportRows, getCrmPipeline, getCrmTimeline, listCrmApplicationAssignees, listCrmApplications, listCrmCustomers, listMyCrmVerificationTasks, listOpenCrmTasks, resubmitCrmApplication, reviewCrmVerificationTask, getMyCrmVerificationTask, addMyCrmVerificationComment, setCrmTaskStatus, transitionCrmApplication, updateMyCrmVerificationTask, updateCrmProfile, submitHealthAssessmentRequest, listHealthAssessmentRequests, updateHealthAssessmentStatus, submitTestimonial, listTestimonials, updateTestimonial, getTestimonialPhoto, setTestimonialPublished, createTestimonial, deleteTestimonial, listSiteContent, saveSiteContent, deleteSiteContent, listPartnerActivity, listCustomerNames, recordPartnerActivity, deleteCustomerAccount, recordConsent, getCurrentConsents, listConsentHistory, getPaymentForUser, listCustomerPayments, createRefundRequest, listRefundRequests, decideRefundRequest, listCustomerNotifications, markCustomerNotificationsRead, savePushToken, listCannedReplies, saveCannedReply, deleteCannedReply, createAdminPasswordReset, acceptAdminPasswordReset, exportRows, getSupportTicketAssignee, createNehaConversation, getNehaConversation, listNehaConversations, listAllNehaConversations, saveNehaMessage, getNehaMessages, updateAgentStatus, getAvailableAgents, shareAdminReportWithCustomer, shareCustomerProgress, getCustomerSharedItems, getSharedReportForCustomer, changeCustomerPassword, CustomerShareError, DEFAULT_CUSTOMER_PASSWORD, listAgentTypes, createAgentType, updateAgentType, deleteAgentType, listAgentsWithTypes, setAgentType, } from "./database.js";
 import { createPartnerApplication, getPartnerApplication, getPartnerApplicationDocument, initializePartnerApplications, listPartnerApplications, PARTNER_APPLICATION_STATUSES, PARTNER_TYPES, PartnerApplicationConflict, partnerApplicationDatabaseId, reviewPartnerApplication, } from "./partnerApplications.js";
 import { addPartnerTicketComment, completeWalletTopup, createPartnerTicket, createWalletTopup, failWalletTopup, FEEDBACK_TOPICS, findWalletTopup, getPartnerProfile, getPartnerTicket, getPartnerWallet, initializePartnerWorkspace, listOwnAdminSessions, listPartnerTickets, PARTNER_TICKET_CATEGORIES, revokeOtherAdminSessions, savePartnerFeedback, WALLET_MAX_TOPUP_RUPEES, WALLET_MIN_TOPUP_RUPEES, } from "./partnerWorkspace.js";
-import { createScoreBuildRequest, initializeScoreBuilding, listScoreBuildRequests, ScoreBuildError } from "./scoreBuilding.js";
+import { createScoreBuildRequest, initializeScoreBuilding, listScoreBuildRequests, openScoreBuildChat, ScoreBuildError } from "./scoreBuilding.js";
 import { notifyCustomer } from "./notifications.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents } from "./realtime.js";
@@ -3907,9 +3907,16 @@ app.get("/api/neha/agents", async (_request, response) => {
         response.status(503).json({ message: "Could not load agents." });
     }
 });
-app.get("/api/neha/stream/:conversationId", requireUser, (request, response) => {
+app.get("/api/neha/stream/:conversationId", requireUser, async (request, response) => {
     const user = sessionUser(response);
     const conversationId = String(request.params.conversationId);
+    const conversation = /^[0-9a-f-]{36}$/i.test(conversationId)
+        ? await getNehaConversation(conversationId).catch(() => null)
+        : null;
+    if (!conversation || conversation.customer_id !== user.id) {
+        response.status(404).json({ message: "Conversation not found." });
+        return;
+    }
     // Set SSE headers
     response.setHeader("Content-Type", "text/event-stream");
     response.setHeader("Cache-Control", "no-cache");
@@ -4039,6 +4046,15 @@ app.post("/api/score-building/requests", requireUser, async (request, response) 
         }
         console.error("Score building request failed", error);
         response.status(500).json({ message: "Unable to send your request. Please try again." });
+    }
+});
+app.post("/api/score-building/chat", requireUser, async (_request, response) => {
+    try {
+        response.json({ conversationId: await openScoreBuildChat(sessionUser(response).id) });
+    }
+    catch (error) {
+        console.error("Score building chat open failed", error);
+        response.status(503).json({ message: "Chat is unavailable right now. Please try again." });
     }
 });
 // Health Assessment Requests

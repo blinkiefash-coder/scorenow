@@ -16,6 +16,7 @@ import 'package:scorenow_mobile/features/partner/partner_monitor_screen.dart';
 import 'package:scorenow_mobile/features/partner/partner_portal_screen.dart';
 import 'package:scorenow_mobile/features/assistant/assistant_screen.dart';
 import 'package:scorenow_mobile/features/auth/login_screen.dart';
+import 'package:scorenow_mobile/features/build_score/build_score_chat_screen.dart';
 import 'package:scorenow_mobile/features/build_score/build_score_screen.dart';
 import 'package:scorenow_mobile/features/credit_score/credit_score_screen.dart';
 import 'package:scorenow_mobile/features/credit_cards/credit_cards_screen.dart';
@@ -145,6 +146,10 @@ GoRouter createRouter(AppServices services) {
       GoRoute(
         path: '/guides',
         builder: (context, state) => const GuidesScreen(),
+      ),
+      GoRoute(
+        path: '/expert-chat',
+        builder: (context, state) => const BuildScoreChatScreen(),
       ),
       GoRoute(
         path: '/notifications',

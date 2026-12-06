@@ -244,7 +244,7 @@ import {
   WALLET_MAX_TOPUP_RUPEES,
   WALLET_MIN_TOPUP_RUPEES,
 } from "./partnerWorkspace.js";
-import { createScoreBuildRequest, initializeScoreBuilding, listScoreBuildRequests, ScoreBuildError } from "./scoreBuilding.js";
+import { createScoreBuildRequest, initializeScoreBuilding, listScoreBuildRequests, openScoreBuildChat, ScoreBuildError } from "./scoreBuilding.js";
 import { notifyCustomer } from "./notifications.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents, type PartnerActivityEvent } from "./realtime.js";
@@ -4329,9 +4329,16 @@ app.get("/api/neha/agents", async (_request, response) => {
   }
 });
 
-app.get("/api/neha/stream/:conversationId", requireUser, (request, response) => {
+app.get("/api/neha/stream/:conversationId", requireUser, async (request, response) => {
   const user = sessionUser(response);
   const conversationId = String(request.params.conversationId);
+  const conversation = /^[0-9a-f-]{36}$/i.test(conversationId)
+    ? await getNehaConversation(conversationId).catch(() => null)
+    : null;
+  if (!conversation || conversation.customer_id !== user.id) {
+    response.status(404).json({ message: "Conversation not found." });
+    return;
+  }
 
   // Set SSE headers
   response.setHeader("Content-Type", "text/event-stream");
@@ -4472,6 +4479,15 @@ app.post("/api/score-building/requests", requireUser, async (request, response) 
     }
     console.error("Score building request failed", error);
     response.status(500).json({ message: "Unable to send your request. Please try again." });
+  }
+});
+
+app.post("/api/score-building/chat", requireUser, async (_request, response) => {
+  try {
+    response.json({ conversationId: await openScoreBuildChat(sessionUser(response).id) });
+  } catch (error) {
+    console.error("Score building chat open failed", error);
+    response.status(503).json({ message: "Chat is unavailable right now. Please try again." });
   }
 });
 
