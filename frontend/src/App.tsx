@@ -537,7 +537,7 @@ function SiteFooter() {
         <section><h4>About</h4><ul><li><a href="/contact">Contact us</a></li><li><a href="/about">About us</a></li><li><a href="/partner/apply">Partner with us</a></li></ul></section>
         <section><h4>Services</h4><ul><li><a href="/#insights">Check credit score</a></li><li><a href="/#insights">Credit report</a></li><li><a href="/#services">Score improvement</a></li><li><a href="/#services">Dispute fixing</a></li></ul></section>
         <section><h4>Help</h4><ul><li><a href="/#plans">Plans &amp; payments</a></li><li><a href="/refund-policy">Cancellation & refunds</a></li><li><a href="/#faq">FAQ</a></li><li><a href="/grievance">Report an issue</a></li></ul></section>
-        <section><h4>Policies</h4><ul><li><a href="/terms">Terms &amp; conditions</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/refund-policy">Cancellation &amp; refund policy</a></li><li><a href="/disclaimer">Disclaimer</a></li><li><a href="/security">Security</a></li><li><a href="/grievance">Grievance redressal</a></li><li><a href="/sitemap">Sitemap</a></li></ul></section>
+        <section><h4>Policies</h4><ul><li><a href="/terms">Terms &amp; conditions</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/refund-policy">Cancellation &amp; refund policy</a></li><li><a href="/disclaimer">Disclaimer</a></li><li><a href="/security">Security</a></li><li><a href="/grievance">Grievance redressal</a></li></ul></section>
         <section className="site-footer-mail"><h4>Mail us</h4>
           <address>Tgs Consumer Services Private Limited,<br />Bapuji Nagar, Pani Tanki Lane<br />Bhubaneswar, Odisha – 751009<br />India</address>
           <h4 className="site-footer-social-title">Social</h4>
@@ -3027,37 +3027,6 @@ const guideProductOptions = [
     message: 'Hello Scorenow, I would like guidance on choosing and managing a credit card responsibly.',
   },
 ]
-
-function SitemapPage() {
-  const groups: { title: string; links: [string, string][] }[] = [
-    { title: 'Scorenow', links: [['Home', '/'], ['For business', '/business'], ['Plans & pricing', '/#plans'], ['FAQ', '/#faq'], ['About us', '/about'], ['Contact us', '/contact'], ['Partner with us', '/partner/apply']] },
-    { title: 'Your account', links: [['Sign in / dashboard', '/dashboard'], ['Help & support (raise a ticket)', '/dashboard#help-support'], ['Plans & services', '/dashboard#plans-services']] },
-    { title: 'Guides', links: [['How to improve your credit score', '/guides/improve-credit-score'], ['What is a good credit score', '/guides/good-credit-score'], ['Credit enquiries explained', '/guides/credit-enquiries']] },
-    { title: 'Policies', links: [['Terms & conditions', '/terms'], ['Privacy policy', '/privacy'], ['Cancellation & refund policy', '/refund-policy'], ['Disclaimer', '/disclaimer'], ['Security', '/security'], ['Grievance redressal', '/grievance']] },
-  ]
-  return (
-    <div className="site-shell legal-page">
-      <header className="site-header">
-        <div className="nav-wrap">
-          <Brand href="/" />
-          <a className="guide-back-link" href="/"><ArrowLeft /> Back to home</a>
-        </div>
-      </header>
-      <main className="legal-main">
-        <div className="legal-wrap">
-          <article className="legal-article">
-            <header className="legal-title">
-              <p className="section-kicker">Sitemap</p>
-              <h1>Find your way around Scorenow</h1>
-            </header>
-            {groups.map((group) => <section className="legal-section" key={group.title}><h2>{group.title}</h2><ul>{group.links.map(([label, href]) => <li key={href}><a href={href}>{label}</a></li>)}</ul></section>)}
-          </article>
-        </div>
-      </main>
-      <SiteFooter />
-    </div>
-  )
-}
 
 function SecurityPage() {
   return (
@@ -6130,7 +6099,7 @@ function App() {
   const guideSlug = pathname.startsWith('/guides/') ? pathname.slice('/guides/'.length) : ''
   const currentGuide = creditGuides[guideSlug as CreditGuideSlug]
   const legalDocument = legalDocumentForPath(pathname)
-  const isKnownPath = ['', '/index.html', '/business', '/creditscore', '/dashboard', '/partner/apply', '/about', '/contact', '/security', '/sitemap'].includes(pathname) ||
+  const isKnownPath = ['', '/index.html', '/business', '/creditscore', '/dashboard', '/partner/apply', '/about', '/contact', '/security'].includes(pathname) ||
     pathname.startsWith('/guides/') || Boolean(legalDocument) || portalForPath(pathname) !== null
   useEffect(() => {
     if (!isKnownPath) {
@@ -6142,7 +6111,7 @@ function App() {
     const isCreditScorePage = pathname === '/creditscore'
     const isAdminPage = portalForPath(pathname) !== null
     const isPartnerApplyPage = pathname === '/partner/apply'
-    const infoTitle = pathname === '/about' ? 'About Us | Scorenow' : pathname === '/contact' ? 'Contact Us | Scorenow' : pathname === '/security' ? 'Security | Scorenow' : pathname === '/sitemap' ? 'Sitemap | Scorenow' : ''
+    const infoTitle = pathname === '/about' ? 'About Us | Scorenow' : pathname === '/contact' ? 'Contact Us | Scorenow' : pathname === '/security' ? 'Security | Scorenow' : ''
     const title = infoTitle ? infoTitle : legalDocument
       ? `${legalDocument.title} | Scorenow`
       : currentGuide
@@ -6191,7 +6160,6 @@ function App() {
   if (pathname === '/creditscore') return <CreditScorePage />
   if (pathname === '/dashboard') return <DashboardRoute />
   if (pathname === '/partner/apply') return <PartnerApply />
-  if (pathname === '/sitemap') return <SitemapPage />
   if (pathname === '/security') return <SecurityPage />
   if (pathname === '/about' || pathname === '/contact') return <InfoPage kind={pathname === '/about' ? 'about' : 'contact'} />
   const adminPortal = portalForPath(pathname)
