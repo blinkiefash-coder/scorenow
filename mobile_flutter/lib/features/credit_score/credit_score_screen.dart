@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scorenow_mobile/core/theme.dart';
+import 'package:scorenow_mobile/features/credit_score/score_change.dart';
 import 'package:scorenow_mobile/features/dashboard/completed_reports.dart';
 import 'package:scorenow_mobile/features/dashboard/dashboard_scope.dart';
 import 'package:scorenow_mobile/features/home/home_explore.dart';
@@ -69,18 +70,17 @@ class _CreditScoreScreenState extends State<CreditScoreScreen> {
         if (report == null)
           ..._empty(context, needsProfile)
         else ...[
-          _scoreCard(context, report, completed),
-          const SizedBox(height: 24),
-          ..._history(dashboard?.history ?? const [], report.bureau),
-          HomeSectionTitle(
-            title: 'What affects your score',
-            subtitle: 'From your ${report.bureau.displayName} report',
+          _scoreCard(
+            context,
+            report,
+            completed,
+            scoreChangeFor(dashboard?.history ?? const [], report.bureau),
           ),
-          CreditFactorStrip(report: report),
           const SizedBox(height: 24),
           const HomeSectionTitle(title: 'Where you stand'),
           ScoreRangeCard(score: report.creditScore),
           const SizedBox(height: 24),
+          ..._history(dashboard?.history ?? const [], report.bureau),
           HomeSectionTitle(
             title: 'Your credit report',
             action: 'All reports',
@@ -152,6 +152,7 @@ class _CreditScoreScreenState extends State<CreditScoreScreen> {
     BuildContext context,
     BureauReport report,
     List<BureauReport> completed,
+    ScoreChange? change,
   ) {
     final date = report.reportDate ?? report.requestedAt;
     return Container(
@@ -188,6 +189,11 @@ class _CreditScoreScreenState extends State<CreditScoreScreen> {
               size: 230,
             ),
           ),
+          const SizedBox(height: 20),
+          if (change != null) ...[
+            Center(child: ScoreChangeChip(change: change)),
+            const SizedBox(height: 8),
+          ],
           Text(
             '${report.bureau.displayName} • Updated ${formatReportDate(date)}',
             textAlign: TextAlign.center,
@@ -205,7 +211,7 @@ class _CreditScoreScreenState extends State<CreditScoreScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: AppButton(
-                  label: 'Simulate score',
+                  label: 'Simulator',
                   variant: AppButtonVariant.outline,
                   onPressed: () => showScorePredictor(context, report),
                 ),
@@ -217,94 +223,22 @@ class _CreditScoreScreenState extends State<CreditScoreScreen> {
     );
   }
 
-  // Real past scores for the selected bureau, newest first, with the change from the previous one.
+  // Real past scores for the selected bureau, oldest to newest.
   List<Widget> _history(List<HistoryEntry> history, BureauId bureau) {
     final entries = history.where((h) => h.bureau == bureau).toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+      ..sort((a, b) => a.date.compareTo(b.date));
     if (entries.length < 2) return const [];
-    final shown = entries.take(6).toList();
+    final shown = entries.length > 6
+        ? entries.sublist(entries.length - 6)
+        : entries;
     return [
-      const HomeSectionTitle(title: 'Score history'),
-      Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: Column(
-          children: [
-            for (var i = 0; i < shown.length; i++)
-              _HistoryRow(
-                entry: shown[i],
-                change: i + 1 < entries.length
-                    ? shown[i].score - entries[i + 1].score
-                    : null,
-                last: i == shown.length - 1,
-              ),
-          ],
-        ),
+      HomeSectionTitle(
+        title: 'Score history',
+        subtitle: 'Your ${bureau.displayName} score over time',
       ),
+      ScoreHistoryChart(entries: shown),
       const SizedBox(height: 24),
     ];
-  }
-}
-
-class _HistoryRow extends StatelessWidget {
-  const _HistoryRow({
-    required this.entry,
-    required this.change,
-    required this.last,
-  });
-
-  final HistoryEntry entry;
-  final int? change;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context) {
-    final delta = change;
-    final color = delta == null || delta == 0
-        ? AppColors.muted
-        : delta > 0
-        ? AppColors.green
-        : AppColors.red;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        border: last
-            ? null
-            : const Border(bottom: BorderSide(color: AppColors.line)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              formatReportDate(entry.date),
-              style: const TextStyle(color: AppColors.navy, fontSize: 13),
-            ),
-          ),
-          if (delta != null && delta != 0)
-            Text(
-              '${delta > 0 ? '▲' : '▼'} ${delta.abs()}',
-              style: TextStyle(
-                color: color,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          const SizedBox(width: 12),
-          Text(
-            '${entry.score}',
-            style: TextStyle(
-              fontFamily: 'Sora',
-              color: scoreColor(entry.score),
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 

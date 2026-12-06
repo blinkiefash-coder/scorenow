@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scorenow_mobile/core/theme.dart';
+import 'package:scorenow_mobile/features/credit_score/score_change.dart';
 import 'package:scorenow_mobile/models/report.dart';
 import 'package:scorenow_mobile/widgets/bureau_logo.dart';
 import 'package:scorenow_mobile/widgets/score_gauge.dart';
@@ -29,6 +30,7 @@ class HomeHero extends StatelessWidget {
     required this.reportDate,
     required this.needsProfile,
     required this.onSelectBureau,
+    this.change,
   });
 
   final String firstName;
@@ -40,6 +42,7 @@ class HomeHero extends StatelessWidget {
   final String? reportDate;
   final bool needsProfile;
   final ValueChanged<BureauId> onSelectBureau;
+  final ScoreChange? change;
 
   static String _greeting() {
     final hour = DateTime.now().hour;
@@ -167,6 +170,11 @@ class HomeHero extends StatelessWidget {
             size: 210,
           ),
         ),
+        const SizedBox(height: 10),
+        if (change != null) ...[
+          Center(child: ScoreChangeChip(change: change!, dark: true)),
+          const SizedBox(height: 8),
+        ],
         Text(
           [
             report.bureau.displayName,

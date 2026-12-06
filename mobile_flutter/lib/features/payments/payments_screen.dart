@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:scorenow_mobile/core/format.dart';
 import 'package:scorenow_mobile/core/theme.dart';
 import 'package:scorenow_mobile/features/dashboard/completed_reports.dart';
@@ -59,7 +60,7 @@ enum _LoanFilter { all, defaulted, running, closed }
 const _loanFilterOptions = [
   (value: _LoanFilter.all, label: 'All'),
   (value: _LoanFilter.defaulted, label: 'Overdue'),
-  (value: _LoanFilter.running, label: 'Running'),
+  (value: _LoanFilter.running, label: 'Active'),
   (value: _LoanFilter.closed, label: 'Closed'),
 ];
 
@@ -67,6 +68,8 @@ bool _isDefaulted(ReportAccount account) => (account.overdueAmount ?? 0) > 0;
 
 bool _isRunning(ReportAccount account) =>
     account.status == 'active' && !_isDefaulted(account);
+
+bool _isActive(ReportAccount account) => account.status == 'active';
 
 class _PaymentsBody extends StatefulWidget {
   const _PaymentsBody({required this.detail, required this.best});
@@ -85,25 +88,22 @@ class _PaymentsBodyState extends State<_PaymentsBody> {
   bool _matchesFilter(ReportAccount account) => switch (_filter) {
     _LoanFilter.all => true,
     _LoanFilter.defaulted => _isDefaulted(account),
-    _LoanFilter.running => _isRunning(account),
+    _LoanFilter.running => _isActive(account),
     _LoanFilter.closed => account.status == 'closed' && !_isDefaulted(account),
   };
-
-  void _showPayComingSoon() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Online loan payments are coming soon. Please contact the lender directly to make a payment.',
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
     final accounts = widget.detail.accounts;
     final defaulted = accounts.where(_isDefaulted).toList();
-    final running = accounts.where(_isRunning).toList();
+    final active = accounts.where((a) => a.status == 'active').toList();
+    final closedCount = accounts
+        .where((a) => a.status == 'closed' && !_isDefaulted(a))
+        .length;
+    final totalOutstanding = active.fold<num>(
+      0,
+      (sum, account) => sum + (account.currentBalance ?? 0),
+    );
     final totalEmi = accounts
         .where(
           (account) =>
@@ -141,29 +141,50 @@ class _PaymentsBodyState extends State<_PaymentsBody> {
           overdue: formatMoney(totalOverdue),
           hasOverdue: totalOverdue > 0,
           overdueCount: defaulted.length,
+          outstanding: formatMoney(totalOutstanding),
+          totalLoans: accounts.length,
         ),
         const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
               child: _StatTile(
-                icon: Icons.account_balance_wallet_outlined,
-                label: 'Total loans',
-                value: '${accounts.length}',
+                label: 'Active',
+                value: '${active.length}',
                 color: AppColors.blue,
+                selected: _filter == _LoanFilter.running,
+                onTap: () => setState(() => _filter = _LoanFilter.running),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
               child: _StatTile(
-                icon: Icons.check_circle_outline_rounded,
-                label: 'Running loans',
-                value: '${running.length}',
-                color: AppColors.green,
+                label: 'Overdue',
+                value: '${defaulted.length}',
+                color: AppColors.red,
+                selected: _filter == _LoanFilter.defaulted,
+                onTap: () => setState(() => _filter = _LoanFilter.defaulted),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _StatTile(
+                label: 'Closed',
+                value: '$closedCount',
+                color: AppColors.muted,
+                selected: _filter == _LoanFilter.closed,
+                onTap: () => setState(() => _filter = _LoanFilter.closed),
               ),
             ),
           ],
         ),
+        if (totalOverdue > 0) ...[
+          const SizedBox(height: 14),
+          _OverdueInsight(
+            amount: formatMoney(totalOverdue),
+            count: defaulted.length,
+          ),
+        ],
         const SizedBox(height: 16),
         UnderlineTabs<_LoanFilter>(
           options: _loanFilterOptions,
@@ -199,7 +220,10 @@ class _PaymentsBodyState extends State<_PaymentsBody> {
           for (final account in visible)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: _LoanCard(account: account, onPay: _showPayComingSoon),
+              child: _LoanCard(
+                account: account,
+                onHelp: () => context.go('/build-score'),
+              ),
             ),
         const SizedBox(height: 6),
         PaymentHistory(months: widget.best.paymentMonths),
@@ -210,55 +234,138 @@ class _PaymentsBodyState extends State<_PaymentsBody> {
 
 class _StatTile extends StatelessWidget {
   const _StatTile({
-    required this.icon,
     required this.label,
     required this.value,
     required this.color,
+    required this.selected,
+    required this.onTap,
   });
 
-  final IconData icon;
   final String label;
   final String value;
   final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: selected ? color.withValues(alpha: 0.08) : Colors.white,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(
+            color: selected ? color : AppColors.cardBorder,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              style: TextStyle(
+                fontFamily: 'Sora',
+                color: color == AppColors.muted ? AppColors.navy : color,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Overdue amounts weigh most on the score, so point the customer to expert help.
+class _OverdueInsight extends StatelessWidget {
+  const _OverdueInsight({required this.amount, required this.count});
+
+  final String amount;
+  final int count;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        boxShadow: AppShadow.card,
+        color: const Color(0xFFFFF4F4),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: const Color(0xFFF7C9CB)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: color, size: 22),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.trending_down_rounded, color: AppColors.red),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Overdue payments are pulling your score down',
+                      style: TextStyle(
+                        color: AppColors.navy,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Clearing $amount across $count account${count == 1 ? '' : 's'} is the fastest way to raise your score. Our expert can help you plan settlements with each lender.',
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12.5,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
-                ),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    color: AppColors.navy,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.red,
+                minimumSize: const Size(0, 40),
+                shape: const StadiumBorder(),
+              ),
+              onPressed: () => context.go('/build-score'),
+              icon: const Icon(Icons.support_agent_rounded, size: 18),
+              label: const Text('Get expert help'),
             ),
           ),
         ],
@@ -273,12 +380,16 @@ class _PaymentsHero extends StatelessWidget {
     required this.overdue,
     required this.hasOverdue,
     required this.overdueCount,
+    required this.outstanding,
+    required this.totalLoans,
   });
 
   final String emi;
   final String overdue;
   final bool hasOverdue;
   final int overdueCount;
+  final String outstanding;
+  final int totalLoans;
 
   @override
   Widget build(BuildContext context) {
@@ -286,7 +397,7 @@ class _PaymentsHero extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF0B3C9C), Color(0xFF1B5FD6)],
+          colors: [AppColors.blue, AppColors.blueBright],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -296,21 +407,59 @@ class _PaymentsHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Monthly EMI',
-            style: TextStyle(color: Colors.white70, fontSize: 13),
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              emi,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 32,
-                fontWeight: FontWeight.w800,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Monthly EMI',
+                      style: TextStyle(color: Colors.white70, fontSize: 13),
+                    ),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        emi,
+                        style: const TextStyle(
+                          fontFamily: 'Sora',
+                          color: Colors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  const Text(
+                    'Total outstanding',
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    outstanding,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    '$totalLoans loan${totalLoans == 1 ? '' : 's'} on report',
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 11.5,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
           const SizedBox(height: 14),
           Container(
@@ -351,16 +500,15 @@ class _PaymentsHero extends StatelessWidget {
 }
 
 class _LoanCard extends StatelessWidget {
-  const _LoanCard({required this.account, required this.onPay});
+  const _LoanCard({required this.account, required this.onHelp});
 
   final ReportAccount account;
-  final VoidCallback onPay;
+  final VoidCallback onHelp;
 
   @override
   Widget build(BuildContext context) {
     final defaulted = _isDefaulted(account);
     final closed = account.status == 'closed';
-    final payable = defaulted || account.status == 'active';
     final statusLabel = defaulted
         ? 'Overdue'
         : (account.status.isEmpty ? 'Unknown' : account.status);
@@ -458,15 +606,20 @@ class _LoanCard extends StatelessWidget {
               style: const TextStyle(color: AppColors.muted, fontSize: 12),
             ),
           ],
-          if (payable) ...[
+          if (defaulted) ...[
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
-              height: 46,
-              child: FilledButton(
-                style: FilledButton.styleFrom(shape: const StadiumBorder()),
-                onPressed: onPay,
-                child: const Text('Pay now'),
+              height: 44,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  shape: const StadiumBorder(),
+                  foregroundColor: AppColors.red,
+                  side: const BorderSide(color: AppColors.red),
+                ),
+                onPressed: onHelp,
+                icon: const Icon(Icons.support_agent_rounded, size: 18),
+                label: const Text('Get help to clear this'),
               ),
             ),
           ],

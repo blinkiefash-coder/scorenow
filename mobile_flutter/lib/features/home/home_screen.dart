@@ -3,7 +3,9 @@ import 'package:scorenow_mobile/features/notifications/notifications_screen.dart
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scorenow_mobile/core/app_services.dart';
+import 'package:scorenow_mobile/core/format.dart';
 import 'package:scorenow_mobile/core/theme.dart';
+import 'package:scorenow_mobile/features/credit_score/score_change.dart';
 import 'package:scorenow_mobile/features/dashboard/completed_reports.dart';
 import 'package:scorenow_mobile/features/dashboard/dashboard_scope.dart';
 import 'package:scorenow_mobile/features/home/home_explore.dart';
@@ -97,6 +99,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   : formatReportDate(reportDate),
               needsProfile: needsProfile,
               onSelectBureau: (bureau) => setState(() => _selected = bureau),
+              change: best == null
+                  ? null
+                  : scoreChangeFor(dashboard?.history ?? const [], best.bureau),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
@@ -138,13 +143,17 @@ class _HomeScreenState extends State<HomeScreen> {
                       message: state.error,
                       onRetry: controller.dashboard.reload,
                     ),
-                  if (overdue != null && overdue > 0) ...[
-                    _AlertTile(
-                      text:
-                          '$overdue overdue ${overdue == 1 ? 'account needs' : 'accounts need'} attention',
-                      onTap: () => context.push('/reports'),
+                  if (best != null) ...[
+                    HomeSectionTitle(
+                      title: 'Credit snapshot',
+                      subtitle: 'From your ${best.bureau.displayName} report',
+                      action: 'Details',
+                      onAction: () => context.go('/credit-score'),
                     ),
-                    const SizedBox(height: 18),
+                    _Snapshot(report: best),
+                    const SizedBox(height: 14),
+                    _TopAction(report: best, overdue: overdue ?? 0),
+                    const SizedBox(height: 24),
                   ],
                   ProductSection(
                     title: 'Loans & Cards',
@@ -279,10 +288,69 @@ String formatReportDate(String value) {
   return '${date.day} ${months[date.month - 1]} ${date.year}';
 }
 
-class _AlertTile extends StatelessWidget {
-  const _AlertTile({required this.text, required this.onTap});
+class _Snapshot extends StatelessWidget {
+  const _Snapshot({required this.report});
 
-  final String text;
+  final BureauReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final outstanding = num.tryParse(
+      (report.totalOutstanding ?? '').replaceAll(RegExp(r'[^0-9.]'), ''),
+    );
+    final overdue = report.overdueAccounts;
+    final enquiries = report.enquiriesLast6Months;
+    return Row(
+      children: [
+        Expanded(
+          child: _SnapshotTile(
+            label: 'Outstanding',
+            value: outstanding == null ? '—' : formatMoney(outstanding),
+            icon: Icons.account_balance_wallet_outlined,
+            color: AppColors.blue,
+            onTap: () => context.go('/payments'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _SnapshotTile(
+            label: 'Overdue a/cs',
+            value: overdue?.toString() ?? '—',
+            icon: Icons.error_outline_rounded,
+            color: (overdue ?? 0) > 0 ? AppColors.red : AppColors.green,
+            onTap: () => context.go('/payments'),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _SnapshotTile(
+            label: 'Enquiries (6m)',
+            value: enquiries?.toString() ?? '—',
+            icon: Icons.manage_search_rounded,
+            color: (enquiries ?? 0) > 3
+                ? AppColors.scoreAverage
+                : AppColors.green,
+            onTap: () => context.go('/credit-score'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SnapshotTile extends StatelessWidget {
+  const _SnapshotTile({
+    required this.label,
+    required this.value,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
+  final String label;
+  final String value;
+  final IconData icon;
+  final Color color;
   final VoidCallback onTap;
 
   @override
@@ -291,26 +359,45 @@ class _AlertTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(AppRadius.md),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.errorFill,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.cardBorder),
+          boxShadow: AppShadow.card,
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.error_rounded, color: AppColors.red, size: 22),
-            const SizedBox(width: 10),
-            Expanded(
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(9),
+              ),
+              child: Icon(icon, size: 17, color: color),
+            ),
+            const SizedBox(height: 8),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
               child: Text(
-                text,
-                style: const TextStyle(
-                  color: AppColors.red,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                value,
+                style: TextStyle(
+                  fontFamily: 'Sora',
+                  color: color == AppColors.blue ? AppColors.navy : color,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.red),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.muted, fontSize: 11),
+            ),
           ],
         ),
       ),
@@ -318,7 +405,129 @@ class _AlertTile extends StatelessWidget {
   }
 }
 
-// Points customers to the Build Score tab, where an agent takes their request.
+// The single most useful next step for this customer's score, picked from their report.
+class _TopAction extends StatelessWidget {
+  const _TopAction({required this.report, required this.overdue});
+
+  final BureauReport report;
+  final int overdue;
+
+  @override
+  Widget build(BuildContext context) {
+    final enquiries = report.enquiriesLast6Months ?? 0;
+    final (Color color, IconData icon, String title, String text) = overdue > 0
+        ? (
+            AppColors.red,
+            Icons.priority_high_rounded,
+            'Clear overdue on $overdue account${overdue == 1 ? '' : 's'}',
+            'Overdue payments pull your score down the most. Settling them is the fastest way up.',
+          )
+        : enquiries > 3
+        ? (
+            AppColors.scoreAverage,
+            Icons.pause_circle_outline_rounded,
+            'Pause new loan applications',
+            '$enquiries enquiries in 6 months lowers your score. Space out new applications.',
+          )
+        : (
+            AppColors.green,
+            Icons.verified_rounded,
+            'You are on track',
+            'Keep paying on time and keep card usage under 30% to keep improving.',
+          );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: color.withValues(alpha: 0.4)),
+        boxShadow: AppShadow.card,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: color),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'TOP ACTION TO RAISE YOUR SCORE',
+                      style: TextStyle(
+                        color: color,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: AppColors.navy,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      text,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12.5,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 42),
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: () =>
+                      context.go(overdue > 0 ? '/payments' : '/credit-score'),
+                  child: Text(overdue > 0 ? 'View accounts' : 'See details'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 42),
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: () => context.go('/build-score'),
+                  child: const Text('Get expert help'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _BuildScoreCard extends StatelessWidget {
   const _BuildScoreCard();
 
