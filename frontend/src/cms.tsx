@@ -231,11 +231,14 @@ function CmsEditorBar({ draft, update, token, meta, setMeta }: EditorProps) {
   const [target, setTarget] = useState<Target | null>(null)
   const [themeOpen, setThemeOpen] = useState(false)
   const [message, setMessage] = useState('')
+  const [browse, setBrowse] = useState(false)
+  const browseRef = useRef(false)
+  useEffect(() => { browseRef.current = browse; document.body.classList.toggle('cms-browsing', browse); if (browse) setTarget(null) }, [browse])
 
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       const element = event.target as Element | null
-      if (!element || inCmsUi(element)) return
+      if (!element || inCmsUi(element) || browseRef.current) return
       event.preventDefault()
       event.stopPropagation()
       let text: Text | null = null
@@ -247,7 +250,7 @@ function CmsEditorBar({ draft, update, token, meta, setMeta }: EditorProps) {
       }
       setTarget({ x: event.clientX, y: event.clientY, text, link: element.closest('a'), image: element.tagName === 'IMG' ? element as HTMLImageElement : element.querySelector('img'), section: element.closest(SECTION_SELECTOR) })
     }
-    const block = (event: Event) => { if (!inCmsUi(event.target as Node)) event.preventDefault() }
+    const block = (event: Event) => { if (!inCmsUi(event.target as Node) && !browseRef.current) event.preventDefault() }
     document.addEventListener('click', onClick, true)
     document.addEventListener('submit', block, true)
     document.body.classList.add('cms-editing')
@@ -276,12 +279,13 @@ function CmsEditorBar({ draft, update, token, meta, setMeta }: EditorProps) {
   return (
     <div data-cms-ui className="cms-bar">
       <strong>Website editor</strong>
-      <span className="cms-hint">Click any text, link, image or section to change it.</span>
+      <span className="cms-hint">Click any text, link, image or section to change it. Use Browse to move around admin and agent screens, then switch back to Edit.</span>
       <select value="" onChange={(event) => { if (event.target.value) window.location.href = event.target.value }} aria-label="Go to page">
         <option value="">Go to page…</option>
         {SITE_PAGES.map(([path, label]) => <option key={path} value={path}>{label}</option>)}
         {draft.pages.map((page) => <option key={page.slug} value={`/${page.slug}`}>{page.title} (custom)</option>)}
       </select>
+      <button type="button" className={browse ? 'cms-primary' : ''} onClick={() => setBrowse((value) => !value)} title="Browse lets you use the page normally (switch admin sections, open tabs). Edit lets you click things to change them.">{browse ? 'Browsing — switch to Edit' : 'Editing — switch to Browse'}</button>
       <button type="button" onClick={() => setThemeOpen((open) => !open)}>Theme</button>
       <span className="cms-status">{message || meta.saving || (meta.dirty ? 'Unpublished changes' : 'Up to date')}</span>
       <button type="button" onClick={discard} disabled={!meta.dirty}>Discard</button>
