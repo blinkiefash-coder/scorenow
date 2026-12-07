@@ -106,6 +106,8 @@ export function PartnerApplications({ token, role }: { token: string; role: 'own
     setSelectedId(userId)
   }
 
+  useEffect(() => { if (selectedId) void loadDetail(selectedId) }, [selectedId, loadDetail])
+
   useEffect(() => {
     let active = true
     const stop = subscribeAdminStream<ApplicationRow[]>(`${apiUrl}/api/admin/crm/applications/stream`, token, {
@@ -197,18 +199,20 @@ export function PartnerApplications({ token, role }: { token: string; role: 'own
     <div className="dashboard-card-heading"><strong>Credit application workflow</strong><small>One application record from partner submission through final decision</small></div>
     {notice && <p className={`dashboard-notice ${notice.tone === 'error' ? 'error' : ''}`} role={notice.tone === 'error' ? 'alert' : 'status'}>{notice.text}</p>}
     {applications.length
-      ? <div className="admin-table-wrap"><table className="admin-activity-table"><thead><tr><th>Customer</th><th>Partner</th><th>Status</th><th>Admin</th><th>Updated</th></tr></thead><tbody>
+      ? <div className="admin-table-wrap"><table className="admin-activity-table"><thead><tr><th>Customer</th><th>Partner</th><th>Status</th><th>Admin</th><th>Updated</th><th></th></tr></thead><tbody>
         {applications.map((application) => <tr key={application.id} onClick={() => selectApplication(application.id)} style={{ cursor: 'pointer', background: application.id === selectedId ? 'rgba(0,0,0,0.04)' : undefined }}>
           <td>{application.full_name}<br /><small>{application.mobile} · {application.email}</small></td>
           <td>{application.partner_email || '—'}</td>
           <td>{applicationStatusLabel(application.application_status)}</td>
           <td>{application.assigned_admin_email || '—'}</td>
           <td>{formatDate(application.updated_at)}</td>
+          <td><button type="button" className="button button-outline" onClick={(event) => { event.stopPropagation(); selectApplication(application.id) }}>{role === 'owner' ? 'Review / approve' : 'Open'}</button></td>
         </tr>)}
       </tbody></table></div>
       : <p className="admin-activity-empty">No submitted applications.</p>}
 
-    {detail && <section className="admin-management-card">
+    {selectedId && !detail && <p className="admin-activity-empty">Loading application…</p>}
+    {detail && <section className="admin-management-card" ref={(node) => { node?.scrollIntoView({ block: 'nearest' }) }}>
       <h3>{detail.application.full_name} · {applicationStatusLabel(status)}</h3>
       <p>{detail.application.email} · {detail.application.mobile} · PAN ending {detail.application.pan_last4 || '—'}</p>
       <p>{detail.application.date_of_birth || '—'} · {detail.application.gender || '—'} · {detail.application.address_line1}, {detail.application.city}, {detail.application.state} {detail.application.pincode}</p>
@@ -228,6 +232,7 @@ export function PartnerApplications({ token, role }: { token: string; role: 'own
           <select value={adminEmail} onChange={(event) => setAdminEmail(event.target.value)} required><option value="">Assign to admin</option>
             {assignees.admins.map((admin) => <option key={admin.email} value={admin.email}>{admin.full_name} · {admin.email}</option>)}
           </select><button className="button button-primary" type="submit" disabled={busy || !adminEmail}>Assign application</button>
+          {!assignees.admins.length && <small>No active manager account exists. Invite one under Manage admins first.</small>}
         </form>}
         {status === 'final_review' && <>
           <button className="button button-primary" disabled={busy} onClick={() => void performAction('final_approve')}>Final approve</button>
