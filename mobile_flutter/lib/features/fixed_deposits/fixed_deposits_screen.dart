@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:scorenow_mobile/core/app_text.dart';
 import 'package:scorenow_mobile/features/products/product_enquiry.dart';
 import 'package:scorenow_mobile/core/content/fixed_deposit_plans.dart';
 import 'package:scorenow_mobile/core/format.dart';

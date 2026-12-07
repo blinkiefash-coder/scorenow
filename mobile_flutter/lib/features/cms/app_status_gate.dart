@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:scorenow_mobile/core/app_text.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/remote_config.dart';

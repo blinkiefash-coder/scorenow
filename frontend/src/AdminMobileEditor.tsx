@@ -10,6 +10,8 @@ type QuickAction = { id: string; label: string; icon: string; link: string }
 type MobileTheme = { headingFont: string; bodyFont: string; textSize: string; brandColor: string; scoreCardColor: string; bannerColor: string; corners: string }
 type Mobile = {
   theme: MobileTheme
+  texts: Record<string, string>
+  hidden: Record<string, boolean>
   announcement: { enabled: boolean; text: string; link: string; tone: 'info' | 'success' | 'warning' }
   maintenance: { enabled: boolean; message: string }
   update: { minVersion: string; latestVersion: string; message: string; androidUrl: string; iosUrl: string }
@@ -22,6 +24,8 @@ type Mobile = {
 const EMPTY_THEME: MobileTheme = { headingFont: '', bodyFont: '', textSize: '', brandColor: '', scoreCardColor: '', bannerColor: '', corners: '' }
 const EMPTY: Mobile = {
   theme: EMPTY_THEME,
+  texts: {},
+  hidden: {},
   announcement: { enabled: false, text: '', link: '', tone: 'info' },
   maintenance: { enabled: false, message: '' },
   update: { minVersion: '', latestVersion: '', message: '', androidUrl: '', iosUrl: '' },
@@ -87,6 +91,8 @@ export function AdminMobileEditor({ token }: { token: string }) {
   const [openItem, setOpenItem] = useState<string | null>(null)
   const [openPage, setOpenPage] = useState<string | null>(null)
   const [preview, setPreview] = useState<'home' | string>('home')
+  const [editMode, setEditMode] = useState(true)
+  const [selectedText, setSelectedText] = useState<string | null>(null)
 
   // The preview sticks just below the save bar, whose height changes with status messages.
   const barObserver = useRef<ResizeObserver | null>(null)
@@ -112,24 +118,33 @@ export function AdminMobileEditor({ token }: { token: string }) {
 
   // The preview is the real Flutter app (built to /app-preview); it receives the unsaved draft over postMessage.
   const frameRef = useRef<HTMLIFrameElement | null>(null)
-  const latest = useRef<{ mobile: Mobile | null; route: string }>({ mobile: null, route: '/home' })
+  const latest = useRef<{ mobile: Mobile | null; route: string; editMode: boolean }>({ mobile: null, route: '/home', editMode: true })
   const route = preview === 'home' ? '/home' : `/page/${preview}`
   const sendPreview = useCallback(() => {
-    const { mobile: current, route: target } = latest.current
-    if (current) frameRef.current?.contentWindow?.postMessage({ type: 'scorenow-mobile-preview', mobile: current, route: target }, window.location.origin)
+    const { mobile: current, route: target, editMode: editing } = latest.current
+    if (current) frameRef.current?.contentWindow?.postMessage({ type: 'scorenow-mobile-preview', mobile: current, route: target, editMode: editing }, window.location.origin)
   }, [])
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (event.origin === window.location.origin && event.data?.type === 'scorenow-mobile-preview-ready') sendPreview()
+      if (event.origin !== window.location.origin) return
+      const data = event.data as { type?: string; kind?: string; text?: string; id?: string } | null
+      if (data?.type === 'scorenow-mobile-preview-ready') sendPreview()
+      if (data?.type !== 'scorenow-mobile-preview-select') return
+      if (data.kind === 'text' && data.text) setSelectedText(data.text)
+      if (data.kind === 'section' && data.id) {
+        setSelectedText(null)
+        setOpenItem(data.id)
+        window.requestAnimationFrame(() => document.getElementById(`mobile-home-${data.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+      }
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
   }, [sendPreview])
   useEffect(() => {
-    latest.current = { mobile, route }
+    latest.current = { mobile, route, editMode }
     const timer = window.setTimeout(sendPreview, 250)
     return () => window.clearTimeout(timer)
-  }, [mobile, route, sendPreview])
+  }, [mobile, route, editMode, sendPreview])
 
   if (!mobile || !meta) return <div className="cms-admin"><p>{message || 'Loading…'}</p></div>
 
@@ -158,6 +173,26 @@ export function AdminMobileEditor({ token }: { token: string }) {
     setMessage(response.ok ? 'Published — the app updates in real time.' : 'Publish failed.')
     await load()
   }
+  const saveAndPublish = async () => {
+    if (dirty && !(await save())) return
+    if (!window.confirm('Publish these changes to the app now? Open apps update within seconds. Unpublished website edits in the draft are published too.')) return
+    const response = await fetch(`${apiUrl}/api/admin/cms/publish`, { method: 'POST', headers, body: JSON.stringify({ note: 'Mobile app editor' }) })
+    setMessage(response.ok ? 'Done — your changes are live in the app.' : 'Publish failed.')
+    await load()
+  }
+  const setText = (original: string, value: string) => update((current) => {
+    const texts = { ...current.texts }
+    if (value.trim() && value !== original) texts[original] = value
+    else delete texts[original]
+    return { ...current, texts }
+  })
+  const setHidden = (original: string, hide: boolean) => update((current) => {
+    const hidden = { ...current.hidden }
+    if (hide) hidden[original] = true
+    else delete hidden[original]
+    return { ...current, hidden }
+  })
+  const editedTexts = [...new Set([...Object.keys(mobile.texts), ...Object.keys(mobile.hidden)])]
   const discard = async () => {
     if (!window.confirm('Discard all unpublished changes (website and app)?')) return
     await fetch(`${apiUrl}/api/admin/cms/discard`, { method: 'POST', headers, body: '{}' })
@@ -185,8 +220,9 @@ export function AdminMobileEditor({ token }: { token: string }) {
 
       <div className="cms-admin-card mobile-sticky" ref={barRef}>
         <div className="cms-admin-row">
-          <button className="button button-primary" type="button" onClick={() => void save()} disabled={!dirty}>Save to draft</button>
-          <button className="button" type="button" onClick={() => void publish()} disabled={!dirty && !meta.hasUnpublishedChanges}>Publish to app</button>
+          <button className="button" type="button" onClick={() => void save()} disabled={!dirty}>Save to draft</button>
+          <button className="button button-primary" type="button" onClick={() => void saveAndPublish()} disabled={!dirty && !meta.hasUnpublishedChanges}>Save &amp; publish</button>
+          <button className="button" type="button" onClick={() => void publish()} disabled={!dirty && !meta.hasUnpublishedChanges}>Publish with note…</button>
           <button className="button" type="button" onClick={() => void discard()} disabled={!meta.hasUnpublishedChanges}>Discard draft</button>
           <span>{dirty ? 'Unsaved changes' : meta.hasUnpublishedChanges ? 'Draft has unpublished changes' : `Live version ${meta.version}`}</span>
         </div>
@@ -195,6 +231,18 @@ export function AdminMobileEditor({ token }: { token: string }) {
 
       <div className="mobile-layout">
         <div className="mobile-forms">
+          <div className="cms-admin-card">
+            <h3>Edited texts</h3>
+            <p>Turn on "Click to edit" above the phone, then tap any text in the app to change or hide it. Tap a blue "✎ Section" tag to edit that Home section.</p>
+            {editedTexts.length === 0 ? <p><small>No texts changed yet.</small></p> : editedTexts.map((original) => (
+              <div key={original} className="cms-admin-row mobile-text-row">
+                <span><s>{original}</s> → {mobile.hidden[original] ? <em>hidden</em> : <strong>{mobile.texts[original]}</strong>}</span>
+                <button type="button" onClick={() => setSelectedText(original)}>Edit</button>
+                <button type="button" onClick={() => { setText(original, ''); setHidden(original, false) }}>Undo</button>
+              </div>
+            ))}
+          </div>
+
           <div className="cms-admin-card">
             <h3>Design</h3>
             <p>Fonts, text size, colours and corner style for the whole app. Leave a field on "Default" to keep the current look.</p>
@@ -270,7 +318,7 @@ export function AdminMobileEditor({ token }: { token: string }) {
               const name = spec ? spec.label : `Custom: ${String(item.blocks[0]?.props.title || item.blocks[0]?.props.heading || 'section')}`
               const editable = spec ? spec.title !== undefined : true
               return (
-                <div key={item.id} className={`cms-admin-block${item.hidden ? ' mobile-hidden' : ''}`}>
+                <div key={item.id} id={`mobile-home-${item.id}`} className={`cms-admin-block${item.hidden ? ' mobile-hidden' : ''}${openItem === item.id ? ' mobile-selected' : ''}`}>
                   <div className="cms-admin-row">
                     <strong>{name}</strong>{spec?.note && <small>({spec.note})</small>}
                     <button type="button" onClick={() => setHome(move(home, index, -1))}>↑</button>
@@ -336,10 +384,27 @@ export function AdminMobileEditor({ token }: { token: string }) {
               {mobile.pages.map((page) => <option key={page.slug} value={page.slug}>Preview: {page.title}</option>)}
             </select>
           </div>
+          <div className="mobile-mode" role="group" aria-label="Preview mode">
+            <button type="button" className={editMode ? 'active' : ''} onClick={() => setEditMode(true)}>✎ Click to edit</button>
+            <button type="button" className={!editMode ? 'active' : ''} onClick={() => { setEditMode(false); setSelectedText(null) }}>☝ Use the app</button>
+          </div>
+          {selectedText !== null && (
+            <div className="cms-admin-card mobile-text-editor">
+              <div className="cms-admin-row"><strong>Edit text</strong><button className="button" type="button" onClick={() => setSelectedText(null)}>✕</button></div>
+              <small>Original: {selectedText}</small>
+              <textarea autoFocus rows={3} value={mobile.texts[selectedText] ?? selectedText} onChange={(event) => setText(selectedText, event.target.value)} />
+              <div className="cms-admin-row">
+                <label className="mobile-check"><input type="checkbox" checked={!!mobile.hidden[selectedText]} onChange={(event) => setHidden(selectedText, event.target.checked)} /> Hide this text</label>
+                <button className="button" type="button" onClick={() => { setText(selectedText, ''); setHidden(selectedText, false) }}>Reset</button>
+                <button className="button button-primary" type="button" onClick={() => { setSelectedText(null); void saveAndPublish() }} disabled={!dirty && !meta.hasUnpublishedChanges}>Save &amp; publish</button>
+              </div>
+              <small>Changes the text everywhere it appears in the app.</small>
+            </div>
+          )}
           <div className="mobile-phone" aria-label="App preview">
             <iframe ref={frameRef} className="mobile-phone-frame" src="/app-preview/index.html" title="Live app preview" onLoad={sendPreview} />
           </div>
-          <p className="mobile-pv-note">This is the real app running with your unsaved changes and a sample customer. You can tap around inside it.</p>
+          <p className="mobile-pv-note">The real app with your unsaved changes and a sample customer. Switch to "Use the app" to move between screens.</p>
         </aside>
       </div>
 

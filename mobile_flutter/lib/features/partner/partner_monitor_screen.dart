@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:scorenow_mobile/core/app_text.dart';
 import 'package:scorenow_mobile/core/app_services.dart';
 import 'package:scorenow_mobile/core/format.dart';
 import 'package:scorenow_mobile/core/resource.dart';

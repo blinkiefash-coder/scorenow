@@ -1,8 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
+import 'package:scorenow_mobile/core/app_text.dart';
 import 'package:scorenow_mobile/core/theme.dart';
 import 'package:scorenow_mobile/models/report.dart';
 import 'package:scorenow_mobile/widgets/bureau_logo.dart';

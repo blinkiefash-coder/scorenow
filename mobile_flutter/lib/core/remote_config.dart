@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config.dart';
+import 'app_text.dart' show AppEdit;
 import 'theme.dart';
 
 // Owner-controlled app settings from the superadmin "Mobile app" editor (GET /api/cms/mobile).
@@ -287,6 +288,12 @@ class RemoteConfigController extends ChangeNotifier
   }
 
   // Superadmin app preview: show the unsaved draft without fetching or caching.
+  // Repaints every screen, including const widgets (see ScoreNowApp).
+  void repaintAll() {
+    designVersion++;
+    notifyListeners();
+  }
+
   void applyPreview(Map<String, dynamic> mobile) =>
       _apply({'version': _version, 'mobile': mobile}, cache: false);
 
@@ -297,9 +304,11 @@ class RemoteConfigController extends ChangeNotifier
     _config = MobileConfig.fromJson(mobile);
     AppContact._config = _config;
     final theme = mobile['theme'];
-    if (AppDesign.apply(theme is Map<String, dynamic> ? theme : const {})) {
-      designVersion++;
-    }
+    final designChanged = AppDesign.apply(
+      theme is Map<String, dynamic> ? theme : const {},
+    );
+    final textsChanged = AppEdit.apply(mobile['texts'], mobile['hidden']);
+    if (designChanged || textsChanged) designVersion++;
     notifyListeners();
     if (cache) {
       SharedPreferences.getInstance()

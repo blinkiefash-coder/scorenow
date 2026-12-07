@@ -8,6 +8,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:scorenow_mobile/app.dart';
 import 'package:scorenow_mobile/core/api.dart';
 import 'package:scorenow_mobile/core/app_services.dart';
+import 'package:scorenow_mobile/core/app_text.dart';
 import 'package:scorenow_mobile/core/auth.dart';
 import 'package:scorenow_mobile/core/firebase_auth_service.dart';
 import 'package:scorenow_mobile/models/auth_user.dart';
@@ -45,6 +46,11 @@ Future<void> main() async {
       if (event.origin != web.window.location.origin) return;
       final data = event.data.dartify();
       if (data is! Map || data['type'] != 'scorenow-mobile-preview') return;
+      final editMode = data['editMode'] == true;
+      if (editMode != AppEdit.editMode) {
+        AppEdit.editMode = editMode;
+        services.remoteConfig.repaintAll();
+      }
       final mobile = data['mobile'];
       if (mobile is Map) {
         services.remoteConfig.applyPreview(_stringKeys(mobile));
@@ -56,6 +62,10 @@ Future<void> main() async {
       // The iframe is usually unfocused, which pauses Flutter's frames; paint anyway.
       WidgetsBinding.instance.scheduleForcedFrame();
     }.toJS,
+  );
+  AppEdit.onSelect = (target) => web.window.parent?.postMessage(
+    {'type': 'scorenow-mobile-preview-select', ...target}.jsify(),
+    web.window.location.origin.toJS,
   );
   web.window.parent?.postMessage(
     {'type': 'scorenow-mobile-preview-ready'}.jsify(),

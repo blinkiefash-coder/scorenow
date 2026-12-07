@@ -28,6 +28,9 @@ export type CmsMobile = {
   update: { minVersion: string; latestVersion: string; message: string; androidUrl: string; iosUrl: string };
   contact: { phone: string; whatsapp: string; email: string };
   theme: MobileTheme;
+  // Text overrides and hidden texts, keyed by the text the app normally shows.
+  texts: Record<string, string>;
+  hidden: Record<string, boolean>;
   home: MobileHomeItem[];
   quickActions: MobileQuickAction[];
   pages: CmsPage[];
@@ -51,6 +54,8 @@ export const EMPTY_MOBILE: CmsMobile = {
   update: { minVersion: "", latestVersion: "", message: "", androidUrl: "", iosUrl: "" },
   contact: { phone: "", whatsapp: "", email: "" },
   theme: { headingFont: "", bodyFont: "", textSize: "", corners: "", brandColor: "", scoreCardColor: "", bannerColor: "" },
+  texts: {},
+  hidden: {},
   home: [],
   quickActions: [],
   pages: [],
@@ -232,7 +237,17 @@ export const validateMobile = (input: unknown): Result<CmsMobile> => {
   }
   const pages = validatePages(input.pages, new Set());
   if (!pages.ok) return { ok: false, error: `Mobile screens: ${pages.error}` };
-  return { ok: true, value: { announcement, maintenance: { enabled: m.enabled === true, message: text(m.message, 500) }, update, contact, theme, home, quickActions, pages: pages.value } };
+  const texts = stringMap(input.texts, "App texts", 600, 2000);
+  if (!texts.ok) return texts;
+  const hidden: Record<string, boolean> = {};
+  if (input.hidden !== undefined) {
+    if (!isRecord(input.hidden)) return { ok: false, error: "Hidden app texts must be an object." };
+    for (const [key, item] of Object.entries(input.hidden)) {
+      if (key.length > 600) return { ok: false, error: "Hidden app texts have an invalid entry." };
+      if (item === true) hidden[key] = true;
+    }
+  }
+  return { ok: true, value: { announcement, maintenance: { enabled: m.enabled === true, message: text(m.message, 500) }, update, contact, theme, texts: texts.value, hidden, home, quickActions, pages: pages.value } };
 };
 
 export const ensureCmsTables = async () => {

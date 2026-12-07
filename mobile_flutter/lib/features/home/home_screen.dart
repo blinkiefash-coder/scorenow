@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:scorenow_mobile/core/app_text.dart';
 import 'package:scorenow_mobile/features/notifications/notifications_screen.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -397,9 +398,11 @@ class _HomeScreenState extends State<HomeScreen> {
   ) {
     final result = <Widget>[];
     if (layout.isEmpty) {
-      for (final build in sections.values) {
-        final widget = build('', '');
-        if (widget != null) result.add(widget);
+      for (final entry in sections.entries) {
+        final widget = entry.value('', '');
+        if (widget != null) {
+          result.add(AppEdit.section(entry.key, 'Section', widget));
+        }
       }
       return result;
     }
@@ -407,12 +410,14 @@ class _HomeScreenState extends State<HomeScreen> {
       if (item.hidden) continue;
       if (item.builtin.isNotEmpty) {
         final widget = sections[item.builtin]?.call(item.title, item.subtitle);
-        if (widget != null) result.add(widget);
+        if (widget != null) {
+          result.add(AppEdit.section(item.id, 'Section', widget));
+        }
         continue;
       }
       if (item.blocks.isEmpty && item.title.isEmpty) continue;
       result.add(
-        Padding(
+        AppEdit.section(item.id, 'Section', Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -425,7 +430,7 @@ class _HomeScreenState extends State<HomeScreen> {
               CmsBlocksView(blocks: item.blocks),
             ],
           ),
-        ),
+        )),
       );
     }
     return result;
