@@ -294,7 +294,7 @@ class _BuildScorePrompt extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             colors: [AppColors.blue, AppColors.blueBright],
           ),
           borderRadius: BorderRadius.circular(AppRadius.lg),

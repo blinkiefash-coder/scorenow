@@ -20,7 +20,7 @@ const _learnOptions = [
   (value: _LearnTab.quiz, label: 'Test'),
 ];
 
-const _accents = [AppColors.blue, AppColors.green, AppColors.violet];
+final _accents = [AppColors.blue, AppColors.green, AppColors.violet];
 
 class GuidesScreen extends StatefulWidget {
   const GuidesScreen({super.key});

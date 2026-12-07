@@ -314,7 +314,7 @@ class _Intro extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [AppColors.blue, AppColors.blueBright],
@@ -323,14 +323,14 @@ class _Intro extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Talk to a credit expert',
                   style: TextStyle(
-                    fontFamily: 'Sora',
+                    fontFamily: AppDesign.headingFont,
                     color: Colors.white,
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -387,7 +387,7 @@ class _LiveChatCard extends StatelessWidget {
                     color: AppColors.sky,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.forum_rounded, color: AppColors.blue),
+                  child: Icon(Icons.forum_rounded, color: AppColors.blue),
                 ),
                 Positioned(
                   right: 1,
@@ -425,7 +425,7 @@ class _LiveChatCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.blue),
+            Icon(Icons.chevron_right_rounded, color: AppColors.blue),
           ],
         ),
       ),
@@ -571,7 +571,7 @@ class _OpenRequest extends StatelessWidget {
                   color: AppColors.sky,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
-                child: const Text(
+                child: Text(
                   'YOUR REQUEST',
                   style: TextStyle(
                     color: AppColors.blue,
@@ -757,8 +757,8 @@ class _HowItWorks extends StatelessWidget {
                     const Spacer(),
                     Text(
                       '0${i + 1}',
-                      style: const TextStyle(
-                        fontFamily: 'Sora',
+                      style: TextStyle(
+                        fontFamily: AppDesign.headingFont,
                         color: AppColors.line,
                         fontSize: 22,
                         fontWeight: FontWeight.w800,

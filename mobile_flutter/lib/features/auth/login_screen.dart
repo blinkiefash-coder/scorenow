@@ -300,7 +300,7 @@ class _LoginScreenState extends State<LoginScreen> {
             _otpStep = false;
             _error = '';
           }),
-          child: const Text('Change number', style: _switchLinkStyle),
+          child: Text('Change number', style: _switchLinkStyle),
         ),
       ),
     ];
@@ -588,7 +588,7 @@ const _titleStyle = TextStyle(
   fontWeight: FontWeight.w800,
   color: AppColors.navy,
 );
-const _switchLinkStyle = TextStyle(
+final _switchLinkStyle = TextStyle(
   color: AppColors.blueDark,
   fontWeight: FontWeight.w800,
   fontSize: 12,

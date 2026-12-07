@@ -5,12 +5,14 @@ export const EMPTY_MOBILE = {
     maintenance: { enabled: false, message: "" },
     update: { minVersion: "", latestVersion: "", message: "", androidUrl: "", iosUrl: "" },
     contact: { phone: "", whatsapp: "", email: "" },
+    theme: { headingFont: "", bodyFont: "", textSize: "", corners: "", brandColor: "", scoreCardColor: "", bannerColor: "" },
     home: [],
     quickActions: [],
     pages: [],
 };
 export const EMPTY_CMS_DOC = { texts: {}, attrs: {}, images: {}, links: {}, hidden: {}, theme: { colors: {}, fontFamily: "", radius: "" }, pages: [], inserts: [], mobile: EMPTY_MOBILE };
 export const MOBILE_HOME_SECTIONS = ["quick_actions", "snapshot", "loans_cards", "grow_money", "build_score", "offers", "journey", "videos", "guides", "ask_neha", "impact", "explore_more", "trust_footer"];
+export const MOBILE_FONTS = ["Sora", "Manrope", "Poppins", "Inter", "Roboto", "Montserrat", "Nunito", "Lato"];
 export const MOBILE_ICONS = ["assistant", "support", "learn", "profile", "card", "loan", "home_loan", "business", "deposit", "money"];
 export const MAX_CMS_BYTES = 1_500_000;
 export const MAX_ASSET_BYTES = 1_500_000;
@@ -149,6 +151,7 @@ export const validateMobile = (input) => {
     const m = section(input.maintenance);
     const u = section(input.update);
     const c = section(input.contact);
+    const t = section(input.theme);
     const tone = a.tone === "success" || a.tone === "warning" ? a.tone : "info";
     const announcement = { enabled: a.enabled === true, text: text(a.text, 300), link: text(a.link, 600), tone };
     const update = { minVersion: text(u.minVersion, 20), latestVersion: text(u.latestVersion, 20), message: text(u.message, 300), androidUrl: text(u.androidUrl, 600), iosUrl: text(u.iosUrl, 600) };
@@ -162,6 +165,18 @@ export const validateMobile = (input) => {
     }
     if (contact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email))
         return { ok: false, error: "Support email is not valid." };
+    const font = (value) => (typeof value === "string" && MOBILE_FONTS.includes(value) ? value : "");
+    const theme = {
+        headingFont: font(t.headingFont),
+        bodyFont: font(t.bodyFont),
+        textSize: t.textSize === "small" || t.textSize === "large" ? t.textSize : "",
+        corners: t.corners === "sharp" || t.corners === "extra" ? t.corners : "",
+        brandColor: text(t.brandColor, 7),
+        scoreCardColor: text(t.scoreCardColor, 7),
+        bannerColor: text(t.bannerColor, 7),
+    };
+    if ([theme.brandColor, theme.scoreCardColor, theme.bannerColor].some((colour) => colour && !/^#[0-9a-fA-F]{6}$/.test(colour)))
+        return { ok: false, error: "App colours must be hex values like #08358A." };
     const home = [];
     if (input.home !== undefined) {
         if (!Array.isArray(input.home) || input.home.length > 60)
@@ -197,7 +212,7 @@ export const validateMobile = (input) => {
     const pages = validatePages(input.pages, new Set());
     if (!pages.ok)
         return { ok: false, error: `Mobile screens: ${pages.error}` };
-    return { ok: true, value: { announcement, maintenance: { enabled: m.enabled === true, message: text(m.message, 500) }, update, contact, home, quickActions, pages: pages.value } };
+    return { ok: true, value: { announcement, maintenance: { enabled: m.enabled === true, message: text(m.message, 500) }, update, contact, theme, home, quickActions, pages: pages.value } };
 };
 export const ensureCmsTables = async () => {
     await pool.query(`

@@ -279,7 +279,7 @@ class _BuildScoreChatScreenState extends State<BuildScoreChatScreen> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(22),
-                  borderSide: const BorderSide(color: AppColors.blue),
+                  borderSide: BorderSide(color: AppColors.blue),
                 ),
               ),
               onSubmitted: (_) => _send(),
@@ -338,7 +338,7 @@ class _Bubble extends StatelessWidget {
             child: Text(
               message.text,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.blue, fontSize: 12),
+              style: TextStyle(color: AppColors.blue, fontSize: 12),
             ),
           ),
         ),

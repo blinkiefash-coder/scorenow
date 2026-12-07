@@ -131,7 +131,7 @@ class _AppButtonState extends State<AppButton>
   _ButtonStyle _style(AppButtonVariant variant) {
     switch (variant) {
       case AppButtonVariant.primary:
-        return const _ButtonStyle(
+        return _ButtonStyle(
           background: AppColors.buttonBlue,
           foreground: Colors.white,
         );
@@ -146,13 +146,13 @@ class _AppButtonState extends State<AppButton>
           foreground: Colors.white,
         );
       case AppButtonVariant.outline:
-        return const _ButtonStyle(
+        return _ButtonStyle(
           background: Colors.white,
           foreground: AppColors.buttonBlueDark,
           border: AppColors.buttonBlueDark,
         );
       case AppButtonVariant.ghost:
-        return const _ButtonStyle(
+        return _ButtonStyle(
           background: Colors.transparent,
           foreground: AppColors.blue,
         );

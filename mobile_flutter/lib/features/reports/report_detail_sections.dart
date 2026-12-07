@@ -44,13 +44,15 @@ class ReportSectionHeader extends StatelessWidget {
     required this.icon,
     required this.title,
     this.subtitle,
-    this.color = AppColors.blue,
-  });
+    Color? color,
+  }) : _color = color;
 
   final IconData icon;
   final String title;
   final String? subtitle;
-  final Color color;
+  final Color? _color;
+
+  Color get color => _color ?? AppColors.blue;
 
   @override
   Widget build(BuildContext context) {
@@ -119,7 +121,7 @@ class ReportScoreCard extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   Icons.event_rounded,
                   size: 14,
                   color: AppColors.blue,

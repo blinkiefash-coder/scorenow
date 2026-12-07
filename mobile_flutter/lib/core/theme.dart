@@ -3,11 +3,16 @@ import 'package:flutter/material.dart';
 // Palette mirrors the website's CSS variables (frontend/src/index.css :root).
 abstract final class AppColors {
   static const navy = Color(0xFF081446);
-  static const blue = Color(0xFF08358A);
-  static const blueDark = Color(0xFF062A6E);
-  static const blueBright = Color(0xFF1D5FD1);
-  static const buttonBlue = Color(0xFF08358A);
-  static const buttonBlueDark = Color(0xFF062A6E);
+  // Brand blues follow the owner's brand colour from the superadmin Mobile app editor.
+  static Color get blue => AppDesign.brand;
+  static Color get blueDark => AppDesign.brandDefault
+      ? const Color(0xFF062A6E)
+      : shadeColor(AppDesign.brand, -0.07);
+  static Color get blueBright => AppDesign.brandDefault
+      ? const Color(0xFF1D5FD1)
+      : shadeColor(AppDesign.brand, 0.16);
+  static Color get buttonBlue => blue;
+  static Color get buttonBlueDark => blueDark;
   static const sky = Color(0xFFEAF6FF);
   static const muted = Color(0xFF68728C);
   static const line = Color(0xFFDCE8F5);
@@ -30,10 +35,82 @@ abstract final class AppColors {
 }
 
 abstract final class AppRadius {
-  static const sm = 10.0;
-  static const md = 16.0;
-  static const lg = 24.0;
+  static double get sm => 10.0 * AppDesign.radiusScale;
+  static double get md => 16.0 * AppDesign.radiusScale;
+  static double get lg => 24.0 * AppDesign.radiusScale;
   static const pill = 999.0;
+}
+
+// Design settings the owner can change from the superadmin Mobile app editor.
+// Defaults are the app's original look.
+abstract final class AppDesign {
+  static const fonts = [
+    'Sora',
+    'Manrope',
+    'Poppins',
+    'Inter',
+    'Roboto',
+    'Montserrat',
+    'Nunito',
+    'Lato',
+  ];
+  static const _defaultBrand = Color(0xFF08358A);
+
+  static String headingFont = 'Sora';
+  static String bodyFont = 'Manrope';
+  static double textScale = 1;
+  static double radiusScale = 1;
+  static Color brand = _defaultBrand;
+  static Color? _scoreCard;
+  static Color? _banner;
+
+  static bool get brandDefault => brand == _defaultBrand;
+  static List<Color> get scoreCardGradient => _scoreCard == null
+      ? [AppColors.blue, AppColors.blueBright]
+      : [_scoreCard!, shadeColor(_scoreCard!, 0.16)];
+  static List<Color> get bannerGradient => _banner == null
+      ? [AppColors.blue, AppColors.blueBright]
+      : [_banner!, shadeColor(_banner!, 0.16)];
+
+  // Applies the `theme` part of the mobile config; returns true when anything changed.
+  static bool apply(Map<String, dynamic> theme) {
+    final before = _signature;
+    String font(Object? value, String fallback) =>
+        value is String && fonts.contains(value) ? value : fallback;
+    headingFont = font(theme['headingFont'], 'Sora');
+    bodyFont = font(theme['bodyFont'], 'Manrope');
+    textScale = switch (theme['textSize']) {
+      'small' => 0.92,
+      'large' => 1.1,
+      _ => 1.0,
+    };
+    radiusScale = switch (theme['corners']) {
+      'sharp' => 0.35,
+      'extra' => 1.5,
+      _ => 1.0,
+    };
+    brand = parseHexColor(theme['brandColor']) ?? _defaultBrand;
+    _scoreCard = parseHexColor(theme['scoreCardColor']);
+    _banner = parseHexColor(theme['bannerColor']);
+    return before != _signature;
+  }
+
+  static String get _signature =>
+      '$headingFont|$bodyFont|$textScale|$radiusScale|${brand.toARGB32()}|'
+      '${_scoreCard?.toARGB32()}|${_banner?.toARGB32()}';
+}
+
+Color? parseHexColor(Object? value) {
+  if (value is! String) return null;
+  final match = RegExp(r'^#([0-9a-fA-F]{6})$').firstMatch(value.trim());
+  if (match == null) return null;
+  return Color(0xFF000000 | int.parse(match.group(1)!, radix: 16));
+}
+
+// Lightens (amount > 0) or darkens (amount < 0) a colour.
+Color shadeColor(Color color, double amount) {
+  final hsl = HSLColor.fromColor(color);
+  return hsl.withLightness((hsl.lightness + amount).clamp(0.0, 1.0)).toColor();
 }
 
 abstract final class AppShadow {
@@ -65,7 +142,7 @@ Color scoreColor(int? score) {
 }
 
 ThemeData buildAppTheme() {
-  return ThemeData(
+  final base = ThemeData(
     useMaterial3: true,
     colorScheme: ColorScheme.fromSeed(
       seedColor: AppColors.blue,
@@ -73,7 +150,7 @@ ThemeData buildAppTheme() {
       surface: AppColors.bg,
     ),
     scaffoldBackgroundColor: AppColors.bg,
-    fontFamily: 'Manrope',
+    fontFamily: AppDesign.bodyFont,
     appBarTheme: const AppBarTheme(
       backgroundColor: Colors.white,
       foregroundColor: AppColors.navy,
@@ -86,6 +163,20 @@ ThemeData buildAppTheme() {
       style: _webButtonStyle(filled: false),
     ),
   );
+  final text = base.textTheme;
+  TextStyle? heading(TextStyle? style) =>
+      style?.copyWith(fontFamily: AppDesign.headingFont);
+  return base.copyWith(
+    textTheme: text.copyWith(
+      displayLarge: heading(text.displayLarge),
+      displayMedium: heading(text.displayMedium),
+      displaySmall: heading(text.displaySmall),
+      headlineLarge: heading(text.headlineLarge),
+      headlineMedium: heading(text.headlineMedium),
+      headlineSmall: heading(text.headlineSmall),
+      titleLarge: heading(text.titleLarge),
+    ),
+  );
 }
 
 // Mirrors the web `.button`, `.button-primary` and `.button-outline` rules.
@@ -94,7 +185,9 @@ ButtonStyle _webButtonStyle({required bool filled}) {
     minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
     padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 24)),
     shape: WidgetStatePropertyAll(
-      RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
+      RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(7 * AppDesign.radiusScale),
+      ),
     ),
     textStyle: const WidgetStatePropertyAll(
       TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
@@ -108,7 +201,7 @@ ButtonStyle _webButtonStyle({required bool filled}) {
     ),
     side: filled
         ? null
-        : const WidgetStatePropertyAll(
+        : WidgetStatePropertyAll(
             BorderSide(color: AppColors.buttonBlueDark),
           ),
   );

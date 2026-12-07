@@ -10,7 +10,7 @@ import 'package:scorenow_mobile/widgets/feedback_widgets.dart';
 import 'package:scorenow_mobile/widgets/segmented_chips.dart';
 import 'package:scorenow_mobile/widgets/select_field.dart';
 
-const _avatarColors = [
+final _avatarColors = [
   AppColors.blue,
   AppColors.green,
   AppColors.violet,

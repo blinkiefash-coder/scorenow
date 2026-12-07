@@ -38,8 +38,8 @@ class ChatBubble extends StatelessWidget {
                   color: fromBot ? AppColors.card : AppColors.blue,
                   border: fromBot ? Border.all(color: AppColors.line) : null,
                   borderRadius: BorderRadius.only(
-                    topLeft: const Radius.circular(AppRadius.md),
-                    topRight: const Radius.circular(AppRadius.md),
+                    topLeft: Radius.circular(AppRadius.md),
+                    topRight: Radius.circular(AppRadius.md),
                     bottomLeft: Radius.circular(fromBot ? 4 : AppRadius.md),
                     bottomRight: Radius.circular(fromBot ? AppRadius.md : 4),
                   ),
@@ -81,7 +81,7 @@ class ChatChoice extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.blue,
             fontWeight: FontWeight.w700,
             fontSize: 13,

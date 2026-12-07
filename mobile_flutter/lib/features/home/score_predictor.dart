@@ -79,7 +79,7 @@ Future<void> showScorePredictor(BuildContext context, BureauReport report) {
     context: context,
     isScrollControlled: true,
     backgroundColor: AppColors.bg,
-    shape: const RoundedRectangleBorder(
+    shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
     ),
     builder: (context) => DraggableScrollableSheet(
@@ -223,7 +223,7 @@ class _Forecast extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           colors: [AppColors.blueDark, AppColors.blue],
         ),
         borderRadius: BorderRadius.circular(AppRadius.md),

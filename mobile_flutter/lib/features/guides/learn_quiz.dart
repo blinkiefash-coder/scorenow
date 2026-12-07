@@ -60,7 +60,7 @@ class _LearnQuizState extends State<LearnQuiz> {
             const Spacer(),
             Text(
               'Score $_score',
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.blue,
                 fontWeight: FontWeight.w800,
               ),
@@ -120,7 +120,7 @@ class _LearnQuizState extends State<LearnQuiz> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.lightbulb_outline_rounded,
                         size: 18,
                         color: AppColors.blue,

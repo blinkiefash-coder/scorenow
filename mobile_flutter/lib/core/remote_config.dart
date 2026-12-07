@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'config.dart';
+import 'theme.dart';
 
 // Owner-controlled app settings from the superadmin "Mobile app" editor (GET /api/cms/mobile).
 // The last copy is cached so the app starts with it offline. A publish reaches open apps in
@@ -233,6 +234,8 @@ class RemoteConfigController extends ChangeNotifier
   final http.Client _client;
   MobileConfig _config = const MobileConfig();
   int _version = -1;
+  // Bumped when fonts, colours, text size or corners change, so the app can repaint everything.
+  int designVersion = 0;
   String appVersion = '';
   StreamSubscription<String>? _stream;
   Timer? _retry;
@@ -283,12 +286,20 @@ class RemoteConfigController extends ChangeNotifier
     }
   }
 
+  // Superadmin app preview: show the unsaved draft without fetching or caching.
+  void applyPreview(Map<String, dynamic> mobile) =>
+      _apply({'version': _version, 'mobile': mobile}, cache: false);
+
   void _apply(Map<String, dynamic> body, {bool cache = true}) {
     final mobile = body['mobile'];
     if (mobile is! Map<String, dynamic>) return;
     _version = body['version'] is int ? body['version'] as int : _version;
     _config = MobileConfig.fromJson(mobile);
     AppContact._config = _config;
+    final theme = mobile['theme'];
+    if (AppDesign.apply(theme is Map<String, dynamic> ? theme : const {})) {
+      designVersion++;
+    }
     notifyListeners();
     if (cache) {
       SharedPreferences.getInstance()

@@ -157,7 +157,7 @@ class CmsBlocksView extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               colors: [AppColors.blue, AppColors.blueDark],
             ),
             borderRadius: BorderRadius.circular(AppRadius.lg),
@@ -391,7 +391,7 @@ class _ItemCard extends StatelessWidget {
                 ],
                 if (link.isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Learn more →',
                     style: TextStyle(
                       color: AppColors.blue,

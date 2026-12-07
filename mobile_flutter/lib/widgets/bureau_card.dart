@@ -137,7 +137,7 @@ class BureauCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const Text(
+                  Text(
                     'View report ›',
                     style: TextStyle(
                       fontSize: 13,

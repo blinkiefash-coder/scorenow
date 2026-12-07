@@ -20,7 +20,7 @@ abstract final class LP {
   static const shadow = Color(0xFF193D68);
 }
 
-const headingFont = 'Sora';
+String get headingFont => AppDesign.headingFont;
 
 TextStyle sora({
   double size = 16,

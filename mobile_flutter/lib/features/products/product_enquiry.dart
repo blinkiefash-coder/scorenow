@@ -37,7 +37,7 @@ Future<void> requestEligibility(
               ),
             ),
             const SizedBox(height: 18),
-            const Icon(
+            Icon(
               Icons.fact_check_rounded,
               color: AppColors.blue,
               size: 40,

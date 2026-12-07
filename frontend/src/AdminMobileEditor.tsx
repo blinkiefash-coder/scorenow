@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { apiUrl } from './siteContent'
-import { BlockListEditor, CmsBlocks, newBlockId, type CmsBlock, type CmsPage } from './cms'
+import { BlockListEditor, newBlockId, type CmsBlock, type CmsPage } from './cms'
 
 // Superadmin editor for the mobile app. Settings live in the same draft as the website, so the
 // existing Publish / Discard / Revert history covers both; the app picks up a publish in real time.
 
 type HomeItem = { id: string; builtin: string; hidden: boolean; title: string; subtitle: string; blocks: CmsBlock[] }
 type QuickAction = { id: string; label: string; icon: string; link: string }
+type MobileTheme = { headingFont: string; bodyFont: string; textSize: string; brandColor: string; scoreCardColor: string; bannerColor: string; corners: string }
 type Mobile = {
+  theme: MobileTheme
   announcement: { enabled: boolean; text: string; link: string; tone: 'info' | 'success' | 'warning' }
   maintenance: { enabled: boolean; message: string }
   update: { minVersion: string; latestVersion: string; message: string; androidUrl: string; iosUrl: string }
@@ -17,7 +19,9 @@ type Mobile = {
   pages: CmsPage[]
 }
 
+const EMPTY_THEME: MobileTheme = { headingFont: '', bodyFont: '', textSize: '', brandColor: '', scoreCardColor: '', bannerColor: '', corners: '' }
 const EMPTY: Mobile = {
+  theme: EMPTY_THEME,
   announcement: { enabled: false, text: '', link: '', tone: 'info' },
   maintenance: { enabled: false, message: '' },
   update: { minVersion: '', latestVersion: '', message: '', androidUrl: '', iosUrl: '' },
@@ -45,8 +49,10 @@ const HOME_SECTIONS: { key: string; label: string; title?: string; subtitle?: st
 ]
 const DEFAULT_HOME = (): HomeItem[] => HOME_SECTIONS.map((section) => ({ id: section.key, builtin: section.key, hidden: false, title: '', subtitle: '', blocks: [] }))
 
-// 3D icon files used by the app for each quick-action icon key.
-const ICON_FILES: Record<string, string> = { assistant: '7e7a446b84557e61', support: '595dc8b28b982a37', learn: '953d8caf7b33e789', profile: 'ee4e7008110907f5', card: '1d4a9bf1ec71ab79', loan: 'd2cf65475ec75a74', home_loan: '1bcac97a1936ebb9', business: '0b1794fb465020f2', deposit: '1c2db40da8b9f3b7', money: '88ec06fd2a7fc36c' }
+// Must match MOBILE_FONTS (backend/src/cms.ts) and the fonts bundled in the app.
+const FONTS = ['Sora', 'Manrope', 'Poppins', 'Inter', 'Roboto', 'Montserrat', 'Nunito', 'Lato']
+const COLORS: [keyof MobileTheme, string, string][] = [['brandColor', 'Main brand colour (buttons, links, highlights)', '#1747d6'], ['scoreCardColor', 'Home score card', '#1747d6'], ['bannerColor', 'Build Score banner', '#0c2a8a']]
+
 const ICONS: [string, string][] = [['assistant', 'Neha assistant'], ['support', 'Help & support'], ['learn', 'Learn / book'], ['profile', 'Profile'], ['card', 'Credit card'], ['loan', 'Personal loan'], ['home_loan', 'Home loan'], ['business', 'Business'], ['deposit', 'Fixed deposit'], ['money', 'Money tips']]
 const DEFAULT_ACTIONS: QuickAction[] = [
   { id: 'qa1', label: 'Ask Neha', icon: 'assistant', link: '/assistant' },
@@ -96,12 +102,34 @@ export function AdminMobileEditor({ token }: { token: string }) {
     const response = await fetch(`${apiUrl}/api/admin/cms`, { headers })
     if (!response.ok) { setMessage('Only the owner (superadmin) can edit the mobile app.'); return }
     const body = await response.json() as { draft: { mobile?: Partial<Mobile> }; hasUnpublishedChanges: boolean; version: number }
-    setMobile({ ...EMPTY, ...(body.draft.mobile || {}) } as Mobile)
+    const draft = body.draft.mobile || {}
+    setMobile({ ...EMPTY, ...draft, theme: { ...EMPTY_THEME, ...(draft.theme || {}) } } as Mobile)
     setMeta({ hasUnpublishedChanges: body.hasUnpublishedChanges, version: body.version })
     setDirty(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token])
   useEffect(() => { void load() }, [load])
+
+  // The preview is the real Flutter app (built to /app-preview); it receives the unsaved draft over postMessage.
+  const frameRef = useRef<HTMLIFrameElement | null>(null)
+  const latest = useRef<{ mobile: Mobile | null; route: string }>({ mobile: null, route: '/home' })
+  const route = preview === 'home' ? '/home' : `/page/${preview}`
+  const sendPreview = useCallback(() => {
+    const { mobile: current, route: target } = latest.current
+    if (current) frameRef.current?.contentWindow?.postMessage({ type: 'scorenow-mobile-preview', mobile: current, route: target }, window.location.origin)
+  }, [])
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin === window.location.origin && event.data?.type === 'scorenow-mobile-preview-ready') sendPreview()
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [sendPreview])
+  useEffect(() => {
+    latest.current = { mobile, route }
+    const timer = window.setTimeout(sendPreview, 250)
+    return () => window.clearTimeout(timer)
+  }, [mobile, route, sendPreview])
 
   if (!mobile || !meta) return <div className="cms-admin"><p>{message || 'Loading…'}</p></div>
 
@@ -150,7 +178,6 @@ export function AdminMobileEditor({ token }: { token: string }) {
     setOpenPage(slug)
     setPreview(slug)
   }
-  const previewPage = mobile.pages.find((page) => page.slug === preview)
 
   return (
     <div className="cms-admin mobile-admin">
@@ -168,6 +195,28 @@ export function AdminMobileEditor({ token }: { token: string }) {
 
       <div className="mobile-layout">
         <div className="mobile-forms">
+          <div className="cms-admin-card">
+            <h3>Design</h3>
+            <p>Fonts, text size, colours and corner style for the whole app. Leave a field on "Default" to keep the current look.</p>
+            <div className="mobile-grid">
+              <Field label="Heading font"><select value={mobile.theme.headingFont} onChange={(event) => set('theme', { headingFont: event.target.value })}><option value="">Default (Sora)</option>{FONTS.map((font) => <option key={font} value={font} style={{ fontFamily: font }}>{font}</option>)}</select></Field>
+              <Field label="Body font"><select value={mobile.theme.bodyFont} onChange={(event) => set('theme', { bodyFont: event.target.value })}><option value="">Default (Manrope)</option>{FONTS.map((font) => <option key={font} value={font} style={{ fontFamily: font }}>{font}</option>)}</select></Field>
+              <Field label="Text size"><select value={mobile.theme.textSize} onChange={(event) => set('theme', { textSize: event.target.value })}><option value="">Default (normal)</option><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select></Field>
+              <Field label="Corner style"><select value={mobile.theme.corners} onChange={(event) => set('theme', { corners: event.target.value })}><option value="">Default (rounded)</option><option value="sharp">Sharp</option><option value="rounded">Rounded</option><option value="extra">Extra rounded</option></select></Field>
+            </div>
+            <div className="mobile-grid">
+              {COLORS.map(([key, label, fallback]) => (
+                <Field key={key} label={label}>
+                  <span className="mobile-color">
+                    <input type="color" value={mobile.theme[key] || fallback} onChange={(event) => set('theme', { [key]: event.target.value })} />
+                    <code>{mobile.theme[key] || 'Default'}</code>
+                    {mobile.theme[key] && <button className="button" type="button" onClick={() => set('theme', { [key]: '' })}>Reset</button>}
+                  </span>
+                </Field>
+              ))}
+            </div>
+          </div>
+
           <div className="cms-admin-card">
             <h3>App status</h3>
             <label className="mobile-check"><input type="checkbox" checked={mobile.maintenance.enabled} onChange={(event) => set('maintenance', { enabled: event.target.checked })} /> Maintenance mode — customers see a "we'll be back soon" screen</label>
@@ -288,26 +337,9 @@ export function AdminMobileEditor({ token }: { token: string }) {
             </select>
           </div>
           <div className="mobile-phone" aria-label="App preview">
-            <div className="mobile-phone-screen">
-              {mobile.maintenance.enabled ? (
-                <div className="mobile-pv-full"><strong>We'll be back soon</strong><p>{mobile.maintenance.message || 'We are upgrading Scorenow. Please check back in a few minutes.'}</p></div>
-              ) : previewPage ? (
-                <><div className="mobile-pv-appbar">‹ {previewPage.title}</div><div className="mobile-pv-blocks"><CmsBlocks page={previewPage} /></div></>
-              ) : (
-                <>
-                  <div className="mobile-pv-hero">Hi there 👋<small>Your credit score</small><b>752</b></div>
-                  {mobile.announcement.enabled && mobile.announcement.text && <div className={`mobile-pv-banner tone-${mobile.announcement.tone}`}>{mobile.announcement.text}</div>}
-                  {home.filter((item) => !item.hidden).map((item) => {
-                    if (!item.builtin) return <div key={item.id} className="mobile-pv-blocks"><CmsBlocks page={item} /></div>
-                    if (item.builtin === 'quick_actions') return <div key={item.id} className="mobile-pv-actions">{actions.map((action) => <span key={action.id}><i><img src={`/icons-3d/image-${ICON_FILES[action.icon] || ICON_FILES.learn}.png`} alt="" /></i>{action.label}</span>)}</div>
-                    const spec = HOME_SECTIONS.find((section) => section.key === item.builtin)!
-                    return <div key={item.id} className="mobile-pv-section"><b>{item.title || spec.title || spec.label}</b>{(item.subtitle || spec.subtitle) && <small>{item.subtitle || spec.subtitle}</small>}<div /></div>
-                  })}
-                </>
-              )}
-            </div>
+            <iframe ref={frameRef} className="mobile-phone-frame" src="/app-preview/index.html" title="Live app preview" onLoad={sendPreview} />
           </div>
-          <p className="mobile-pv-note">Approximate preview. Grey boxes are the app's built-in sections.</p>
+          <p className="mobile-pv-note">This is the real app running with your unsaved changes and a sample customer. You can tap around inside it.</p>
         </aside>
       </div>
 

@@ -59,7 +59,7 @@ class SectionTitle extends StatelessWidget {
               onPressed: onAction,
               child: Text(
                 action!,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.blue,
                   fontWeight: FontWeight.w700,
                 ),

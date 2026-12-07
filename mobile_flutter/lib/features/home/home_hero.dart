@@ -66,8 +66,8 @@ class HomeHero extends StatelessWidget {
                 '${_greeting()}, $firstName 👋',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Sora',
+                style: TextStyle(
+                  fontFamily: AppDesign.headingFont,
                   color: AppColors.navy,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -134,7 +134,7 @@ class HomeHero extends StatelessWidget {
                 width: 40,
                 height: 40,
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: AppColors.blue,
                 ),
@@ -213,7 +213,7 @@ class HomeHero extends StatelessWidget {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -222,7 +222,7 @@ class HomeHero extends StatelessWidget {
                   Text(
                     'Not checked yet',
                     style: TextStyle(
-                      fontFamily: 'Sora',
+                      fontFamily: AppDesign.headingFont,
                       color: Colors.white,
                       fontSize: 21,
                       fontWeight: FontWeight.w800,
@@ -308,10 +308,10 @@ class _ScoreCard extends StatelessWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [AppColors.blue, AppColors.blueBright],
+          colors: AppDesign.scoreCardGradient,
         ),
         borderRadius: BorderRadius.circular(22),
         boxShadow: const [
@@ -493,14 +493,14 @@ class _WhiteButton extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.blue,
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(width: 8),
-              const Icon(
+              Icon(
                 Icons.arrow_forward_rounded,
                 size: 19,
                 color: AppColors.blue,
@@ -545,7 +545,7 @@ class _LockedGaugeState extends State<_LockedGauge>
           painter: _LockedGaugePainter(
             Curves.easeInOutCubic.transform(_controller.value),
           ),
-          child: const Padding(
+          child: Padding(
             padding: EdgeInsets.only(top: 30),
             child: Column(
               children: [
@@ -554,7 +554,7 @@ class _LockedGaugeState extends State<_LockedGauge>
                 Text(
                   '???',
                   style: TextStyle(
-                    fontFamily: 'Sora',
+                    fontFamily: AppDesign.headingFont,
                     color: Colors.white,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,

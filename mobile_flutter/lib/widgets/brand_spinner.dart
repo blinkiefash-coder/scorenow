@@ -172,7 +172,7 @@ class _LoadingDotsState extends State<_LoadingDots>
     duration: const Duration(milliseconds: 1100),
   )..repeat();
 
-  static const _colors = [AppColors.blue, Color(0xFF0A3D9C), Color(0xFFF5B400)];
+  static final _colors = [AppColors.blue, Color(0xFF0A3D9C), Color(0xFFF5B400)];
 
   @override
   void dispose() {

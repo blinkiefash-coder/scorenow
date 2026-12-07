@@ -54,7 +54,7 @@ class FactorSection extends StatelessWidget {
                   ),
                   InkWell(
                     onTap: openReport,
-                    child: const Padding(
+                    child: Padding(
                       padding: EdgeInsets.only(top: 3),
                       child: Row(
                         children: [
@@ -99,7 +99,7 @@ Color _factorTone(FactorInsight factor) => switch (factor.status) {
   FactorStatus.noData => AppColors.muted,
 };
 
-const _tileColors = {
+final _tileColors = {
   'Payment history': AppColors.red,
   'Credit utilisation': AppColors.blue,
   'Credit age': AppColors.violet,
@@ -254,7 +254,7 @@ class _NextStepsCard extends StatelessWidget {
                 color: AppColors.sky,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(
                     Icons.checklist_rtl_rounded,

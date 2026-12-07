@@ -6,7 +6,7 @@ import 'package:scorenow_mobile/widgets/app_button.dart';
 import 'package:scorenow_mobile/widgets/app_pill.dart';
 import 'package:scorenow_mobile/widgets/segmented_chips.dart';
 
-const _typeColors = {
+final _typeColors = {
   LoanType.personal: AppColors.blue,
   LoanType.home: AppColors.green,
   LoanType.business: AppColors.gold,

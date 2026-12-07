@@ -57,7 +57,7 @@ body.cms-browsing :is(a, p, h1, h2, h3, h4, span, li, img, button, label):hover 
 body.cms-editing .cms-insert { outline: 2px dashed #f4b523; outline-offset: 4px; }
 
 /* Superadmin mobile app editor */
-.mobile-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+.mobile-layout { display: grid; grid-template-columns: minmax(0, 1fr) 410px; gap: 18px; align-items: start; }
 .mobile-forms { display: grid; gap: 18px; min-width: 0; }
 .mobile-sticky { position: sticky; top: 84px; z-index: 5; }
 .mobile-field { display: block; font-size: 12px; font-weight: 700; margin-top: 10px; }
@@ -67,29 +67,9 @@ body.cms-editing .cms-insert { outline: 2px dashed #f4b523; outline-offset: 4px;
 .mobile-check input { width: auto !important; margin: 0 !important; }
 .mobile-hidden { opacity: .55; }
 .mobile-preview-wrap { position: sticky; top: calc(96px + var(--mobile-bar-h, 90px)); }
-.mobile-phone { width: 300px; height: min(600px, calc(100vh - 150px - var(--mobile-bar-h, 90px))); min-height: 420px; margin: 0 auto; border: 10px solid #101948; border-radius: 38px; background: #f6fbff; overflow: hidden; box-shadow: 0 18px 40px rgba(8,20,70,.25); }
-.mobile-phone-screen { height: 100%; overflow-y: auto; font-size: 12px; }
-.mobile-pv-hero { background: linear-gradient(135deg, #08358a, #062a6e); color: #fff; padding: 22px 16px 26px; display: flex; flex-direction: column; gap: 2px; font-weight: 700; }
-.mobile-pv-hero small { opacity: .8; font-weight: 500; margin-top: 8px; }
-.mobile-pv-hero b { font-size: 30px; }
-.mobile-pv-banner { margin: 10px; padding: 10px 12px; border-radius: 12px; font-weight: 600; background: #eaf6ff; color: #08358a; }
-.mobile-pv-banner.tone-success { background: #e3f8ee; color: #0d7a4c; }
-.mobile-pv-banner.tone-warning { background: #fff4d6; color: #8a5a00; }
-.mobile-pv-actions { display: flex; justify-content: space-around; margin: 10px; padding: 10px 4px; background: #fff; border-radius: 16px; box-shadow: 0 6px 16px rgba(23,49,95,.1); }
-.mobile-pv-actions span { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; text-align: center; width: 60px; }
-.mobile-pv-actions i { width: 34px; height: 34px; display: grid; place-items: center; }
-.mobile-pv-actions img { width: 34px; height: 34px; object-fit: contain; }
-.mobile-pv-section { margin: 10px; display: flex; flex-direction: column; gap: 2px; color: #081446; }
-.mobile-pv-section small { color: #68728c; }
-.mobile-pv-section div { height: 54px; margin-top: 6px; border-radius: 12px; background: #e4ebf5; }
-.mobile-pv-blocks { padding: 0 10px; }
-.mobile-pv-blocks h1 { font-size: 20px; }
-.mobile-pv-blocks h2 { font-size: 16px; }
-.mobile-pv-blocks .cms-hero { padding: 12px 0; gap: 10px; }
-.mobile-pv-blocks section, .mobile-pv-blocks figure { margin: 10px 0; }
-.mobile-pv-blocks .cms-cta { padding: 14px; }
-.mobile-pv-blocks .cms-cards > div { grid-template-columns: 1fr; }
-.mobile-pv-appbar { background: #fff; padding: 14px; font-weight: 700; color: #081446; border-bottom: 1px solid #dce8f5; }
-.mobile-pv-full { height: 100%; display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 24px; color: #081446; }
+.mobile-phone { width: 410px; height: min(844px, calc(100vh - 150px - var(--mobile-bar-h, 90px))); min-height: 560px; margin: 0 auto; border: 10px solid #101948; border-radius: 38px; background: #f6fbff; overflow: hidden; box-shadow: 0 18px 40px rgba(8,20,70,.25); }
+.mobile-phone-frame { display: block; width: 100%; height: 100%; border: 0; background: #f6fbff; }
+.mobile-color { display: flex; align-items: center; gap: 8px; }
+.mobile-color input[type=color] { width: 44px; height: 34px; padding: 2px; }
 .mobile-pv-note { font-size: 12px; color: #68728c; text-align: center; }
-@media (max-width: 1100px) { .mobile-layout { grid-template-columns: 1fr; } .mobile-preview-wrap { position: static; } .mobile-phone { height: 600px; } }
+@media (max-width: 1100px) { .mobile-layout { grid-template-columns: 1fr; } .mobile-preview-wrap { position: static; } .mobile-phone { height: 760px; } }

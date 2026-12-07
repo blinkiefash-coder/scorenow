@@ -291,7 +291,7 @@ class _StatTile extends StatelessWidget {
             Text(
               value,
               style: TextStyle(
-                fontFamily: 'Sora',
+                fontFamily: AppDesign.headingFont,
                 color: color == AppColors.muted ? AppColors.navy : color,
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
@@ -396,7 +396,7 @@ class _PaymentsHero extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           colors: [AppColors.blue, AppColors.blueBright],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -423,8 +423,8 @@ class _PaymentsHero extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         emi,
-                        style: const TextStyle(
-                          fontFamily: 'Sora',
+                        style: TextStyle(
+                          fontFamily: AppDesign.headingFont,
                           color: Colors.white,
                           fontSize: 30,
                           fontWeight: FontWeight.w800,

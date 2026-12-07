@@ -118,7 +118,7 @@ class _InboxSectionState extends State<InboxSection> {
                     Row(
                       children: [
                         if (!message.read)
-                          const Padding(
+                          Padding(
                             padding: EdgeInsets.only(right: 8),
                             child: CircleAvatar(radius: 4, backgroundColor: AppColors.blue),
                           ),

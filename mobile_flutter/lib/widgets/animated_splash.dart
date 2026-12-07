@@ -145,8 +145,8 @@ class _AnimatedSplashState extends State<AnimatedSplash>
         child: Material(
           type: MaterialType.transparency,
           child: DefaultTextStyle(
-            style: const TextStyle(
-              fontFamily: 'Manrope',
+            style: TextStyle(
+              fontFamily: AppDesign.bodyFont,
               color: Colors.white,
               decoration: TextDecoration.none,
             ),
@@ -238,7 +238,7 @@ class _AnimatedSplashState extends State<AnimatedSplash>
             child: Image.asset('assets/brand/mark.png', fit: BoxFit.contain),
           ),
           const SizedBox(width: 12),
-          const Text.rich(
+          Text.rich(
             TextSpan(
               children: [
                 TextSpan(text: 'Score'),
@@ -249,7 +249,7 @@ class _AnimatedSplashState extends State<AnimatedSplash>
               ],
             ),
             style: TextStyle(
-              fontFamily: 'Sora',
+              fontFamily: AppDesign.headingFont,
               fontSize: 32,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.5,
@@ -306,8 +306,8 @@ class _AnimatedSplashState extends State<AnimatedSplash>
                       ),
                       Text(
                         '$score',
-                        style: const TextStyle(
-                          fontFamily: 'Sora',
+                        style: TextStyle(
+                          fontFamily: AppDesign.headingFont,
                           fontSize: 56,
                           fontWeight: FontWeight.w800,
                           height: 1.1,
@@ -353,8 +353,8 @@ class _AnimatedSplashState extends State<AnimatedSplash>
   }
 
   Widget _headlineBlock() {
-    const headline = TextStyle(
-      fontFamily: 'Sora',
+    final headline = TextStyle(
+      fontFamily: AppDesign.headingFont,
       fontSize: 24,
       fontWeight: FontWeight.w800,
       height: 1.2,
@@ -364,7 +364,7 @@ class _AnimatedSplashState extends State<AnimatedSplash>
       children: [
         _reveal(
           _headline,
-          const Text(
+          Text(
             'Know your credit score',
             textAlign: TextAlign.center,
             style: headline,

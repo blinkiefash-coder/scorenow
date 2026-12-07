@@ -207,7 +207,7 @@ class _SimulatedCheckoutSheetState extends State<_SimulatedCheckoutSheet> {
                     ),
                   ),
                   if (_method == method)
-                    const Icon(
+                    Icon(
                       Icons.check_circle,
                       size: 20,
                       color: AppColors.buttonBlue,

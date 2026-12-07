@@ -57,7 +57,7 @@ class _ReportDetailSectionState extends State<ReportDetailSection> {
         final detail = resource.data;
         if (detail != null) return widget.builder(context, detail);
         if (resource.loading) {
-          return const Padding(
+          return Padding(
             padding: EdgeInsets.all(32),
             child: Center(
               child: CircularProgressIndicator(color: AppColors.blue),

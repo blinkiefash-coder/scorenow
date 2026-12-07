@@ -92,7 +92,7 @@ class SelectField extends StatelessWidget {
                               ),
                             ),
                             if (option == value)
-                              const Icon(
+                              Icon(
                                 Icons.check,
                                 size: 18,
                                 color: AppColors.blue,

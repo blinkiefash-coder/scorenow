@@ -199,7 +199,7 @@ class _JourneyStep extends StatelessWidget {
               ),
             ),
             if (current)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 6),
                 child: Text(
                   'Start →',
@@ -372,7 +372,7 @@ class ScoreRangeCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.lightbulb_outline_rounded,
                   size: 18,
                   color: AppColors.blue,
@@ -659,8 +659,8 @@ class HomeImpact extends StatelessWidget {
                               fit: BoxFit.scaleDown,
                               child: Text(
                                 value,
-                                style: const TextStyle(
-                                  fontFamily: 'Sora',
+                                style: TextStyle(
+                                  fontFamily: AppDesign.headingFont,
                                   color: Colors.white,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w800,

@@ -12,6 +12,14 @@
   <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css|woff2?|png|jpe?g|svg|webp)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
+  # The app preview (Flutter web build in /app-preview) has fixed file names, so revalidate them.
+  <FilesMatch "^(main\.dart\.js|flutter_bootstrap\.js|AssetManifest\.bin\.json|FontManifest\.json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_mime.c>
+  AddType application/wasm .wasm
 </IfModule>
 
 # Unknown paths (and missing assets such as stale hashed fonts) return a real 404; the SPA renders its not-found view.

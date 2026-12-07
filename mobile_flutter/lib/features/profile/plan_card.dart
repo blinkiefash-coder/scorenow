@@ -269,8 +269,8 @@ class _PlanCardState extends State<PlanCard> {
                         const SizedBox(height: 2),
                         Text(
                           '₹${plan.price}',
-                          style: const TextStyle(
-                            fontFamily: 'Sora',
+                          style: TextStyle(
+                            fontFamily: AppDesign.headingFont,
                             color: AppColors.blue,
                             fontSize: 20,
                             fontWeight: FontWeight.w800,

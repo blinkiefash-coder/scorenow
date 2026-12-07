@@ -8,9 +8,9 @@ import 'package:scorenow_mobile/widgets/feedback_widgets.dart';
 const _tileBlue = Color(0xFFE6F0FD);
 const _softBorder = Color(0xFFE3ECF8);
 
-BoxDecoration _card({double radius = AppRadius.lg}) => BoxDecoration(
+BoxDecoration _card({double? radius}) => BoxDecoration(
   color: AppColors.card,
-  borderRadius: BorderRadius.circular(radius),
+  borderRadius: BorderRadius.circular(radius ?? AppRadius.lg),
   border: Border.all(color: _softBorder),
   boxShadow: AppShadow.card,
 );
@@ -18,13 +18,15 @@ BoxDecoration _card({double radius = AppRadius.lg}) => BoxDecoration(
 class _IconTile extends StatelessWidget {
   const _IconTile({
     required this.icon,
-    this.color = AppColors.blue,
+    Color? color,
     this.fill = _tileBlue,
     this.size = 42,
-  });
+  }) : _color = color;
 
   final IconData icon;
-  final Color color;
+  final Color? _color;
+
+  Color get color => _color ?? AppColors.blue;
   final Color fill;
   final double size;
 
@@ -122,7 +124,7 @@ class HomeAccountsList extends StatelessWidget {
           decoration: _card(radius: AppRadius.md),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.account_balance_wallet_outlined,
                 size: 22,
                 color: AppColors.blue,
@@ -131,7 +133,7 @@ class HomeAccountsList extends StatelessWidget {
               Text.rich(
                 TextSpan(
                   text: '${accounts.length}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.blue,
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
@@ -352,7 +354,7 @@ class HomeEnquiriesList extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const _IconTile(
+                _IconTile(
                   icon: Icons.search_rounded,
                   color: AppColors.blueDark,
                   fill: Color(0xFFFFE9C7),
@@ -376,7 +378,7 @@ class HomeEnquiriesList extends StatelessWidget {
                       Text.rich(
                         TextSpan(
                           text: '$count',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.blueDark,
                             fontSize: 24,
                             fontWeight: FontWeight.w900,

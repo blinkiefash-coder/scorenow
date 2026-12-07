@@ -29,7 +29,7 @@ class ProfileHero extends StatelessWidget {
             width: 60,
             height: 60,
             alignment: Alignment.center,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.blue,
               shape: BoxShape.circle,
             ),

@@ -81,6 +81,13 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Superadmin app preview: an in-memory demo customer, nothing is stored.
+  void startPreview(CustomerSession session) {
+    _customer = session;
+    _ready = true;
+    notifyListeners();
+  }
+
   Future<void> signInCustomer(CustomerSession session) async {
     await _storage.write(
       key: customerStorageKey,

@@ -60,7 +60,7 @@ class HomeSectionTitle extends StatelessWidget {
               ),
               child: Text(
                 action!,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.blue,
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
@@ -216,8 +216,8 @@ class _FactorCard extends StatelessWidget {
           const Spacer(),
           Text(
             factor.value,
-            style: const TextStyle(
-              fontFamily: 'Sora',
+            style: TextStyle(
+              fontFamily: AppDesign.headingFont,
               color: AppColors.navy,
               fontSize: 22,
               fontWeight: FontWeight.w800,
@@ -278,12 +278,14 @@ class ProductSection extends StatelessWidget {
     super.key,
     required this.title,
     required this.items,
-    this.accent = AppColors.blue,
+    this.accentColor,
   });
 
   final String title;
   final List<ProductTile> items;
-  final Color accent;
+  final Color? accentColor;
+
+  Color get accent => accentColor ?? AppColors.blue;
 
   @override
   Widget build(BuildContext context) {

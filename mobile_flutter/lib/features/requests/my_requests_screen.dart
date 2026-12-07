@@ -132,7 +132,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       ),
       child: Column(
         children: [
-          const Icon(Icons.inbox_rounded, size: 44, color: AppColors.blue),
+          Icon(Icons.inbox_rounded, size: 44, color: AppColors.blue),
           const SizedBox(height: 10),
           const Text(
             'No requests yet',
@@ -276,7 +276,7 @@ class _RequestCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.support_agent_rounded,
                     size: 18,
                     color: AppColors.blue,

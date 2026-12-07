@@ -277,7 +277,7 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.only(bottom: 14),
         child: ProductSection(
           title: title.isNotEmpty ? title : 'Grow your money',
-          accent: AppColors.green,
+          accentColor: AppColors.green,
           items: [
             (
               icon: '1c2db40da8b9f3b7',
@@ -558,7 +558,7 @@ class _SnapshotTile extends StatelessWidget {
               child: Text(
                 value,
                 style: TextStyle(
-                  fontFamily: 'Sora',
+                  fontFamily: AppDesign.headingFont,
                   color: color == AppColors.blue ? AppColors.navy : color,
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -712,10 +712,10 @@ class _BuildScoreCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppColors.blue, AppColors.blueBright],
+            colors: AppDesign.bannerGradient,
           ),
           borderRadius: BorderRadius.circular(AppRadius.lg),
           boxShadow: const [
@@ -759,7 +759,7 @@ class _BuildScoreCard extends StatelessWidget {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Request a call',
                       style: TextStyle(
                         color: AppColors.blue,
@@ -818,7 +818,7 @@ class _AskNehaCard extends StatelessWidget {
                     width: 60,
                     height: 60,
                     padding: const EdgeInsets.all(3),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: LinearGradient(
                         colors: [AppColors.buttonBlue, Color(0xFF7CC4FF)],
@@ -885,7 +885,7 @@ class _AskNehaCard extends StatelessWidget {
             Container(
               width: 36,
               height: 36,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.blue,
                 shape: BoxShape.circle,
               ),
