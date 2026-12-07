@@ -20,6 +20,7 @@ import 'package:scorenow_mobile/features/build_score/build_score_chat_screen.dar
 import 'package:scorenow_mobile/features/build_score/build_score_screen.dart';
 import 'package:scorenow_mobile/features/requests/my_requests_screen.dart';
 import 'package:scorenow_mobile/features/credit_score/credit_score_screen.dart';
+import 'package:scorenow_mobile/features/cms/cms_page_screen.dart';
 import 'package:scorenow_mobile/features/credit_cards/credit_cards_screen.dart';
 import 'package:scorenow_mobile/features/fixed_deposits/fixed_deposits_screen.dart';
 import 'package:scorenow_mobile/features/guides/guide_detail_screen.dart';
@@ -206,6 +207,11 @@ GoRouter createRouter(AppServices services) {
         path: '/guides/:slug',
         builder: (context, state) =>
             GuideDetailScreen(slug: state.pathParameters['slug']!),
+      ),
+      GoRoute(
+        path: '/page/:slug',
+        builder: (context, state) =>
+            CmsPageScreen(slug: state.pathParameters['slug']!),
       ),
       GoRoute(
         path: '/assistant',

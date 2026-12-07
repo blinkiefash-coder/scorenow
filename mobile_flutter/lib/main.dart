@@ -18,4 +18,5 @@ Future<void> main() async {
   final services = AppServices.create();
   runApp(ScoreNowApp(services: services));
   unawaited(services.auth.restore());
+  unawaited(services.remoteConfig.start());
 }

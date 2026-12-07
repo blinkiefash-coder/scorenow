@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:scorenow_mobile/core/remote_config.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -13,11 +14,11 @@ import 'package:scorenow_mobile/widgets/score_gauge.dart';
 
 // Section widgets for the guest home page. Content mirrors the web HomePage in frontend/src/App.tsx.
 
-const landingPhone = '+91 91141 41011';
-const _landingEmail = 'info@scorenow.in';
+String get landingPhone => AppContact.phone;
+String get _landingEmail => AppContact.email;
 
 Future<void> openWhatsApp(String message) => launchUrl(
-  Uri.https('wa.me', '/919114141011', {'text': message}),
+  AppContact.whatsappUri(message),
   mode: LaunchMode.externalApplication,
 );
 
@@ -2648,7 +2649,7 @@ class LandingContact extends StatelessWidget {
             color: LP.blue,
             label: 'Call our expert',
             value: landingPhone,
-            onTap: () => _openUri(Uri(scheme: 'tel', path: '+919114141011')),
+            onTap: () => _openUri(Uri(scheme: 'tel', path: AppContact.phoneDial)),
           ),
           _ContactOption(
             icon: Icons.mail_outline,
@@ -2727,7 +2728,7 @@ class LandingFooter extends StatelessWidget {
       width: double.infinity,
       color: LP.navy,
       padding: const EdgeInsets.fromLTRB(16, 28, 16, 28),
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -2752,11 +2753,11 @@ class LandingFooter extends StatelessWidget {
           SizedBox(height: 14),
           Text(
             landingPhone,
-            style: TextStyle(color: Colors.white, fontSize: 13),
+            style: const TextStyle(color: Colors.white, fontSize: 13),
           ),
           Text(
             _landingEmail,
-            style: TextStyle(color: Colors.white, fontSize: 13),
+            style: const TextStyle(color: Colors.white, fontSize: 13),
           ),
           SizedBox(height: 14),
           Divider(color: Colors.white24),

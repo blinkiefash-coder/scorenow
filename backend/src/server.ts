@@ -249,7 +249,7 @@ import { notifyCustomer } from "./notifications.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents, type PartnerActivityEvent } from "./realtime.js";
 import { gstIncluded } from "./subscriptions.js";
-import { getCmsAdminState, getCmsAsset, getCmsVersion, getPublishedCms, discardCmsDraft, ensureCmsTables, listCmsAssets, publishCmsDraft, restoreCmsVersion, saveCmsAsset, saveCmsDraft, validateCmsDoc } from "./cms.js";
+import { getCmsAdminState, getCmsAsset, getCmsVersion, getPublishedCms, discardCmsDraft, ensureCmsTables, listCmsAssets, publishCmsDraft, restoreCmsVersion, saveCmsAsset, saveCmsDraftKeepingMobile, saveMobileDraft, validateCmsDoc, validateMobile } from "./cms.js";
 import { applyIntegrationOverrides, createWebhook, deleteCollection, deleteRecord, deleteWebhook, ensureCmsApiTables, fireWebhooks, INTEGRATION_KEYS, listCollections, listIntegrations, listRecords, listWebhooks, resetIntegration, saveIntegration, saveRecord, setWebhookActive, testWebhook, upsertCollection, validateCollection, WEBHOOK_EVENTS } from "./cmsApi.js";
 import { isSiteContentKey, resolveReportPrice, resolveSubscriptionPlans, validateSiteContent } from "./siteContent.js";
 import { generateReportPdf } from "./reportPdf.js";
@@ -309,7 +309,7 @@ app.use((_request, response, next) => {
 const defaultJson = express.json();
 const cmsJson = express.json({ limit: "2mb" });
 // Only the owner-gated CMS draft endpoint accepts large documents.
-app.use((request, response, next) => (request.path === "/api/admin/cms/draft" ? cmsJson : defaultJson)(request, response, next));
+app.use((request, response, next) => (request.path.startsWith("/api/admin/cms/draft") ? cmsJson : defaultJson)(request, response, next));
 
 type SessionUser = NonNullable<Awaited<ReturnType<typeof findSessionUser>>>;
 
@@ -4910,9 +4910,21 @@ const CMS_CHANNEL = "cms-published";
 app.get("/api/cms", async (_request, response) => {
   try {
     response.setHeader("Cache-Control", "no-cache");
-    response.json(await getPublishedCms());
+    const { version, doc } = await getPublishedCms();
+    const { mobile: _mobile, ...web } = doc;
+    response.json({ version, doc: web });
   } catch {
     response.json({ version: 0, doc: null });
+  }
+});
+// The mobile app reads only its own settings; it listens to /api/cms/stream for new versions.
+app.get("/api/cms/mobile", async (_request, response) => {
+  try {
+    response.setHeader("Cache-Control", "no-cache");
+    const { version, doc } = await getPublishedCms();
+    response.json({ version, mobile: doc.mobile });
+  } catch {
+    response.json({ version: 0, mobile: null });
   }
 });
 app.get("/api/cms/stream", (request, response) => {
@@ -4940,7 +4952,13 @@ app.get("/api/admin/cms", requireAdmin, requireAdminRoles("owner"), async (_requ
 app.put("/api/admin/cms/draft", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
   const result = validateCmsDoc(request.body?.doc);
   if (!result.ok) { response.status(400).json({ message: result.error }); return; }
-  await saveCmsDraft(result.value, sessionAdminId(response));
+  await saveCmsDraftKeepingMobile(result.value, sessionAdminId(response));
+  response.json({ ok: true });
+});
+app.put("/api/admin/cms/draft/mobile", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+  const result = validateMobile(request.body?.mobile);
+  if (!result.ok) { response.status(400).json({ message: result.error }); return; }
+  await saveMobileDraft(result.value, sessionAdminId(response));
   response.json({ ok: true });
 });
 app.post("/api/admin/cms/publish", requireAdmin, requireAdminRoles("owner"), async (request, response) => {

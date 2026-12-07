@@ -20,6 +20,8 @@ export type CmsDoc = {
   theme: { colors: Record<string, string>; fontFamily: string; radius: string }
   pages: CmsPage[]
   inserts: CmsInsert[]
+  // Mobile app settings; edited in the superadmin "Mobile app" section and not used by the website.
+  mobile?: unknown
 }
 export const EMPTY_DOC: CmsDoc = { texts: {}, attrs: {}, images: {}, links: {}, hidden: {}, theme: { colors: {}, fontFamily: '', radius: '' }, pages: [], inserts: [] }
 

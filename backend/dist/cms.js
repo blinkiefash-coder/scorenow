@@ -1,6 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { pool } from "./database.js";
-export const EMPTY_CMS_DOC = { texts: {}, attrs: {}, images: {}, links: {}, hidden: {}, theme: { colors: {}, fontFamily: "", radius: "" }, pages: [], inserts: [] };
+export const EMPTY_MOBILE = {
+    announcement: { enabled: false, text: "", link: "", tone: "info" },
+    maintenance: { enabled: false, message: "" },
+    update: { minVersion: "", latestVersion: "", message: "", androidUrl: "", iosUrl: "" },
+    contact: { phone: "", whatsapp: "", email: "" },
+    home: [],
+    quickActions: [],
+    pages: [],
+};
+export const EMPTY_CMS_DOC = { texts: {}, attrs: {}, images: {}, links: {}, hidden: {}, theme: { colors: {}, fontFamily: "", radius: "" }, pages: [], inserts: [], mobile: EMPTY_MOBILE };
+export const MOBILE_HOME_SECTIONS = ["quick_actions", "snapshot", "loans_cards", "grow_money", "build_score", "offers", "journey", "videos", "guides", "ask_neha", "impact", "explore_more", "trust_footer"];
+export const MOBILE_ICONS = ["assistant", "support", "learn", "profile", "card", "loan", "home_loan", "business", "deposit", "money"];
 export const MAX_CMS_BYTES = 1_500_000;
 export const MAX_ASSET_BYTES = 1_500_000;
 const ASSET_MIME = new Set(["image/png", "image/jpeg", "image/webp", "image/svg+xml", "image/gif", "image/x-icon", "image/vnd.microsoft.icon"]);
@@ -73,29 +84,9 @@ export const validateCmsDoc = (input) => {
         return { ok: false, error: "Invalid font family." };
     if (radius && !/^\d{1,2}(px|rem)$/.test(radius))
         return { ok: false, error: "Invalid corner radius." };
-    const pages = [];
-    if (input.pages !== undefined) {
-        if (!Array.isArray(input.pages) || input.pages.length > 50)
-            return { ok: false, error: "Pages must be a list of up to 50 pages." };
-        const seen = new Set();
-        for (const page of input.pages) {
-            if (!isRecord(page) || typeof page.slug !== "string" || !SAFE_SLUG.test(page.slug) || page.slug.length > 60 || RESERVED_SLUGS.has(page.slug) || seen.has(page.slug)) {
-                return { ok: false, error: "Each page needs a unique slug using lowercase letters, numbers and hyphens." };
-            }
-            if (typeof page.title !== "string" || !page.title.trim() || page.title.length > 160)
-                return { ok: false, error: "Each page needs a title." };
-            if (!Array.isArray(page.blocks) || page.blocks.length > 80)
-                return { ok: false, error: "A page can have up to 80 blocks." };
-            seen.add(page.slug);
-            pages.push({
-                slug: page.slug,
-                title: page.title.trim(),
-                description: typeof page.description === "string" ? page.description.slice(0, 300) : "",
-                published: page.published !== false,
-                blocks: page.blocks.map(normaliseBlock).filter((block) => block !== null),
-            });
-        }
-    }
+    const pages = validatePages(input.pages, RESERVED_SLUGS);
+    if (!pages.ok)
+        return pages;
     const inserts = [];
     if (input.inserts !== undefined) {
         if (!Array.isArray(input.inserts) || input.inserts.length > 100)
@@ -114,7 +105,99 @@ export const validateCmsDoc = (input) => {
             });
         }
     }
-    return { ok: true, value: { texts: texts.ok ? texts.value : {}, attrs: attrs.ok ? attrs.value : {}, images: images.ok ? images.value : {}, links: links.ok ? links.value : {}, hidden, theme: { colors, fontFamily, radius }, pages, inserts } };
+    const mobile = validateMobile(input.mobile);
+    if (!mobile.ok)
+        return mobile;
+    return { ok: true, value: { texts: texts.ok ? texts.value : {}, attrs: attrs.ok ? attrs.value : {}, images: images.ok ? images.value : {}, links: links.ok ? links.value : {}, hidden, theme: { colors, fontFamily, radius }, pages: pages.value, inserts, mobile: mobile.value } };
+};
+const validatePages = (input, reserved) => {
+    const pages = [];
+    if (input === undefined)
+        return { ok: true, value: pages };
+    if (!Array.isArray(input) || input.length > 50)
+        return { ok: false, error: "Pages must be a list of up to 50 pages." };
+    const seen = new Set();
+    for (const page of input) {
+        if (!isRecord(page) || typeof page.slug !== "string" || !SAFE_SLUG.test(page.slug) || page.slug.length > 60 || reserved.has(page.slug) || seen.has(page.slug)) {
+            return { ok: false, error: "Each page needs a unique slug using lowercase letters, numbers and hyphens." };
+        }
+        if (typeof page.title !== "string" || !page.title.trim() || page.title.length > 160)
+            return { ok: false, error: "Each page needs a title." };
+        if (!Array.isArray(page.blocks) || page.blocks.length > 80)
+            return { ok: false, error: "A page can have up to 80 blocks." };
+        seen.add(page.slug);
+        pages.push({
+            slug: page.slug,
+            title: page.title.trim(),
+            description: typeof page.description === "string" ? page.description.slice(0, 300) : "",
+            published: page.published !== false,
+            blocks: page.blocks.map(normaliseBlock).filter((block) => block !== null),
+        });
+    }
+    return { ok: true, value: pages };
+};
+const text = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+const VERSION = /^(\d{1,4}(\.\d{1,4}){0,3})?$/;
+const itemId = (value) => (typeof value === "string" && /^[\w-]{1,60}$/.test(value) ? value : randomUUID());
+export const validateMobile = (input) => {
+    if (input === undefined || input === null)
+        return { ok: true, value: EMPTY_MOBILE };
+    if (!isRecord(input))
+        return { ok: false, error: "Mobile app settings must be an object." };
+    const section = (value) => (isRecord(value) ? value : {});
+    const a = section(input.announcement);
+    const m = section(input.maintenance);
+    const u = section(input.update);
+    const c = section(input.contact);
+    const tone = a.tone === "success" || a.tone === "warning" ? a.tone : "info";
+    const announcement = { enabled: a.enabled === true, text: text(a.text, 300), link: text(a.link, 600), tone };
+    const update = { minVersion: text(u.minVersion, 20), latestVersion: text(u.latestVersion, 20), message: text(u.message, 300), androidUrl: text(u.androidUrl, 600), iosUrl: text(u.iosUrl, 600) };
+    const contact = { phone: text(c.phone, 20), whatsapp: text(c.whatsapp, 20), email: text(c.email, 120) };
+    if (!safeUrl(announcement.link) || !safeUrl(update.androidUrl) || !safeUrl(update.iosUrl))
+        return { ok: false, error: "Mobile links must start with /, https://, mailto: or tel:." };
+    if (!VERSION.test(update.minVersion) || !VERSION.test(update.latestVersion))
+        return { ok: false, error: "App versions must look like 1.2.0." };
+    if ((contact.phone && !/^\+?[\d\s-]{6,20}$/.test(contact.phone)) || (contact.whatsapp && !/^\d{8,15}$/.test(contact.whatsapp))) {
+        return { ok: false, error: "Use digits for the phone and WhatsApp number (WhatsApp with country code, e.g. 919114141011)." };
+    }
+    if (contact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email))
+        return { ok: false, error: "Support email is not valid." };
+    const home = [];
+    if (input.home !== undefined) {
+        if (!Array.isArray(input.home) || input.home.length > 60)
+            return { ok: false, error: "The Home layout can have up to 60 sections." };
+        const builtins = new Set();
+        for (const item of input.home) {
+            if (!isRecord(item))
+                return { ok: false, error: "Home layout has an invalid section." };
+            const builtin = typeof item.builtin === "string" ? item.builtin : "";
+            if (builtin && (!MOBILE_HOME_SECTIONS.includes(builtin) || builtins.has(builtin)))
+                return { ok: false, error: `Unknown or repeated Home section ${builtin}.` };
+            if (builtin)
+                builtins.add(builtin);
+            const blocks = Array.isArray(item.blocks) ? item.blocks : [];
+            if (blocks.length > 30)
+                return { ok: false, error: "A Home section can have up to 30 blocks." };
+            home.push({ id: itemId(item.id), builtin, hidden: item.hidden === true, title: text(item.title, 120), subtitle: text(item.subtitle, 200), blocks: builtin ? [] : blocks.map(normaliseBlock).filter((block) => block !== null) });
+        }
+    }
+    const quickActions = [];
+    if (input.quickActions !== undefined) {
+        if (!Array.isArray(input.quickActions) || input.quickActions.length > 8)
+            return { ok: false, error: "Use up to 8 quick actions." };
+        for (const item of input.quickActions) {
+            if (!isRecord(item))
+                return { ok: false, error: "A quick action is invalid." };
+            const action = { id: itemId(item.id), label: text(item.label, 24), icon: MOBILE_ICONS.includes(String(item.icon)) ? String(item.icon) : "learn", link: text(item.link, 600) };
+            if (!action.label || !action.link || !safeUrl(action.link))
+                return { ok: false, error: "Each quick action needs a label and a link starting with / or https://." };
+            quickActions.push(action);
+        }
+    }
+    const pages = validatePages(input.pages, new Set());
+    if (!pages.ok)
+        return { ok: false, error: `Mobile screens: ${pages.error}` };
+    return { ok: true, value: { announcement, maintenance: { enabled: m.enabled === true, message: text(m.message, 500) }, update, contact, home, quickActions, pages: pages.value } };
 };
 export const ensureCmsTables = async () => {
     await pool.query(`
@@ -185,6 +268,13 @@ export const getCmsAdminState = async () => {
 };
 export const saveCmsDraft = async (doc, adminId) => {
     await pool.query(`UPDATE cms_state SET draft = $1, draft_updated_at = NOW(), draft_updated_by = $2 WHERE id = 1`, [JSON.stringify(doc), adminId]);
+};
+// The website editor and the mobile editor save separately, so neither overwrites the other's part with a stale copy.
+export const saveCmsDraftKeepingMobile = async (doc, adminId) => {
+    await pool.query(`UPDATE cms_state SET draft = $1::jsonb || jsonb_build_object('mobile', COALESCE(draft->'mobile', $3::jsonb)), draft_updated_at = NOW(), draft_updated_by = $2 WHERE id = 1`, [JSON.stringify(doc), adminId, JSON.stringify(EMPTY_MOBILE)]);
+};
+export const saveMobileDraft = async (mobile, adminId) => {
+    await pool.query(`UPDATE cms_state SET draft = draft || jsonb_build_object('mobile', $1::jsonb), draft_updated_at = NOW(), draft_updated_by = $2 WHERE id = 1`, [JSON.stringify(mobile), adminId]);
 };
 export const discardCmsDraft = async (adminId) => {
     await pool.query(`UPDATE cms_state SET draft = published, draft_updated_at = NOW(), draft_updated_by = $1 WHERE id = 1`, [adminId]);

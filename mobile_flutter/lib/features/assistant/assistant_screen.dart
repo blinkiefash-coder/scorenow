@@ -1,3 +1,4 @@
+import 'package:scorenow_mobile/core/remote_config.dart';
 import 'package:flutter/material.dart';
 import 'package:scorenow_mobile/core/api.dart';
 import 'package:scorenow_mobile/core/app_services.dart';
@@ -9,7 +10,6 @@ import 'package:scorenow_mobile/widgets/app_field.dart';
 import 'package:scorenow_mobile/widgets/app_scaffold.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-const _whatsappNumber = '919114141011';
 
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({super.key});
@@ -112,7 +112,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       'My phone number is: ${digits.length == 10 ? digits : 'not provided'}.',
     );
     await launchUrl(
-      Uri.parse('https://wa.me/$_whatsappNumber?text=$text'),
+      Uri.parse('https://wa.me/${AppContact.whatsapp}?text=$text'),
       mode: LaunchMode.externalApplication,
     );
   }

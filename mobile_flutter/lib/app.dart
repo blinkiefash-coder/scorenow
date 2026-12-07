@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:scorenow_mobile/core/app_services.dart';
 import 'package:scorenow_mobile/core/router.dart';
 import 'package:scorenow_mobile/core/theme.dart';
+import 'package:scorenow_mobile/features/cms/app_status_gate.dart';
 import 'package:scorenow_mobile/features/dashboard/dashboard_host.dart';
 import 'package:scorenow_mobile/widgets/animated_splash.dart';
 
@@ -44,7 +45,10 @@ class _ScoreNowAppState extends State<ScoreNowApp> {
               children: [
                 MediaQuery.withClampedTextScaling(
                   maxScaleFactor: 1.15,
-                  child: child ?? const SizedBox.shrink(),
+                  child: AppStatusGate(
+                    remote: widget.services.remoteConfig,
+                    child: child ?? const SizedBox.shrink(),
+                  ),
                 ),
                 if (!_splashDone)
                   ListenableBuilder(

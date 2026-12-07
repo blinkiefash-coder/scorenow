@@ -5,11 +5,17 @@ import 'api.dart';
 import 'auth.dart';
 import 'customer_auth.dart';
 import 'firebase_auth_service.dart';
+import 'remote_config.dart';
 
 // Shared app dependencies, exposed to the widget tree through AppScope.
 class AppServices {
-  AppServices({required this.auth, required this.api, required this.firebase})
-    : customerAuth = CustomerAuthService(api: api, auth: auth);
+  AppServices({
+    required this.auth,
+    required this.api,
+    required this.firebase,
+    RemoteConfigController? remoteConfig,
+  }) : remoteConfig = remoteConfig ?? RemoteConfigController(),
+       customerAuth = CustomerAuthService(api: api, auth: auth);
 
   factory AppServices.create() {
     late final AuthController auth;
@@ -27,6 +33,7 @@ class AppServices {
   final ApiClient api;
   final FirebaseAuthService firebase;
   final CustomerAuthService customerAuth;
+  final RemoteConfigController remoteConfig;
 
   // Assessment a guest filled in before logging in; sent once they reach the dashboard.
   AssessmentDraft? pendingAssessment;

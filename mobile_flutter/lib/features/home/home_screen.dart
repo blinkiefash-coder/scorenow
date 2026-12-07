@@ -4,13 +4,16 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:scorenow_mobile/core/app_services.dart';
 import 'package:scorenow_mobile/core/format.dart';
+import 'package:scorenow_mobile/core/remote_config.dart';
 import 'package:scorenow_mobile/core/theme.dart';
 import 'package:scorenow_mobile/features/credit_score/score_change.dart';
+import 'package:scorenow_mobile/features/cms/cms_blocks.dart';
 import 'package:scorenow_mobile/features/dashboard/completed_reports.dart';
 import 'package:scorenow_mobile/features/dashboard/dashboard_scope.dart';
 import 'package:scorenow_mobile/features/home/home_explore.dart';
 import 'package:scorenow_mobile/features/home/home_hero.dart';
 import 'package:scorenow_mobile/features/home/home_more.dart';
+import 'package:scorenow_mobile/features/home/home_announcement.dart';
 import 'package:scorenow_mobile/features/landing/assessment_api.dart';
 import 'package:scorenow_mobile/models/report.dart';
 import 'package:scorenow_mobile/widgets/animations.dart';
@@ -79,183 +82,353 @@ class _HomeScreenState extends State<HomeScreen> {
     final alerts = buildNotifications(
       dashboard,
     ).where((item) => item.important).length;
-    return ColoredBox(
-      color: AppColors.bg,
-      child: RefreshIndicator(
-        color: AppColors.blue,
-        onRefresh: controller.dashboard.refresh,
-        child: ListView(
-          padding: EdgeInsets.only(bottom: padding.bottom + 28),
-          children: [
-            HomeHero(
-              firstName: firstName,
-              initials: initials.isEmpty ? 'S' : initials,
-              topInset: padding.top,
-              alerts: alerts,
-              report: best,
-              completed: completed,
-              reportDate: reportDate == null
-                  ? null
-                  : formatReportDate(reportDate),
-              needsProfile: needsProfile,
-              onSelectBureau: (bureau) => setState(() => _selected = bureau),
-              change: best == null
-                  ? null
-                  : scoreChangeFor(dashboard?.history ?? const [], best.bureau),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              child: SlideUpAnimation(
-                delay: const Duration(milliseconds: 150),
-                child: HomeQuickActions(
-                  actions: [
-                    (
-                      icon: '7e7a446b84557e61',
-                      label: 'Ask Neha',
-                      onTap: () => context.push('/assistant'),
-                    ),
-                    (
-                      icon: '595dc8b28b982a37',
-                      label: 'Help & Support',
-                      onTap: () => context.push('/support'),
-                    ),
-                    (
-                      icon: '953d8caf7b33e789',
-                      label: 'Learn',
-                      onTap: () => context.push('/guides'),
-                    ),
-                    (
-                      icon: 'ee4e7008110907f5',
-                      label: 'My Profile',
-                      onTap: () => context.go('/profile'),
-                    ),
-                  ],
+    final remote = AppScope.of(context).remoteConfig;
+    return ListenableBuilder(
+      listenable: remote,
+      builder: (context, _) {
+        final config = remote.config;
+        final sections = _sections(
+          context,
+          best: best,
+          overdue: overdue ?? 0,
+          profileDone: dashboard?.profile != null,
+          reportDone: completed.isNotEmpty,
+          quickActions: config.quickActions,
+        );
+        return ColoredBox(
+          color: AppColors.bg,
+          child: RefreshIndicator(
+            color: AppColors.blue,
+            onRefresh: () async {
+              await Future.wait([
+                controller.dashboard.refresh(),
+                remote.refresh(),
+              ]);
+            },
+            child: ListView(
+              padding: EdgeInsets.only(bottom: padding.bottom + 28),
+              children: [
+                HomeHero(
+                  firstName: firstName,
+                  initials: initials.isEmpty ? 'S' : initials,
+                  topInset: padding.top,
+                  alerts: alerts,
+                  report: best,
+                  completed: completed,
+                  reportDate: reportDate == null
+                      ? null
+                      : formatReportDate(reportDate),
+                  needsProfile: needsProfile,
+                  onSelectBureau: (bureau) =>
+                      setState(() => _selected = bureau),
+                  change: best == null
+                      ? null
+                      : scoreChangeFor(
+                          dashboard?.history ?? const [],
+                          best.bureau,
+                        ),
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (state.error.isNotEmpty)
-                    ErrorBanner(
+                if (config.announcementEnabled &&
+                    config.announcementText.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    child: HomeAnnouncement(config: config),
+                  ),
+                if (state.error.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    child: ErrorBanner(
                       message: state.error,
                       onRetry: controller.dashboard.reload,
                     ),
-                  if (best != null) ...[
-                    HomeSectionTitle(
-                      title: 'Credit snapshot',
-                      subtitle: 'From your ${best.bureau.displayName} report',
-                      action: 'Details',
-                      onAction: () => context.go('/credit-score'),
-                    ),
-                    _Snapshot(report: best),
-                    const SizedBox(height: 14),
-                    _TopAction(report: best, overdue: overdue ?? 0),
-                    const SizedBox(height: 24),
-                  ],
-                  ProductSection(
-                    title: 'Loans & Cards',
-                    items: [
-                      (
-                        icon: '1d4a9bf1ec71ab79',
-                        label: 'Credit Cards',
-                        tag: 'Popular',
-                        onTap: () => context.push('/credit-cards'),
-                      ),
-                      (
-                        icon: 'd2cf65475ec75a74',
-                        label: 'Personal Loan',
-                        tag: null,
-                        onTap: () => context.push('/products'),
-                      ),
-                      (
-                        icon: '1bcac97a1936ebb9',
-                        label: 'Home Loan',
-                        tag: null,
-                        onTap: () => context.push('/products'),
-                      ),
-                      (
-                        icon: '0b1794fb465020f2',
-                        label: 'Business Loan',
-                        tag: null,
-                        onTap: () => context.push('/products'),
-                      ),
-                    ],
                   ),
-                  const SizedBox(height: 14),
-                  ProductSection(
-                    title: 'Grow your money',
-                    accent: AppColors.green,
-                    items: [
+                const SizedBox(height: 14),
+                for (final section in _ordered(sections, config.home))
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                    child: section,
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // Built-in Home sections by key. Each ends with its own spacing; null means "nothing to show now".
+  Map<String, Widget? Function(String title, String subtitle)> _sections(
+    BuildContext context, {
+    required BureauReport? best,
+    required int overdue,
+    required bool profileDone,
+    required bool reportDone,
+    required List<MobileQuickAction> quickActions,
+  }) {
+    Widget titled(String title, String subtitle, Widget child) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (title.isNotEmpty)
+          HomeSectionTitle(
+            title: title,
+            subtitle: subtitle.isEmpty ? null : subtitle,
+          ),
+        child,
+      ],
+    );
+    return {
+      'quick_actions': (title, subtitle) => Padding(
+        padding: const EdgeInsets.only(bottom: 22),
+        child: titled(
+          title,
+          subtitle,
+          SlideUpAnimation(
+            delay: const Duration(milliseconds: 150),
+            child: HomeQuickActions(
+              actions: quickActions.isEmpty
+                  ? [
                       (
-                        icon: '1c2db40da8b9f3b7',
-                        label: 'Fixed Deposits',
-                        tag: null,
-                        onTap: () => context.push('/fixed-deposits'),
+                        icon: '7e7a446b84557e61',
+                        label: 'Ask Neha',
+                        onTap: () => context.push('/assistant'),
                       ),
                       (
-                        icon: '1d4a9bf1ec71ab79',
-                        label: 'FD-backed Cards',
-                        tag: null,
-                        onTap: () => context.push('/credit-cards'),
+                        icon: '595dc8b28b982a37',
+                        label: 'Help & Support',
+                        onTap: () => context.push('/support'),
                       ),
                       (
-                        icon: '88ec06fd2a7fc36c',
-                        label: 'Money Tips',
-                        tag: null,
+                        icon: '953d8caf7b33e789',
+                        label: 'Learn',
                         onTap: () => context.push('/guides'),
                       ),
+                      (
+                        icon: 'ee4e7008110907f5',
+                        label: 'My Profile',
+                        onTap: () => context.go('/profile'),
+                      ),
+                    ]
+                  : [
+                      for (final action in quickActions)
+                        (
+                          icon: homeIconHash(action.icon),
+                          label: action.label,
+                          onTap: () => openCmsLink(context, action.link),
+                        ),
                     ],
-                  ),
-                  const SizedBox(height: 14),
-                  const _BuildScoreCard(),
-                  const SizedBox(height: 24),
-                  const OfferCarousel(),
-                  const SizedBox(height: 24),
-                  if (best == null) ...[
-                    const HomeSectionTitle(
-                      title: 'Your credit journey',
-                      subtitle: 'Four steps to a healthier credit profile',
-                    ),
-                    CreditJourney(
-                      profileDone: dashboard?.profile != null,
-                      reportDone: completed.isNotEmpty,
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                  const HomeSectionTitle(
-                    title: 'Watch & learn',
-                    subtitle: 'Credit basics in under a minute',
-                  ),
-                  const HomeVideos(),
-                  const SizedBox(height: 24),
+            ),
+          ),
+        ),
+      ),
+      'snapshot': (title, subtitle) => best == null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                   HomeSectionTitle(
-                    title: 'Credit guides',
-                    action: 'See all',
-                    onAction: () => context.push('/guides'),
+                    title: title.isNotEmpty ? title : 'Credit snapshot',
+                    subtitle: subtitle.isNotEmpty
+                        ? subtitle
+                        : 'From your ${best.bureau.displayName} report',
+                    action: 'Details',
+                    onAction: () => context.go('/credit-score'),
                   ),
-                  const HomeGuides(),
+                  _Snapshot(report: best),
                   const SizedBox(height: 14),
-                  _AskNehaCard(onTap: () => context.push('/assistant')),
-                  const SizedBox(height: 24),
-                  const HomeImpact(),
-                  const SizedBox(height: 24),
-                  const HomeSectionTitle(
-                    title: 'Explore more by us',
-                    subtitle: 'More ways Scorenow can help',
-                  ),
-                  const ExploreMoreByUs(),
-                  const SizedBox(height: 20),
-                  const TrustFooter(),
+                  _TopAction(report: best, overdue: overdue),
                 ],
               ),
+            ),
+      'loans_cards': (title, subtitle) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: ProductSection(
+          title: title.isNotEmpty ? title : 'Loans & Cards',
+          items: [
+            (
+              icon: '1d4a9bf1ec71ab79',
+              label: 'Credit Cards',
+              tag: 'Popular',
+              onTap: () => context.push('/credit-cards'),
+            ),
+            (
+              icon: 'd2cf65475ec75a74',
+              label: 'Personal Loan',
+              tag: null,
+              onTap: () => context.push('/products'),
+            ),
+            (
+              icon: '1bcac97a1936ebb9',
+              label: 'Home Loan',
+              tag: null,
+              onTap: () => context.push('/products'),
+            ),
+            (
+              icon: '0b1794fb465020f2',
+              label: 'Business Loan',
+              tag: null,
+              onTap: () => context.push('/products'),
             ),
           ],
         ),
       ),
-    );
+      'grow_money': (title, subtitle) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: ProductSection(
+          title: title.isNotEmpty ? title : 'Grow your money',
+          accent: AppColors.green,
+          items: [
+            (
+              icon: '1c2db40da8b9f3b7',
+              label: 'Fixed Deposits',
+              tag: null,
+              onTap: () => context.push('/fixed-deposits'),
+            ),
+            (
+              icon: '1d4a9bf1ec71ab79',
+              label: 'FD-backed Cards',
+              tag: null,
+              onTap: () => context.push('/credit-cards'),
+            ),
+            (
+              icon: '88ec06fd2a7fc36c',
+              label: 'Money Tips',
+              tag: null,
+              onTap: () => context.push('/guides'),
+            ),
+          ],
+        ),
+      ),
+      'build_score': (title, subtitle) => Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: titled(title, subtitle, const _BuildScoreCard()),
+      ),
+      'offers': (title, subtitle) => Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: titled(title, subtitle, const OfferCarousel()),
+      ),
+      'journey': (title, subtitle) => best != null
+          ? null
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  HomeSectionTitle(
+                    title: title.isNotEmpty ? title : 'Your credit journey',
+                    subtitle: subtitle.isNotEmpty
+                        ? subtitle
+                        : 'Four steps to a healthier credit profile',
+                  ),
+                  CreditJourney(
+                    profileDone: profileDone,
+                    reportDone: reportDone,
+                  ),
+                ],
+              ),
+            ),
+      'videos': (title, subtitle) => Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            HomeSectionTitle(
+              title: title.isNotEmpty ? title : 'Watch & learn',
+              subtitle: subtitle.isNotEmpty
+                  ? subtitle
+                  : 'Credit basics in under a minute',
+            ),
+            const HomeVideos(),
+          ],
+        ),
+      ),
+      'guides': (title, subtitle) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            HomeSectionTitle(
+              title: title.isNotEmpty ? title : 'Credit guides',
+              subtitle: subtitle.isEmpty ? null : subtitle,
+              action: 'See all',
+              onAction: () => context.push('/guides'),
+            ),
+            const HomeGuides(),
+          ],
+        ),
+      ),
+      'ask_neha': (title, subtitle) => Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: titled(
+          title,
+          subtitle,
+          _AskNehaCard(onTap: () => context.push('/assistant')),
+        ),
+      ),
+      'impact': (title, subtitle) => Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: titled(title, subtitle, const HomeImpact()),
+      ),
+      'explore_more': (title, subtitle) => Padding(
+        padding: const EdgeInsets.only(bottom: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            HomeSectionTitle(
+              title: title.isNotEmpty ? title : 'Explore more by us',
+              subtitle: subtitle.isNotEmpty
+                  ? subtitle
+                  : 'More ways Scorenow can help',
+            ),
+            const ExploreMoreByUs(),
+          ],
+        ),
+      ),
+      'trust_footer': (title, subtitle) =>
+          titled(title, subtitle, const TrustFooter()),
+    };
+  }
+
+  // The owner's order from superadmin; an empty layout keeps the app's default order.
+  List<Widget> _ordered(
+    Map<String, Widget? Function(String title, String subtitle)> sections,
+    List<MobileHomeItem> layout,
+  ) {
+    final result = <Widget>[];
+    if (layout.isEmpty) {
+      for (final build in sections.values) {
+        final widget = build('', '');
+        if (widget != null) result.add(widget);
+      }
+      return result;
+    }
+    for (final item in layout) {
+      if (item.hidden) continue;
+      if (item.builtin.isNotEmpty) {
+        final widget = sections[item.builtin]?.call(item.title, item.subtitle);
+        if (widget != null) result.add(widget);
+        continue;
+      }
+      if (item.blocks.isEmpty && item.title.isEmpty) continue;
+      result.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (item.title.isNotEmpty)
+                HomeSectionTitle(
+                  title: item.title,
+                  subtitle: item.subtitle.isEmpty ? null : item.subtitle,
+                ),
+              CmsBlocksView(blocks: item.blocks),
+            ],
+          ),
+        ),
+      );
+    }
+    return result;
   }
 
   BureauReport? _selectedReport(List<BureauReport> completed) {

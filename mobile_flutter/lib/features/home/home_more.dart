@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:scorenow_mobile/core/remote_config.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -762,11 +763,19 @@ class _BankTickerState extends State<_BankTicker> {
   }
 }
 
+typedef _ExploreCard = ({
+  String icon,
+  String title,
+  String text,
+  String url,
+  List<Color> colors,
+});
+
 // Paisabazaar-style "Explore more by us": other Scorenow services and channels.
 class ExploreMoreByUs extends StatelessWidget {
   const ExploreMoreByUs({super.key});
 
-  static const _cards = [
+  static List<_ExploreCard> get _cards => [
     (
       icon: '78da614c0f6c1161',
       title: 'Scorenow for Business',
@@ -791,9 +800,10 @@ class ExploreMoreByUs extends StatelessWidget {
     (
       icon: '7e7a446b84557e61',
       title: 'Chat on WhatsApp',
-      text: '+91 91141 41011',
-      url:
-          'https://wa.me/919114141011?text=Hello%20Scorenow%2C%20I%20need%20help%20with%20my%20credit%20score.',
+      text: AppContact.phone,
+      url: AppContact.whatsappUri(
+        'Hello Scorenow, I need help with my credit score.',
+      ).toString(),
       colors: [Color(0xFFF1EBFF), Color(0xFFE0D4FF)],
     ),
   ];

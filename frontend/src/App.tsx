@@ -21,6 +21,7 @@ import { AgentTypeSelect, AgentTypesManager, ShareReportButton } from './AgentTy
 import { portalForPath, portalForRole, type PortalConfig } from './portalConfig'
 import { AdminSiteContent } from './AdminSiteContent'
 import { AdminWebsiteEditor } from './AdminWebsiteEditor'
+import { AdminMobileEditor } from './AdminMobileEditor'
 import { CmsBlocks, findCmsPage, useCms } from './cms'
 import { AdminTestimonials } from './AdminTestimonials'
 import { AccessEditor, FollowUpsPanel, PartnerAgentsPanel, StaffAssignmentPanel, type TeamMember } from './AdminAccess'
@@ -4648,7 +4649,7 @@ type AdminAnalytics = {
   bureaus: { bureau: string; paid_orders: number; revenue: number; completed: number; failed: number }[]
 }
 
-type AdminSectionId = 'leads' | 'agentTypes' | 'overview' | 'customers' | 'reports' | 'analytics' | 'tickets' | 'journey' | 'team' | 'failed' | 'health' | 'audit' | 'partners' | 'portal' | 'applications' | 'earnings' | 'monitor' | 'crm' | 'partnerApplications' | 'work' | 'content' | 'website' | 'testimonials' | 'assessments' | 'ops' | 'neha' | 'agents' | 'followups' | 'hr' | 'legalCases' | 'partnerOnboarding' | 'customerRequests'
+type AdminSectionId = 'leads' | 'agentTypes' | 'overview' | 'customers' | 'reports' | 'analytics' | 'tickets' | 'journey' | 'team' | 'failed' | 'health' | 'audit' | 'partners' | 'portal' | 'applications' | 'earnings' | 'monitor' | 'crm' | 'partnerApplications' | 'work' | 'content' | 'website' | 'mobileApp' | 'testimonials' | 'assessments' | 'ops' | 'neha' | 'agents' | 'followups' | 'hr' | 'legalCases' | 'partnerOnboarding' | 'customerRequests'
 const defaultAdminSection = (role?: AdminRole): AdminSectionId => role === 'legal_team' ? 'legalCases' : role === 'support' ? 'customers' : role === 'analyst' ? 'analytics' : role === 'agent' ? 'crm' : role === 'partner' ? 'portal' : 'overview'
 // Falls back to the first page a narrowed staff account can still open.
 const firstAllowedSection = (role: AdminRole | undefined, modules: string[] | null): AdminSectionId => {
@@ -5537,6 +5538,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
     { id: 'work', label: 'My verification tasks', icon: FileCheck2, roles: ['agent'] },
     { id: 'content', label: 'Site content', icon: Settings, roles: ['owner', 'manager'] },
     { id: 'website', label: 'Website editor', icon: Settings, roles: ['owner'] },
+    { id: 'mobileApp', label: 'Mobile app', icon: Smartphone, roles: ['owner'] },
     { id: 'testimonials', label: 'Testimonials', icon: Star, roles: ['owner'] },
     { id: 'partners', label: 'Partners & agents', icon: Handshake, roles: ['owner'] },
     { id: 'partnerOnboarding', label: 'Partner onboarding', icon: FileCheck2, roles: ['owner'] },
@@ -5591,7 +5593,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   }
   const sectionHasData: Record<AdminSectionId, boolean> = {
     overview: Boolean(activity), reports: Boolean(report), customers: customers.length > 0, analytics: Boolean(analytics),
-    journey: Boolean(analytics) && journeyCustomers.length > 0, tickets: tickets.length > 0, team: team.length > 0 || Boolean(primaryAdmin), neha: nehaConversations.length > 0, legalCases: true, customerRequests: true, website: true,
+    journey: Boolean(analytics) && journeyCustomers.length > 0, tickets: tickets.length > 0, team: team.length > 0 || Boolean(primaryAdmin), neha: nehaConversations.length > 0, legalCases: true, customerRequests: true, website: true, mobileApp: true,
     failed: Boolean(failedOps), health: Boolean(health), audit: Boolean(auditLog), partners: true, partnerOnboarding: true, portal: true, applications: true, earnings: true, monitor: true, crm: true, leads: true, partnerApplications: true, agentTypes: true, work: true, content: true, agents: true, followups: true, testimonials: true, assessments: true, ops: true, hr: true,
   }
   const sectionIsLoading = activeSection === 'overview' ? activityLoading : activeSection === 'reports' ? loading : sectionLoading
@@ -6046,7 +6048,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
         : activeSection === 'hr' ? <PeopleHub token={token} role={adminRole} who={agentAccess.label ? `${adminId} · ${agentAccess.label}` : adminId} refreshKey={sectionRefresh} />
         : (activeSection === 'crm' || activeSection === 'leads') && isAgentShell ? <div className="agent-desk-page"><LeadDesk token={token} refreshKey={sectionRefresh} title="Agent dashboard" subtitle="Leads received by source, including franchise partners, plus today’s follow-ups and conversions." /></div>
         : activeSection === 'crm' || activeSection === 'leads' ? <CrmHub token={token} refreshKey={sectionRefresh} role={adminRole} who={agentAccess.label ? `${adminId} · ${agentAccess.label}` : adminId}
-            customers={['owner', 'manager', 'support'].includes(adminRole) ? <CrmManagement token={token} role={adminRole} refreshKey={sectionRefresh} /> : undefined} />        : activeSection === 'partnerApplications' ? <><div className="admin-heading"><span>PARTNER OPERATIONS</span><h1>Partner Application Review</h1><p>Review customer data submitted by partners, verify documents, and approve or return applications.</p></div><PartnerApplications token={token} role={adminRole === 'owner' ? 'owner' : 'manager'} /></>        : activeSection === 'agentTypes' ? <AgentTypesManager token={token} canEditTypes={adminRole === 'owner'} />        : activeSection === 'content' ? <AdminSiteContent token={token} refreshKey={sectionRefresh} />        : activeSection === 'website' ? <AdminWebsiteEditor token={token} />        : activeSection === 'testimonials' ? <AdminTestimonials token={token} refreshKey={sectionRefresh} />        : activeSection === 'partnerOnboarding' ? <PartnerOnboarding token={token} refreshKey={sectionRefresh} />
+            customers={['owner', 'manager', 'support'].includes(adminRole) ? <CrmManagement token={token} role={adminRole} refreshKey={sectionRefresh} /> : undefined} />        : activeSection === 'partnerApplications' ? <><div className="admin-heading"><span>PARTNER OPERATIONS</span><h1>Partner Application Review</h1><p>Review customer data submitted by partners, verify documents, and approve or return applications.</p></div><PartnerApplications token={token} role={adminRole === 'owner' ? 'owner' : 'manager'} /></>        : activeSection === 'agentTypes' ? <AgentTypesManager token={token} canEditTypes={adminRole === 'owner'} />        : activeSection === 'content' ? <AdminSiteContent token={token} refreshKey={sectionRefresh} />        : activeSection === 'website' ? <AdminWebsiteEditor token={token} />        : activeSection === 'mobileApp' ? <AdminMobileEditor token={token} />        : activeSection === 'testimonials' ? <AdminTestimonials token={token} refreshKey={sectionRefresh} />        : activeSection === 'partnerOnboarding' ? <PartnerOnboarding token={token} refreshKey={sectionRefresh} />
         : activeSection === 'partners' ? <PartnerManagement token={token} refreshKey={sectionRefresh} />
         : activeSection === 'monitor' ? <PartnerMonitor token={token} enabled={adminRole === 'owner' || adminRole === 'manager' || partnerPages.includes('monitor')} />
         : activeSection === 'agents' ? <PartnerAgentsPanel token={token} refreshKey={sectionRefresh} />

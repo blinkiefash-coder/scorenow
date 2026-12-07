@@ -1,3 +1,4 @@
+import 'package:scorenow_mobile/core/remote_config.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -849,9 +850,9 @@ class _WhatsAppCard extends StatelessWidget {
     return InkWell(
       borderRadius: BorderRadius.circular(AppRadius.md),
       onTap: () => launchUrl(
-        Uri.https('wa.me', '/919114141011', {
-          'text': 'Hello Scorenow, I would like help building my credit score.',
-        }),
+        AppContact.whatsappUri(
+          'Hello Scorenow, I would like help building my credit score.',
+        ),
         mode: LaunchMode.externalApplication,
       ),
       child: Container(
