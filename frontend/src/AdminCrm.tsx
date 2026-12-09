@@ -5,6 +5,7 @@ import './AdminCrm.css'
 import { ApplicationProgress } from './ApplicationProgress'
 import { ShareProgressButton } from './AgentTypes'
 import { applicationProgressLabel } from './applicationProgressUtils'
+import { CONTACT_LABELS, CasePayments, CaseTimeline, ChecklistView, ContactForm, nextStep, type CaseEvent, type Checklist } from './CaseFile'
 
 const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 const PAGE_SIZE = 25
@@ -62,7 +63,7 @@ type ApplicationRow = {
 }
 type ApplicationTask = {
   id: string; title: string; due_at: string | null; assignee_email: string | null; status: string; task_kind: string
-  review_status: string; review_remark: string | null; result: string | null; created_by: string; created_at: string; completed_at: string | null
+  review_status: string; review_remark: string | null; result: string | null; checklist: Checklist; created_by: string; created_at: string; completed_at: string | null
 }
 type ApplicationDetail = {
   application: ApplicationRow & {
@@ -70,7 +71,7 @@ type ApplicationDetail = {
     city: string | null; state: string | null; pincode: string | null
   }
   tasks: ApplicationTask[]
-  events: { id: string; event_type: string; application_status: string | null; visibility: string; remark: string | null; actor_email: string; created_at: string }[]
+  events: CaseEvent[]
   documents: { id: number; document_type: string; file_name: string; mime_type: string; size: number; created_at: string }[]
 }
 type CrmAssignee = { email: string; full_name: string }
@@ -89,6 +90,7 @@ export function PartnerApplications({ token, role }: { token: string; role: 'own
   const [customerRemark, setCustomerRemark] = useState('')
   const [reviewRemark, setReviewRemark] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
+  const [tab, setTab] = useState<'overview' | 'work' | 'payments' | 'documents'>('overview')
   const [notice, setNotice] = useState<Notice | null>(null)
 
   const loadDetail = useCallback(async (userId: string) => {
@@ -101,7 +103,24 @@ export function PartnerApplications({ token, role }: { token: string; role: 'own
     }
   }, [token])
 
+  const logContact = async (channel: string, outcome: string) => {
+    setBusy(true)
+    setNotice(null)
+    try {
+      await request(`/api/admin/crm/applications/${selectedId}/contact`, token, { method: 'POST', body: JSON.stringify({ channel, outcome }) })
+      setNotice({ tone: 'info', text: 'Contact saved to the case history.' })
+      await loadDetail(selectedId)
+      return true
+    } catch (error) {
+      setNotice({ tone: 'error', text: errorText(error, 'Unable to save the contact record.') })
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const selectApplication = (userId: string) => {
+    setTab('overview')
     setDetail(null)
     setSelectedId(userId)
   }
@@ -217,12 +236,30 @@ export function PartnerApplications({ token, role }: { token: string; role: 'own
       : <p className="admin-activity-empty">No submitted applications.</p>}
 
     {selectedId && !detail && <p className="admin-activity-empty">Loading application…</p>}
-    {detail && <section className="admin-management-card" ref={(node) => { node?.scrollIntoView({ block: 'nearest' }) }}>
-      <h3>{detail.application.full_name} · {applicationStatusLabel(status)}</h3>
-      <p>{detail.application.email} · {detail.application.mobile} · PAN ending {detail.application.pan_last4 || '—'}</p>
-      <p>{detail.application.date_of_birth || '—'} · {detail.application.gender || '—'} · {detail.application.address_line1}, {detail.application.city}, {detail.application.state} {detail.application.pincode}</p>
+    {detail && (() => {
+      const verificationTasks = detail.tasks.filter((task) => task.task_kind === 'verification')
+      const step = nextStep(status, role, verificationTasks.filter((task) => ['assigned', 'in_progress', 'returned'].includes(task.review_status)).length, verificationTasks.filter((task) => task.review_status === 'submitted').length)
+      const tabs = [['overview', 'Overview'], ['work', `Work done (${detail.events.length})`], ...(role === 'owner' ? [['payments', 'Payments']] : []), ['documents', `Documents (${detail.documents.length})`]] as const
+      return <section className="admin-management-card case-file" ref={(node) => { node?.scrollIntoView({ block: 'nearest' }) }}>
+      <header className="case-header">
+        <div><h3>{detail.application.full_name}</h3><p>{detail.application.email} · {detail.application.mobile}</p></div>
+        <em className={`case-pill ${status}`}>{applicationStatusLabel(status)}</em>
+      </header>
+      <div className={`case-next ${step.mine ? 'mine' : ''}`}><strong>{step.mine ? 'Your action needed' : `Waiting on ${step.who || 'team'}`}</strong><span>{step.text}</span></div>
       <ApplicationProgress status={status} />
-      <ShareProgressButton key={selectedId} token={token} customerId={selectedId} />
+      <nav className="case-tabs" role="tablist">{tabs.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => setTab(id as typeof tab)}>{label}</button>)}</nav>
+
+      {tab === 'overview' && <div className="case-pane">
+        <div className="case-grid">
+          <div><span>Date of birth</span><strong>{detail.application.date_of_birth || '—'}</strong></div>
+          <div><span>Gender</span><strong>{detail.application.gender || '—'}</strong></div>
+          <div><span>PAN</span><strong>{detail.application.pan_last4 ? `Ending ${detail.application.pan_last4}` : '—'}</strong></div>
+          <div><span>Partner</span><strong>{detail.application.partner_email || '—'}</strong></div>
+          <div><span>Assigned admin</span><strong>{detail.application.assigned_admin_email || 'Not assigned'}</strong></div>
+          <div><span>Submitted</span><strong>{formatDate(detail.application.application_submitted_at)}</strong></div>
+          <div className="wide"><span>Address</span><strong>{[detail.application.address_line1, detail.application.city, detail.application.state, detail.application.pincode].filter(Boolean).join(', ') || '—'}</strong></div>
+        </div>
+        <ShareProgressButton key={selectedId} token={token} customerId={selectedId} />
       {detail.application.customer_remark && <p className="crm-last-remark"><strong>Last message to customer</strong>{detail.application.customer_remark}</p>}
       <div className="crm-decision">
         <label htmlFor="crm-remark"><span>Customer-facing update</span><small>{customerRemark.length}/500 · shown to the customer. Required to return or reject.</small></label>
@@ -266,41 +303,46 @@ export function PartnerApplications({ token, role }: { token: string; role: 'own
         </>}
       </>}
 
-      <h4>Verification work</h4>
-      {detail.tasks.filter((task) => task.task_kind === 'verification').length
-        ? <div className="admin-table-wrap"><table className="admin-activity-table"><thead><tr><th>Task</th><th>Assignee</th><th>Status</th><th>Agent findings (internal)</th><th>Review</th></tr></thead><tbody>
-          {detail.tasks.filter((task) => task.task_kind === 'verification').map((task) => <tr key={task.id}>
-            <td>{task.title}<br /><small>{formatDate(task.due_at)}</small></td>
-            <td>{task.assignee_email || '—'}</td>
-            <td>{task.review_status.replaceAll('_', ' ')}{task.review_remark && <><br /><small>Internal note: {task.review_remark}</small></>}</td>
-            <td>{task.result || '—'}</td>
-            <td>{task.review_status === 'submitted' && <><input value={reviewRemark[task.id] || ''} onChange={(event) => setReviewRemark((current) => ({ ...current, [task.id]: event.target.value }))} maxLength={500} placeholder="Internal review note" aria-label="Internal review note" />
-              <button className="button button-primary" type="button" disabled={busy} onClick={() => void reviewTask(task.id, 'approve')}>Approve</button>
-              <button className="button button-outline" type="button" disabled={busy || !(reviewRemark[task.id] || '').trim()} onClick={() => void reviewTask(task.id, 'return')}>Return</button></>}</td>
-          </tr>)}
-        </tbody></table></div>
-        : <p className="admin-activity-empty">No verification tasks have been assigned.</p>}
+      </div>}
 
-      <h4>Submitted documents</h4>
-      {detail.documents.length
-        ? <ul>{detail.documents.map((document) => <li key={document.id}>
-          {document.document_type.toUpperCase()} · {document.file_name} · {formatDate(document.created_at)}{' '}
-          <button className="button button-outline" type="button" onClick={() => void downloadDocument(document)}>Download</button>
-        </li>)}</ul>
-        : <p className="admin-activity-empty">No documents uploaded.</p>}
+      {tab === 'work' && <div className="case-pane">
+        <h4>Verification tasks</h4>
+        {verificationTasks.length ? verificationTasks.map((task) => <article className="case-task" key={task.id}>
+          <div className="case-task-head"><div><strong>{task.title}</strong><small>Assigned to {task.assignee_email || '—'} · due {formatDate(task.due_at)}</small></div><em className={`case-pill ${task.review_status}`}>{task.review_status.replaceAll('_', ' ')}</em></div>
+          <ChecklistView checklist={task.checklist} />
+          {task.result && <p className="case-findings"><b>Agent findings</b>{task.result}</p>}
+          {task.review_remark && <p className="case-findings"><b>Admin review note</b>{task.review_remark}</p>}
+          {task.review_status === 'submitted' && <div className="case-review">
+            <input value={reviewRemark[task.id] || ''} onChange={(event) => setReviewRemark((current) => ({ ...current, [task.id]: event.target.value }))} maxLength={500} placeholder="Internal review note (required to return)" aria-label="Internal review note" />
+            <button className="button button-primary" type="button" disabled={busy} onClick={() => void reviewTask(task.id, 'approve')}>Approve work</button>
+            <button className="button button-outline" type="button" disabled={busy || !(reviewRemark[task.id] || '').trim()} onClick={() => void reviewTask(task.id, 'return')}>Return to agent</button>
+          </div>}
+        </article>) : <p className="case-muted">No verification has been assigned yet.</p>}
+        <ContactForm busy={busy} onSubmit={logContact} />
+        <h4>Everything that happened on this case</h4>
+        <CaseTimeline events={detail.events} />
+      </div>}
 
-      <h4>Application timeline (internal)</h4>
-      <ul className="admin-activity-list">{detail.events.map((event) => <li key={event.id}>
-        <strong>{applicationStatusLabel(event.application_status) || event.event_type.replaceAll('_', ' ')}</strong> · {formatDate(event.created_at)} · {event.actor_email}
-        {event.remark ? ` · ${event.remark}` : ''}
-      </li>)}</ul>
-    </section>}
+      {tab === 'payments' && role === 'owner' && <div className="case-pane">
+        <CasePayments key={selectedId} token={token} userId={selectedId} name={detail.application.full_name} email={detail.application.email} mobile={detail.application.mobile} canBill />
+      </div>}
+
+      {tab === 'documents' && <div className="case-pane">
+        {detail.documents.length
+          ? <ul className="case-docs">{detail.documents.map((document) => <li key={document.id}>
+            <div><strong>{document.document_type.toUpperCase()}</strong><small>{document.file_name} · {formatDate(document.created_at)}</small></div>
+            <button className="button button-outline" type="button" onClick={() => void downloadDocument(document)}>Download</button>
+          </li>)}</ul>
+          : <p className="case-muted">No documents uploaded.</p>}
+      </div>}
+    </section>
+    })()}
   </article>
 }
 
 type AgentWorkTask = {
   id: string; user_id: string; customer_name: string; title: string; due_at: string | null
-  review_status: string; review_remark: string | null; result: string | null; application_status: string | null
+  review_status: string; review_remark: string | null; result: string | null; checklist?: Checklist; application_status: string | null
 }
 type AgentTaskDetail = {
   task: AgentWorkTask & {
@@ -309,7 +351,7 @@ type AgentTaskDetail = {
     state: string | null; pincode: string | null; application_status: string | null
     customer_remark: string | null; partner_email: string | null
   }
-  comments: { id: string; remark: string; actor_email: string; actor_role: string; created_at: string }[]
+  comments: { id: string; event_type?: string; remark: string; actor_email: string; actor_role: string; created_at: string; details?: { channel?: string } | null }[]
 }
 
 export function AgentWorkQueue({ token }: { token: string }) {
@@ -318,6 +360,7 @@ export function AgentWorkQueue({ token }: { token: string }) {
   const [detail, setDetail] = useState<AgentTaskDetail | null>(null)
   const [results, setResults] = useState<Record<string, string>>({})
   const [comment, setComment] = useState('')
+  const [checks, setChecks] = useState<Record<string, { documentsVerified: boolean; creditScoreChecked: boolean; creditScore: string; customerContacted: boolean; contactChannel: string }>>({})
   const [notice, setNotice] = useState<Notice | null>(null)
   const [busyId, setBusyId] = useState('')
   const loadDetail = useCallback(async (taskId: string) => {
@@ -338,13 +381,41 @@ export function AgentWorkQueue({ token }: { token: string }) {
     onExpired: () => setNotice({ tone: 'error', text: 'Your session has ended. Sign in again.' }),
   }), [token, selectedId, loadDetail])
 
+  const checkFor = (task: AgentWorkTask) => {
+    const saved = task.checklist
+    const draft = checks[task.id] ?? {
+      documentsVerified: Boolean(saved?.documentsVerified), creditScoreChecked: Boolean(saved?.creditScoreChecked),
+      creditScore: saved?.creditScore ? String(saved.creditScore) : '', customerContacted: Boolean(saved?.customerContacted), contactChannel: saved?.contactChannel || 'call',
+    }
+    return { ...draft, creditScore: draft.creditScoreChecked && draft.creditScore ? Number(draft.creditScore) : null }
+  }
+  const setCheck = (task: AgentWorkTask, change: Partial<ReturnType<typeof checkFor> & { creditScore: string }>) => {
+    const current = checkFor(task)
+    setChecks((all) => ({ ...all, [task.id]: { ...current, creditScore: current.creditScore ? String(current.creditScore) : '', ...change } as never }))
+  }
+
+  const logContact = async (channel: string, outcome: string) => {
+    setBusyId(selectedId)
+    setNotice(null)
+    try {
+      await request(`/api/admin/crm/tasks/${selectedId}/contact`, token, { method: 'POST', body: JSON.stringify({ channel, outcome }) })
+      await loadDetail(selectedId)
+      return true
+    } catch (error) {
+      setNotice({ tone: 'error', text: errorText(error, 'Unable to save the contact record.') })
+      return false
+    } finally {
+      setBusyId('')
+    }
+  }
+
   const taskAction = async (task: AgentWorkTask, action: 'start' | 'submit') => {
     const result = results[task.id] || ''
     setBusyId(task.id)
     setNotice(null)
     try {
       const updated = await request<{ status: string }>(`/api/admin/crm/tasks/${task.id}/${action}`, token, {
-        method: 'POST', ...(action === 'submit' ? { body: JSON.stringify({ result }) } : {}),
+        method: 'POST', ...(action === 'submit' ? { body: JSON.stringify({ result, checklist: checkFor(task) }) } : {}),
       })
       setTasks((current) => current.map((item) => item.id === task.id
         ? { ...item, review_status: updated.status, result: action === 'submit' ? result : item.result }
@@ -409,12 +480,20 @@ export function AgentWorkQueue({ token }: { token: string }) {
           <div className="wide"><span>Address</span><strong>{[detail.task.address_line1, detail.task.city, detail.task.state, detail.task.pincode].filter(Boolean).join(', ') || '—'}</strong></div>
         </div>
         <div className="admin-agent-section"><div className="admin-agent-section-title"><strong>Internal work notes</strong><small>Visible to the verification team and admin only</small></div>
-          <div className="admin-agent-comments">{detail.comments.length ? detail.comments.map((item) => <div className="admin-agent-comment" key={item.id}><div><strong>{item.actor_role === 'agent' || item.actor_role === 'legal_team' ? 'You' : item.actor_email}</strong><time>{formatDate(item.created_at)}</time></div><p>{item.remark}</p></div>) : <span className="admin-muted">No comments yet. Add the first update for the admin.</span>}</div>
+          <div className="admin-agent-comments">{detail.comments.length ? detail.comments.map((item) => <div className="admin-agent-comment" key={item.id}><div><strong>{item.event_type === 'customer_contact' ? `Customer contact · ${CONTACT_LABELS[item.details?.channel || 'note'] || 'Note'}` : item.actor_role === 'agent' || item.actor_role === 'legal_team' ? 'You' : item.actor_email}</strong><time>{formatDate(item.created_at)}</time></div><p>{item.remark}</p></div>) : <span className="admin-muted">No comments yet. Add the first update for the admin.</span>}</div>
           <form className="admin-agent-comment-form" onSubmit={(event) => void addComment(event)}><textarea value={comment} onChange={(event) => setComment(event.target.value)} maxLength={1000} rows={2} placeholder="Add a progress update or question for the admin…" disabled={busyId === selectedId} /><button className="button button-outline" type="submit" disabled={busyId === selectedId || !comment.trim()}>Add comment</button></form>
         </div>
+        {['in_progress', 'assigned', 'returned'].includes(selectedTask.review_status) && <div className="admin-agent-section"><ContactForm busy={busyId === selectedId} onSubmit={logContact} /></div>}
         <div className="admin-agent-section"><div className="admin-agent-section-title"><strong>Verification findings</strong><small>Complete this before submitting the case to admin</small></div>
           {selectedTask.review_status === 'assigned' && <button className="button button-primary" type="button" disabled={busyId === selectedTask.id} onClick={() => void taskAction(selectedTask, 'start')}>Start verification</button>}
-          {['in_progress', 'returned'].includes(selectedTask.review_status) && <form className="admin-agent-findings" onSubmit={(event) => { event.preventDefault(); void taskAction(selectedTask, 'submit') }}><textarea value={results[selectedTask.id] ?? selectedTask.result ?? ''} onChange={(event) => setResults((current) => ({ ...current, [selectedTask.id]: event.target.value }))} minLength={3} maxLength={4000} rows={6} placeholder="Record what you checked, what you found, and any action required." required /><button className="button button-primary" type="submit" disabled={busyId === selectedTask.id}>Submit verification to admin</button></form>}
+          {['in_progress', 'returned'].includes(selectedTask.review_status) && <form className="admin-agent-findings" onSubmit={(event) => { event.preventDefault(); void taskAction(selectedTask, 'submit') }}>
+            <fieldset className="case-checks"><legend>What did you complete?</legend>
+              <label><input type="checkbox" checked={checkFor(selectedTask).documentsVerified} onChange={(event) => setCheck(selectedTask, { documentsVerified: event.target.checked })} /> Documents verified</label>
+              <label><input type="checkbox" checked={checkFor(selectedTask).creditScoreChecked} onChange={(event) => setCheck(selectedTask, { creditScoreChecked: event.target.checked })} /> Credit score checked
+                {checkFor(selectedTask).creditScoreChecked && <input className="case-score" inputMode="numeric" placeholder="Score (300-900)" value={checkFor(selectedTask).creditScore ?? ''} onChange={(event) => setCheck(selectedTask, { creditScore: event.target.value as never })} aria-label="Credit score found" />}</label>
+              <label><input type="checkbox" checked={checkFor(selectedTask).customerContacted} onChange={(event) => setCheck(selectedTask, { customerContacted: event.target.checked })} /> Customer contacted
+                {checkFor(selectedTask).customerContacted && <select value={checkFor(selectedTask).contactChannel} onChange={(event) => setCheck(selectedTask, { contactChannel: event.target.value })} aria-label="Contact channel">{Object.entries(CONTACT_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>}</label>
+            </fieldset><textarea value={results[selectedTask.id] ?? selectedTask.result ?? ''} onChange={(event) => setResults((current) => ({ ...current, [selectedTask.id]: event.target.value }))} minLength={3} maxLength={4000} rows={6} placeholder="Record what you checked, what you found, and any action required." required /><button className="button button-primary" type="submit" disabled={busyId === selectedTask.id}>Submit verification to admin</button></form>}
           {selectedTask.review_status === 'submitted' && <p className="admin-agent-submitted">Submitted to admin for review. You can continue adding internal comments until it is approved.</p>}
         </div>
         </>}

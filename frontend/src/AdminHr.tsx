@@ -197,6 +197,7 @@ function Employees({ data, team, token, say }: { data: HrData; team: NonNullable
   const [q, setQ] = useState('')
   const [dept, setDept] = useState('')
   const [editing, setEditing] = useState<Employee | null>(null)
+  const [adding, setAdding] = useState(false)
   const owner = data.viewer.isOwner
   const list = team.employees.filter((employee) => (!dept || (employee.department ?? '') === dept)
     && (!q || `${employee.name} ${employee.email} ${employee.designation ?? ''} ${employee.employeeCode ?? ''}`.toLowerCase().includes(q.toLowerCase())))
@@ -206,6 +207,7 @@ function Employees({ data, team, token, say }: { data: HrData; team: NonNullable
       <div className="crm-tools">
         <input type="search" placeholder="Search name, email, code or designation" value={q} onChange={(event) => setQ(event.target.value)} aria-label="Search employees" />
         <select value={dept} onChange={(event) => setDept(event.target.value)} aria-label="Filter by department"><option value="">All departments</option>{data.options.departments.map((item) => <option key={item}>{item}</option>)}</select>
+        {owner && <button className="crm-btn" type="button" onClick={() => setAdding(true)}>+ Add employee</button>}
       </div>
       {list.length ? <div className="crm-wrap"><table className="crm-table">
         <thead><tr><th>Employee</th><th>Job</th><th>Joined</th><th>Today</th><th>Status</th>{owner && <th>Monthly salary</th>}<th /></tr></thead>
@@ -218,8 +220,9 @@ function Employees({ data, team, token, say }: { data: HrData; team: NonNullable
           {owner && <td>{employee.monthlySalary ? rupees(employee.monthlySalary) : <span className="crm-overdue">Not set</span>}</td>}
           <td><button className="crm-btn ghost sm" type="button" onClick={() => setEditing(employee)}>Edit</button></td>
         </tr>)}</tbody>
-      </table></div> : <p className="crm-empty">{team.employees.length ? 'No employees match.' : 'No employees yet. Add staff from Manage admins and they appear here.'}</p>}
+      </table></div> : <p className="crm-empty">{team.employees.length ? 'No employees match.' : 'No employees yet. Use “Add employee” to create the first one.'}</p>}
     </section>
+    {adding && <EmployeeDialog employee={null} data={data} token={token} onClose={() => setAdding(false)} onSaved={(text) => { setAdding(false); say(text) }} />}
     {editing && <EmployeeDialog employee={editing} data={data} token={token} onClose={() => setEditing(null)} onSaved={(text) => { setEditing(null); say(text) }} />}
   </div>
 }
@@ -231,47 +234,72 @@ function TodayTag({ employee }: { employee: Employee }) {
   return <><span className="crm-tag s-paid">{employee.todayStatus === 'half_day' ? 'Half day' : MODE[employee.todayMode ?? 'office']}</span>{employee.checkIn && <small>In {clock(employee.checkIn)}{employee.checkOut ? ` · Out ${clock(employee.checkOut)}` : ''}</small>}</>
 }
 
-function EmployeeDialog({ employee, data, token, onClose, onSaved }: { employee: Employee; data: HrData; token: string; onClose: () => void; onSaved: (text: string) => void }) {
+function EmployeeDialog({ employee, data, token, onClose, onSaved }: { employee: Employee | null; data: HrData; token: string; onClose: () => void; onSaved: (text: string) => void }) {
+  const [invite, setInvite] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [hrStatus, setHrStatus] = useState(employee.hrStatus)
+  const [hrStatus, setHrStatus] = useState(employee?.hrStatus ?? 'active')
   const owner = data.viewer.isOwner
   const submit = (event: FormEvent<HTMLFormElement>) => {
     const values = form(event)
     setBusy(true)
-    hrApi<{ message: string }>(token, `/employees/${encodeURIComponent(employee.email)}`, 'PUT', values).then((result) => onSaved(result.message)).catch((err: Error) => setError(err.message)).finally(() => setBusy(false))
+    const request = employee
+      ? hrApi<{ message: string }>(token, `/employees/${encodeURIComponent(employee.email)}`, 'PUT', values)
+      : hrApi<{ message: string; invitationUrl?: string }>(token, '/employees', 'POST', values)
+    request.then((result) => {
+      const link = (result as { invitationUrl?: string }).invitationUrl
+      if (link) { setInvite(link); setBusy(false) } else onSaved(result.message)
+    }).catch((err: Error) => setError(err.message)).finally(() => setBusy(false))
   }
-  return <div className="crm-modal" role="dialog" aria-modal="true" aria-label={`Edit ${employee.name}`} onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
+  return <div className="crm-modal" role="dialog" aria-modal="true" aria-label={employee ? `Edit ${employee.name}` : 'Add employee'} onClick={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <form className="crm-det crm-form" onSubmit={submit}>
-      <h2>{employee.name}</h2>
-      <p className="crm-muted">{employee.email} · {ROLE[employee.role]}{employee.agentType ? ` (${employee.agentType})` : ''}</p>
+      {employee ? <><h2>{employee.name}</h2>
+      <p className="crm-muted">{employee.email} · {ROLE[employee.role]}{employee.agentType ? ` (${employee.agentType})` : ''}</p></> : <>
+        <h2>Add employee</h2>
+        <p className="crm-muted">This creates their sign-in account and their HR record together.</p>
+        <div className="crm-g2">
+          <label>Full name<input name="fullName" required minLength={2} maxLength={120} /></label>
+          <label>Work email<input name="email" type="email" required /></label>
+        </div>
+        <div className="crm-g2">
+          <label>Role<select name="role" defaultValue="agent"><option value="agent">Agent</option><option value="manager">Admin</option><option value="support">Support</option><option value="analyst">Analyst</option></select></label>
+          <span />
+        </div>
+        <fieldset className="hr-private"><legend>Sign-in (optional)</legend>
+          <div className="crm-g2">
+            <label>Password (12+ characters)<input name="password" type="password" autoComplete="new-password" minLength={12} /></label>
+            <label>6-digit PIN<input name="pin" inputMode="numeric" maxLength={6} pattern="\d{6}" /></label>
+          </div>
+          <small className="crm-muted">Leave both empty to get an invite link they use to set their own password.</small>
+        </fieldset></>}
+      {invite && <p className="dashboard-notice" role="status">Employee added. Send them this one-time link (valid 48 hours): <br /><input readOnly value={invite} onFocus={(event) => event.target.select()} style={{ width: '100%' }} /><button className="crm-btn sm" type="button" onClick={() => onSaved('Employee added.')}>Done</button></p>}
       {error && <p className="dashboard-notice error" role="alert">{error}</p>}
       <div className="crm-g2">
-        <label>Employee code<input name="employeeCode" defaultValue={employee.employeeCode ?? ''} maxLength={20} placeholder="SN-001" /></label>
-        <label>Designation<input name="designation" defaultValue={employee.designation ?? ''} maxLength={80} placeholder="Credit advisor" /></label>
+        <label>Employee code<input name="employeeCode" defaultValue={employee?.employeeCode ?? ''} maxLength={20} placeholder="SN-001" /></label>
+        <label>Designation<input name="designation" defaultValue={employee?.designation ?? ''} maxLength={80} placeholder="Credit advisor" /></label>
       </div>
       <div className="crm-g2">
-        <label>Department<select name="department" defaultValue={employee.department ?? ''}><option value="">Choose…</option>{data.options.departments.map((item) => <option key={item}>{item}</option>)}</select></label>
-        <label>Employment type<select name="employmentType" defaultValue={employee.employmentType ?? ''}><option value="">Choose…</option>{data.options.employmentTypes.map((item) => <option key={item}>{item}</option>)}</select></label>
+        <label>Department<select name="department" defaultValue={employee?.department ?? ''}><option value="">Choose…</option>{data.options.departments.map((item) => <option key={item}>{item}</option>)}</select></label>
+        <label>Employment type<select name="employmentType" defaultValue={employee?.employmentType ?? ''}><option value="">Choose…</option>{data.options.employmentTypes.map((item) => <option key={item}>{item}</option>)}</select></label>
       </div>
       <div className="crm-g2">
-        <label>Joining date<input name="joinedOn" type="date" defaultValue={employee.joinedOn ?? ''} /></label>
-        <label>Mobile number<input name="phone" inputMode="tel" defaultValue={employee.phone ?? ''} placeholder="10-digit mobile" /></label>
+        <label>Joining date<input name="joinedOn" type="date" defaultValue={employee?.joinedOn ?? ''} /></label>
+        <label>Mobile number<input name="phone" inputMode="tel" defaultValue={employee?.phone ?? ''} placeholder="10-digit mobile" /></label>
       </div>
       <div className="crm-g2">
-        <label>Reports to<select name="reportsTo" defaultValue={employee.reportsTo ?? ''}><option value="">Superadmin</option>{data.team?.employees.filter((item) => item.email !== employee.email && item.role === 'manager').map((item) => <option key={item.email} value={item.email}>{item.name}</option>)}</select></label>
+        <label>Reports to<select name="reportsTo" defaultValue={employee?.reportsTo ?? ''}><option value="">Superadmin</option>{data.team?.employees.filter((item) => item.email !== employee?.email && item.role === 'manager').map((item) => <option key={item.email} value={item.email}>{item.name}</option>)}</select></label>
         <label>Employment status<select name="hrStatus" value={hrStatus} onChange={(event) => setHrStatus(event.target.value as Employee['hrStatus'])}><option value="active">Active</option><option value="notice">On notice</option><option value="exited">Left the company</option></select></label>
       </div>
-      {hrStatus !== 'active' && <label>Last working day<input name="exitOn" type="date" defaultValue={employee.exitOn ?? ''} required={hrStatus === 'exited'} /></label>}
+      {hrStatus !== 'active' && <label>Last working day<input name="exitOn" type="date" defaultValue={employee?.exitOn ?? ''} required={hrStatus === 'exited'} /></label>}
       {owner && <fieldset className="hr-private">
         <legend>Salary and bank (only you can see this)</legend>
         <div className="crm-g2">
-          <label>Monthly salary (₹)<input name="monthlySalary" type="number" min={0} step={1} defaultValue={employee.monthlySalary || ''} placeholder="30000" /></label>
-          <label>PAN<input name="pan" defaultValue={employee.pan ?? ''} maxLength={10} placeholder="ABCDE1234F" /></label>
+          <label>Monthly salary (₹)<input name="monthlySalary" type="number" min={0} step={1} defaultValue={employee?.monthlySalary || ''} placeholder="30000" /></label>
+          <label>PAN<input name="pan" defaultValue={employee?.pan ?? ''} maxLength={10} placeholder="ABCDE1234F" /></label>
         </div>
         <div className="crm-g2">
-          <label>Bank account number<input name="bankAccount" inputMode="numeric" defaultValue={employee.bankAccount ?? ''} /></label>
-          <label>IFSC<input name="ifsc" defaultValue={employee.ifsc ?? ''} maxLength={11} placeholder="SBIN0001234" /></label>
+          <label>Bank account number<input name="bankAccount" inputMode="numeric" defaultValue={employee?.bankAccount ?? ''} /></label>
+          <label>IFSC<input name="ifsc" defaultValue={employee?.ifsc ?? ''} maxLength={11} placeholder="SBIN0001234" /></label>
         </div>
       </fieldset>}
       <div className="crm-acts"><button className="crm-btn ghost" type="button" onClick={onClose}>Cancel</button><button className="crm-btn" type="submit" disabled={busy}>Save employee</button></div>

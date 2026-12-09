@@ -262,3 +262,73 @@ span.hr-code { width: auto; padding: 0 10px; border-radius: 99px; }
   .hr-slip { position: fixed; inset: 0; max-width: none; box-shadow: none !important; }
   .hr-noprint { display: none !important; }
 }
+
+/* Case file */
+.case-file { padding: 0 !important; }
+.case-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px 6px; flex-wrap: wrap; }
+.case-header h3 { margin: 0; font-size: 20px; }
+.case-header p { margin: 2px 0 0; color: #5c6b82; font-size: 13px; }
+.case-pill { font-style: normal; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #eef3fb; color: #0b2a5b; text-transform: capitalize; white-space: nowrap; }
+.case-pill.approved, .case-pill.paid, .case-pill.verification_completed { background: #e3f6ea; color: #14683a; }
+.case-pill.rejected, .case-pill.overdue, .case-pill.returned { background: #fde8e8; color: #a12020; }
+.case-pill.partially_paid, .case-pill.submitted, .case-pill.final_review { background: #fff3d6; color: #8a5a00; }
+.case-next { margin: 8px 20px; padding: 10px 14px; border-radius: 12px; background: #f1f4f9; display: grid; gap: 2px; font-size: 13px; color: #43536b; }
+.case-next strong { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.case-next.mine { background: #fff3d6; color: #6b4600; border: 1px solid #f2d58a; }
+.case-file > .step-tracker, .case-file .application-progress { margin: 8px 20px; }
+.case-tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid #e3e9f2; overflow-x: auto; margin-top: 8px; }
+.case-tabs button { background: none; border: 0; padding: 12px 14px; font: inherit; font-size: 13px; font-weight: 600; color: #6b7a90; border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
+.case-tabs button.active { color: #0b2a5b; border-bottom-color: #0b2a5b; }
+.case-pane { padding: 18px 20px 22px; display: grid; gap: 14px; }
+.case-pane h4 { margin: 6px 0 0; font-size: 14px; }
+.case-muted { color: #74839a; font-size: 13px; margin: 0; }
+.case-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.case-grid > div { display: grid; gap: 2px; padding: 10px 12px; background: #f8fafd; border-radius: 10px; }
+.case-grid .wide { grid-column: 1 / -1; }
+.case-grid span { font-size: 11px; color: #74839a; text-transform: uppercase; letter-spacing: .04em; }
+.case-grid strong { font-size: 13px; word-break: break-word; }
+.case-task { border: 1px solid #dbe4f0; border-radius: 14px; padding: 14px; display: grid; gap: 10px; background: #fff; }
+.case-task-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.case-task-head small { display: block; color: #74839a; font-size: 12px; }
+.case-checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.case-checklist li { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.case-checklist li span { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: #eef1f6; color: #8795ab; }
+.case-checklist li.done span { background: #e3f6ea; color: #14683a; font-weight: 700; }
+.case-checklist li.todo { color: #8795ab; }
+.case-checklist b { margin-left: auto; font-size: 12px; background: #eef3fb; padding: 2px 8px; border-radius: 999px; color: #0b2a5b; }
+.case-findings { margin: 0; padding: 10px 12px; background: #f8fafd; border-radius: 10px; font-size: 13px; display: grid; gap: 2px; white-space: pre-wrap; }
+.case-findings b { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #74839a; }
+.case-review { display: flex; gap: 8px; flex-wrap: wrap; }
+.case-review input { flex: 1 1 220px; padding: 9px 12px; border: 1px solid #cbd6e6; border-radius: 10px; font: inherit; font-size: 13px; }
+.case-contact { display: grid; gap: 8px; padding: 14px; border: 1px dashed #b9c8de; border-radius: 14px; background: #f8fafd; }
+.case-contact > div { display: flex; gap: 8px; flex-wrap: wrap; }
+.case-contact input, .case-contact select, .case-bill-form input, .case-bill-form select { padding: 9px 12px; border: 1px solid #cbd6e6; border-radius: 10px; font: inherit; font-size: 13px; background: #fff; }
+.case-contact input { flex: 1 1 240px; }
+.case-timeline { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid #dbe4f0; display: grid; gap: 14px; }
+.case-event { position: relative; padding-left: 14px; }
+.case-event::before { content: ''; position: absolute; left: -22px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: #0b2a5b; border: 2px solid #fff; box-shadow: 0 0 0 1px #0b2a5b; }
+.case-event.good::before { background: #1a9b57; box-shadow: 0 0 0 1px #1a9b57; }
+.case-event.bad::before { background: #d33; box-shadow: 0 0 0 1px #d33; }
+.case-event.contact::before { background: #e08a00; box-shadow: 0 0 0 1px #e08a00; }
+.case-event.note::before { background: #8795ab; box-shadow: 0 0 0 1px #8795ab; }
+.case-event-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.case-event-head time { font-size: 12px; color: #74839a; }
+.case-event small { color: #74839a; font-size: 12px; }
+.case-event p { margin: 4px 0 0; font-size: 13px; background: #f8fafd; padding: 8px 10px; border-radius: 8px; white-space: pre-wrap; }
+.case-money { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.case-money > div { padding: 14px; border-radius: 12px; background: #f8fafd; display: grid; gap: 4px; }
+.case-money span { font-size: 11px; color: #74839a; text-transform: uppercase; letter-spacing: .04em; }
+.case-money strong { font-size: 20px; }
+.case-money .ok { color: #14683a; } .case-money .due { color: #b42318; }
+.case-invoices, .case-docs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.case-invoices li, .case-docs li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid #e3e9f2; border-radius: 12px; flex-wrap: wrap; }
+.case-invoices small, .case-docs small { display: block; color: #74839a; font-size: 12px; }
+.case-invoices .right { text-align: right; }
+.case-bill-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding: 14px; border: 1px solid #dbe4f0; border-radius: 14px; }
+.case-bill-form label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: #43536b; }
+.case-bill-actions { display: flex; gap: 8px; align-items: end; }
+.case-checks { border: 1px solid #dbe4f0; border-radius: 12px; padding: 10px 14px; display: grid; gap: 8px; margin: 0 0 10px; }
+.case-checks legend { font-size: 12px; font-weight: 700; padding: 0 6px; }
+.case-checks label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.case-score { width: 140px; padding: 6px 10px; border: 1px solid #cbd6e6; border-radius: 8px; }
+@media (max-width: 640px) { .case-money { grid-template-columns: 1fr; } .case-invoices .right { text-align: left; } .case-pane { padding: 14px; } }

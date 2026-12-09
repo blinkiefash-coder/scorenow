@@ -349,15 +349,24 @@ export const updateEmployee = async (viewer, email, input) => {
             throw new HrError("Enter a valid bank account number.");
         pay = [money(input.monthlySalary, "monthly salary"), bank || null, ifsc || null, pan || null];
     }
+    const previous = (await pool.query(`SELECT hr_status FROM hr_profiles WHERE email = $1`, [account.email])).rows[0]?.hr_status;
     const values = [account.email, text(input.employeeCode, 20) || null, text(input.designation, 80) || null, text(input.department, 60) || null,
         phone || null, joinedOn || null, employmentType || null, text(input.reportsTo, 120).toLowerCase() || null, hrStatus, exitOn || null];
     await pool.query(`INSERT INTO hr_profiles (email, employee_code, designation, department, phone, joined_on, employment_type, reports_to, hr_status, exit_on)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
      ON CONFLICT (email) DO UPDATE SET employee_code = $2, designation = $3, department = $4, phone = $5, joined_on = $6,
        employment_type = $7, reports_to = $8, hr_status = $9, exit_on = $10, updated_at = NOW()`, values);
+    // A person who has left must not be able to sign in; coming back (or cancelling the exit) restores access.
+    if (hrStatus === "exited" && previous !== "exited") {
+        await pool.query(`UPDATE admin_accounts SET status = 'disabled', updated_at = NOW() WHERE LOWER(email) = $1 AND status = 'active'`, [account.email]);
+        await pool.query(`UPDATE admin_sessions SET revoked_at = NOW() WHERE admin_id = $1 AND revoked_at IS NULL`, [account.email]);
+    }
+    else if (hrStatus !== "exited" && previous === "exited") {
+        await pool.query(`UPDATE admin_accounts SET status = 'active', updated_at = NOW() WHERE LOWER(email) = $1 AND status = 'disabled' AND password_hash IS NOT NULL`, [account.email]);
+    }
     if (pay)
         await pool.query(`UPDATE hr_profiles SET monthly_salary = $2, bank_account = $3, ifsc = $4, pan = $5 WHERE email = $1`, [account.email, ...pay]);
-    return `${account.full_name}'s profile saved.`;
+    return `${account.full_name}'s profile saved.${hrStatus === "exited" && previous !== "exited" ? " Their sign-in has been switched off." : ""}`;
 };
 // ---------- attendance ----------
 export const markOwnAttendance = async (viewer, input) => {

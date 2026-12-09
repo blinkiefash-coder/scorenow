@@ -142,6 +142,7 @@ import {
   createCrmTask,
   createCrmVerificationTask,
   getCrmApplicationDetail,
+  deleteAdminAccount,
   getCrmApplicationDocument,
   getCrmExportRows,
   getCrmPipeline,
@@ -158,6 +159,8 @@ import {
   setCrmTaskStatus,
   transitionCrmApplication,
   updateMyCrmVerificationTask,
+  logApplicationContact,
+  getVerificationTaskUser,
   updateCrmProfile,
   type CrmApplicationStatus,
   type CrmActivityKind,
@@ -248,7 +251,7 @@ import {
 } from "./partnerWorkspace.js";
 import { createCallbackRequest, createProductEnquiry, createScoreBuildRequest, initializeScoreBuilding, listAdminCustomerRequests, listCustomerRequests, listScoreBuildRequests, openScoreBuildChat, ScoreBuildError, updateCustomerRequest } from "./customerRequests.js";
 import { notifyCustomer } from "./notifications.js";
-import { createFinanceRouter, initializeFinance, setFinanceMailer, setFinanceNotifier } from "./finance.js";
+import { createFinanceRouter, getCustomerBilling, initializeFinance, setFinanceMailer, setFinanceNotifier } from "./finance.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents, type PartnerActivityEvent } from "./realtime.js";
 import { gstIncluded } from "./subscriptions.js";
@@ -1808,6 +1811,48 @@ const hrMonth = (request: Request) => typeof request.query.month === "string" ? 
 const hr = [requireAdmin, requireAdminRoles(...HR_ROLES)] as const;
 
 app.get("/api/admin/hr", ...hr, hrRoute(null, (_q, r) => getHrDashboard(hrViewer(r))));
+app.post("/api/admin/hr/employees", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+  const fullName = String(request.body.fullName || "").trim();
+  const email = String(request.body.email || "").trim().toLowerCase();
+  const role = String(request.body.role || "");
+  const password = request.body.password ? String(request.body.password) : "";
+  const pin = request.body.pin ? String(request.body.pin) : "";
+  if (fullName.length < 2 || fullName.length > 120 || !/^\S+@\S+\.\S+$/.test(email) || !["manager", "agent", "support", "analyst"].includes(role)) {
+    response.status(400).json({ message: "Enter the employee's name, a valid email and a role." });
+    return;
+  }
+  if ((password || pin) && (password.length < 12 || !/^\d{6}$/.test(pin))) {
+    response.status(400).json({ message: "To set a login now, enter a password of at least 12 characters and a 6-digit PIN. Leave both empty to get an invite link instead." });
+    return;
+  }
+  try {
+    if ((await listAdminAccounts()).some((admin) => admin.email === email) || email === await getPrimaryAdminEmail()) {
+      response.status(409).json({ message: "An account with this email already exists." });
+      return;
+    }
+    const invite = await createAdminInvitation({ fullName, email, role: role as "manager", invitedBy: sessionAdminId(response), parentEmail: null });
+    if (password) await updateAdminCredentials({ email: invite.email, password, pin });
+    let message: string;
+    try {
+      message = await updateEmployee(hrViewer(response), email, request.body ?? {});
+    } catch (profileError) {
+      await deleteAdminAccount(email);
+      throw profileError;
+    }
+    auditAdmin(request, response, "hr_employee_added", { type: "admin", id: email, details: { role } });
+    const origin = request.get("origin");
+    const baseUrl = process.env.ADMIN_APP_URL || (origin && /^https?:\/\//i.test(origin) ? new URL(origin).origin : `${request.protocol}://${request.get("host")}`);
+    response.status(201).json({ message: `${fullName} added. ${message}`, active: Boolean(password), ...(password ? {} : { invitationUrl: `${baseUrl}${portalPathForRole(role)}?invite=${invite.token}` }) });
+  } catch (error) {
+    if (error instanceof HrError) {
+      response.status(error.status).json({ message: error.message });
+      return;
+    }
+    console.error("HR employee creation failed", error);
+    response.status(500).json({ message: "Unable to add this employee." });
+  }
+});
+
 app.put("/api/admin/hr/employees/:email", ...hr, hrRoute("hr_employee_updated", (q, r) => updateEmployee(hrViewer(r), String(q.params.email), q.body ?? {})));
 app.post("/api/admin/hr/attendance/me", ...hr, hrRoute(null, (q, r) => markOwnAttendance(hrViewer(r), q.body ?? {})));
 app.put("/api/admin/hr/attendance", ...hr, hrRoute("hr_attendance_marked", (q, r) => setAttendance(hrViewer(r), q.body ?? {})));
@@ -2137,6 +2182,77 @@ app.get("/api/admin/crm/applications/stream", requireAdmin, requireAdminRoles("o
   );
 });
 
+const CONTACT_CHANNELS = ["call", "whatsapp", "email", "visit", "note"];
+
+app.post("/api/admin/crm/tasks/:taskId/contact", requireAdmin, requireAdminRoles("agent", "legal_team"), async (request, response) => {
+  const taskId = Number(request.params.taskId);
+  const channel = String(request.body.channel || "");
+  const outcome = String(request.body.outcome || "").trim();
+  if (!Number.isSafeInteger(taskId) || taskId < 1 || !CONTACT_CHANNELS.includes(channel) || outcome.length < 3 || outcome.length > 1000) {
+    response.status(400).json({ message: "Choose how you contacted the customer and write what was discussed (3 to 1,000 characters)." });
+    return;
+  }
+  try {
+    const task = await getVerificationTaskUser(taskId, sessionAdminId(response));
+    if (!task) {
+      response.status(404).json({ message: "Assigned verification task not found." });
+      return;
+    }
+    if (task.review_status === "approved") {
+      response.status(409).json({ message: "Approved verification work is read-only." });
+      return;
+    }
+    await logApplicationContact({ userId: task.user_id, actorEmail: sessionAdminId(response), actorRole: "agent", channel, outcome, taskId });
+    auditAdmin(request, response, "crm.verification.contact", { type: "task", id: String(taskId) });
+    response.status(201).json({ ok: true });
+  } catch (error) {
+    console.error("Agent contact log failed", error);
+    response.status(500).json({ message: "Unable to save the contact record." });
+  }
+});
+
+app.post("/api/admin/crm/applications/:userId/contact", requireAdmin, requireAdminRoles("owner", "manager"), async (request, response) => {
+  const userId = crmApplicationUserId(request);
+  const channel = String(request.body.channel || "");
+  const outcome = String(request.body.outcome || "").trim();
+  const role = sessionAdminRole(response) as "owner" | "manager";
+  if (!userId || !CONTACT_CHANNELS.includes(channel) || outcome.length < 3 || outcome.length > 1000) {
+    response.status(400).json({ message: "Choose how you contacted the customer and write what was discussed (3 to 1,000 characters)." });
+    return;
+  }
+  try {
+    if (!await getCrmApplicationDetail(userId, sessionAdminId(response), role)) {
+      response.status(404).json({ message: "Application not found." });
+      return;
+    }
+    await logApplicationContact({ userId, actorEmail: sessionAdminId(response), actorRole: role, channel, outcome });
+    auditAdmin(request, response, "crm.application.contact", { type: "customer", id: userId });
+    response.status(201).json({ ok: true });
+  } catch (error) {
+    console.error("Application contact log failed", error);
+    response.status(500).json({ message: "Unable to save the contact record." });
+  }
+});
+
+app.get("/api/admin/crm/applications/:userId/billing", requireAdmin, requireAdminRoles("owner"), async (request, response) => {
+  const userId = crmApplicationUserId(request);
+  if (!userId) {
+    response.status(400).json({ message: "Choose a valid application." });
+    return;
+  }
+  try {
+    const detail = await getCrmApplicationDetail(userId, sessionAdminId(response), "owner");
+    if (!detail) {
+      response.status(404).json({ message: "Application not found." });
+      return;
+    }
+    response.json(await getCustomerBilling(userId, detail.application.email ?? null, detail.application.mobile ?? null));
+  } catch (error) {
+    console.error("Application billing failed", error);
+    response.status(500).json({ message: "Unable to load the payment record." });
+  }
+});
+
 app.get("/api/admin/crm/applications/:userId", requireAdmin, requireAdminRoles("owner", "manager"), async (request, response) => {
   const userId = crmApplicationUserId(request);
   if (!userId) {
@@ -2434,7 +2550,21 @@ app.post("/api/admin/crm/tasks/:taskId/submit", requireAdmin, requireAdminRoles(
     return;
   }
   try {
-    const updated = await updateMyCrmVerificationTask({ taskId, agentEmail: sessionAdminId(response), action: "submit", result });
+    const raw = (request.body.checklist ?? {}) as Record<string, unknown>;
+    const score = raw.creditScore === null || raw.creditScore === undefined || raw.creditScore === "" ? null : Number(raw.creditScore);
+    if (score !== null && (!Number.isInteger(score) || score < 300 || score > 900)) {
+      response.status(400).json({ message: "Credit score must be a whole number between 300 and 900." });
+      return;
+    }
+    const checklist = {
+      documentsVerified: raw.documentsVerified === true, creditScoreChecked: raw.creditScoreChecked === true, creditScore: score,
+      customerContacted: raw.customerContacted === true, contactChannel: raw.contactChannel ? String(raw.contactChannel).slice(0, 20) : null,
+    };
+    if (checklist.creditScoreChecked && score === null) {
+      response.status(400).json({ message: "Enter the credit score you found, or untick 'Credit score checked'." });
+      return;
+    }
+    const updated = await updateMyCrmVerificationTask({ taskId, agentEmail: sessionAdminId(response), action: "submit", result, checklist });
     if (!updated) {
       response.status(404).json({ message: "Assigned verification task not found." });
       return;

@@ -17,6 +17,8 @@ export const pool = new Pool({
   keepAlive: true,
 });
 pool.on("error", (error) => console.error("Idle database connection error", error));
+// A connection reset on a client that is checked out would otherwise be an unhandled 'error' event and crash the API.
+pool.on("connect", (client) => client.on("error", (error) => console.error("Database connection error", error)));
 
 // Pings every pooled connection so none go stale, and re-opens any that were dropped.
 export const warmDatabasePool = () =>
@@ -389,6 +391,7 @@ export const initializeDatabase = async () => {
   await pool.query(`ALTER TABLE crm_tasks ADD COLUMN IF NOT EXISTS review_status TEXT NOT NULL DEFAULT 'not_required'`);
   await pool.query(`ALTER TABLE crm_tasks ADD COLUMN IF NOT EXISTS review_remark TEXT`);
   await pool.query(`ALTER TABLE crm_tasks ADD COLUMN IF NOT EXISTS result TEXT`);
+  await pool.query(`ALTER TABLE crm_tasks ADD COLUMN IF NOT EXISTS checklist JSONB`);
   await pool.query(`CREATE INDEX IF NOT EXISTS crm_tasks_open_due_idx ON crm_tasks (status, due_at)`);
   await pool.query(`CREATE INDEX IF NOT EXISTS crm_tasks_assignee_idx ON crm_tasks (assignee_email, review_status)`);
   await pool.query(`
@@ -770,6 +773,8 @@ export const acceptAdminInvitation = async ({ token, password, pin }: { token: s
   );
   return rows[0] ?? null;
 };
+
+export const deleteAdminAccount = async (email: string) => { await pool.query(`DELETE FROM admin_accounts WHERE email = $1`, [email.toLowerCase()]); };
 
 export const listAdminAccounts = async () => {
   const { rows } = await pool.query<{
@@ -3604,7 +3609,7 @@ export const getCrmApplicationDetail = async (userId: string, email: string, rol
   if (!rows[0]) return null;
   const [tasks, events, documents] = await Promise.all([
     pool.query(
-      `SELECT id, title, due_at, assignee_email, status, task_kind, review_status, review_remark, result, created_by, created_at, completed_at
+      `SELECT id, title, due_at, assignee_email, status, task_kind, review_status, review_remark, result, checklist, created_by, created_at, completed_at
        FROM crm_tasks WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100`,
       [userId],
     ),
@@ -3835,7 +3840,7 @@ export const listMyCrmVerificationTasks = async (agentEmail: string) => {
 
 export const getMyCrmVerificationTask = async (taskId: number, agentEmail: string) => {
   const task = await pool.query(
-    `SELECT t.id, t.user_id, t.title, t.due_at, t.review_status, t.review_remark, t.result, t.created_at,
+    `SELECT t.id, t.user_id, t.title, t.due_at, t.review_status, t.review_remark, t.result, t.checklist, t.created_at,
             u.email, u.mobile, ${CUSTOMER_DISPLAY_NAME} AS full_name,
             to_char(k.date_of_birth, 'YYYY-MM-DD') AS date_of_birth, k.gender, k.pan_last4,
             k.address_line1, k.city, k.state, k.pincode,
@@ -3850,9 +3855,9 @@ export const getMyCrmVerificationTask = async (taskId: number, agentEmail: strin
   );
   if (!task.rows[0]) return null;
   const comments = await pool.query(
-    `SELECT id, remark, actor_email, actor_role, created_at
+    `SELECT id, event_type, remark, actor_email, actor_role, details, created_at
      FROM crm_application_events
-     WHERE user_id = $1 AND event_type = 'verification_comment' AND visibility = 'internal'
+     WHERE user_id = $1 AND event_type IN ('verification_comment', 'customer_contact') AND visibility = 'internal'
      ORDER BY created_at ASC`,
     [task.rows[0].user_id],
   );
@@ -3878,9 +3883,32 @@ export const addMyCrmVerificationComment = async ({
   return { userId: current.user_id };
 };
 
+export type VerificationChecklist = {
+  documentsVerified: boolean; creditScoreChecked: boolean; creditScore: number | null;
+  customerContacted: boolean; contactChannel: string | null;
+};
+
+export const getVerificationTaskUser = async (taskId: number, agentEmail: string) => {
+  const { rows } = await pool.query<{ user_id: string; review_status: string }>(
+    `SELECT user_id, review_status FROM crm_tasks WHERE id = $1 AND task_kind = 'verification' AND assignee_email = $2`,
+    [taskId, agentEmail.toLowerCase()],
+  );
+  return rows[0] ?? null;
+};
+
+export const logApplicationContact = async ({
+  userId, actorEmail, actorRole, channel, outcome, taskId,
+}: { userId: string; actorEmail: string; actorRole: string; channel: string; outcome: string; taskId?: number }) => {
+  await pool.query(
+    `INSERT INTO crm_application_events (user_id, event_type, visibility, remark, actor_email, actor_role, details)
+     VALUES ($1, 'customer_contact', 'internal', $2, $3, $4, $5)`,
+    [userId, outcome, actorEmail.toLowerCase(), actorRole, JSON.stringify({ channel, taskId: taskId ?? null })],
+  );
+};
+
 export const updateMyCrmVerificationTask = async ({
-  taskId, agentEmail, action, result,
-}: { taskId: number; agentEmail: string; action: "start" | "submit"; result?: string }) => {
+  taskId, agentEmail, action, result, checklist,
+}: { taskId: number; agentEmail: string; action: "start" | "submit"; result?: string; checklist?: VerificationChecklist }) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -3904,8 +3932,8 @@ export const updateMyCrmVerificationTask = async ({
     if (!allowed) throw new CrmApplicationConflict("This task is not ready for that action.");
     const status = action === "start" ? "in_progress" : "submitted";
     await client.query(
-      `UPDATE crm_tasks SET review_status = $2, result = COALESCE($3, result) WHERE id = $1`,
-      [taskId, status, result ?? null],
+      `UPDATE crm_tasks SET review_status = $2, result = COALESCE($3, result), checklist = COALESCE($4::jsonb, checklist) WHERE id = $1`,
+      [taskId, status, result ?? null, checklist ? JSON.stringify(checklist) : null],
     );
     if (action === "start") {
       const started = await client.query(

@@ -400,6 +400,25 @@ const toCsv = (rows: Record<string, unknown>[]) => {
   return [headers.join(","), ...rows.map((row) => headers.map((header) => csvCell(row[header])).join(","))].join("\n");
 };
 
+export const getCustomerBilling = async (userId: string, email: string | null, mobile: string | null) => {
+  const { rows } = await pool.query<InvoiceRow>(
+    `${INVOICE_SELECT} WHERE i.user_id = $1 OR ($2::text IS NOT NULL AND lower(i.customer_email) = lower($2)) OR ($3::text IS NOT NULL AND i.customer_mobile = $3)
+     ORDER BY i.created_at DESC LIMIT 50`,
+    [userId, email, mobile],
+  );
+  const invoices = rows.map(presentInvoice);
+  let billed = 0n; let received = 0n; let pending = 0n;
+  for (const inv of invoices) {
+    billed += parsePaise(inv.total) ?? 0n;
+    received += parsePaise(inv.net_paid) ?? 0n;
+    if (!["written_off", "closed"].includes(inv.status)) pending += inv.balance_paise;
+  }
+  return {
+    summary: { billed: formatPaise(billed), received: formatPaise(received), pending: formatPaise(pending) },
+    invoices: invoices.map(publicInvoice),
+  };
+};
+
 export type FinanceDeps = {
   requireAdmin: (request: Request, response: Response, next: NextFunction) => void;
   requireOwner: (request: Request, response: Response, next: NextFunction) => void;
