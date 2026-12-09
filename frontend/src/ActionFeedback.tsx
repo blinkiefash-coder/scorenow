@@ -4,9 +4,9 @@ import './ActionFeedback.css'
 type Toast = { id: number; tone: 'ok' | 'error'; text: string }
 
 // Requests that are background chatter or sign-in flows rather than a user action.
-const QUIET = /\/(login|logout|session|notifications|heartbeat|track|stream|lookup|customer-lookup|read)(\/|\?|$)/
+const QUIET = /\/(logout|session|neha|notifications|heartbeat|track|stream|lookup|customer-lookup|read)(\/|\?|$)/
 
-const ACTION_API = /\/api\/(admin|partner-applications|profile|account|support|consents)\//
+const ACTION_API = /\/api\//
 
 const isUserAction = (url: string, method: string) => {
   if (['GET', 'HEAD', 'OPTIONS'].includes(method)) return false
