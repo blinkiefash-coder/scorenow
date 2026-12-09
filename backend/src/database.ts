@@ -3705,14 +3705,13 @@ export const transitionCrmApplication = async ({
     if (status === "final_review") nextAdmin = null;
     const nextRemark = remark === undefined ? current.customer_remark : remark || null;
     await client.query(
-      `UPDATE crm_customer_profiles SET application_status = $2, assigned_admin_email = $3,
-         customer_remark = $4, updated_by = $5, updated_at = NOW() WHERE user_id = $1`,
-      [userId, status, nextAdmin, nextRemark, email.toLowerCase()],
-    );
-    await client.query(
-      `INSERT INTO crm_application_events (user_id, event_type, application_status, visibility, remark, actor_email, actor_role)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [userId, eventType, status, visibility, nextRemark, email.toLowerCase(), role],
+      `WITH upd AS (
+         UPDATE crm_customer_profiles SET application_status = $2, assigned_admin_email = $3,
+           customer_remark = $4, updated_by = $5, updated_at = NOW() WHERE user_id = $1
+       )
+       INSERT INTO crm_application_events (user_id, event_type, application_status, visibility, remark, actor_email, actor_role)
+       VALUES ($1, $6, $2, $7, $4, $5, $8)`,
+      [userId, status, nextAdmin, nextRemark, email.toLowerCase(), eventType, visibility, role],
     );
     await client.query("COMMIT");
     return { ownerEmail: current.owner_email, applicationStatus: status, assignedAdminEmail: nextAdmin };

@@ -154,11 +154,12 @@ export function PartnerApplications({ token, role }: { token: string; role: 'own
     setBusy(true)
     setNotice(null)
     try {
-      await request(`/api/admin/crm/applications/${selectedId}/action`, token, {
+      const result = await request<{ applicationStatus: string; assignedAdminEmail: string | null }>(`/api/admin/crm/applications/${selectedId}/action`, token, {
         method: 'POST', body: JSON.stringify({ action, customerRemark, ...extra }),
       })
       setNotice({ tone: 'info', text: 'Application updated.' })
-      await loadDetail(selectedId)
+      setDetail((current) => current && { ...current, application: { ...current.application, application_status: result.applicationStatus, assigned_admin_email: result.assignedAdminEmail } })
+      void loadDetail(selectedId)
     } catch (error) {
       setNotice({ tone: 'error', text: errorText(error, 'Unable to update the application.') })
     } finally {
@@ -264,10 +265,14 @@ export function PartnerApplications({ token, role }: { token: string; role: 'own
       <div className="crm-decision">
         <label htmlFor="crm-remark"><span>Customer-facing update</span><small>{customerRemark.length}/500 · shown to the customer. Required to return or reject.</small></label>
         <textarea id="crm-remark" value={customerRemark} onChange={(event) => setCustomerRemark(event.target.value)} maxLength={500} rows={3} placeholder="Write a short, clear message for the customer…" />
+        {role === 'owner' && ['submitted', 'under_review', 'correction_required'].includes(status) && <select aria-label="Assign to admin" value={adminEmail} onChange={(event) => setAdminEmail(event.target.value)}>
+          <option value="">Assign to admin (optional — can be done later)</option>
+          {assignees.admins.map((admin) => <option key={admin.email} value={admin.email}>{admin.full_name} · {admin.email}</option>)}
+        </select>}
         {role === 'owner' && <div className="crm-decision-actions">
           {['submitted', 'correction_required'].includes(status) && <button className="button button-outline" disabled={busy} onClick={() => void performAction('start_review')}>Start review</button>}
           {['submitted', 'under_review', 'correction_required'].includes(status) && <>
-            <button className="button button-primary" disabled={busy} onClick={() => void performAction('approve')}>Approve for processing</button>
+            <button className="button button-primary" disabled={busy} onClick={() => void performAction('approve', adminEmail ? { adminEmail } : {})}>{adminEmail ? 'Approve & assign' : 'Approve for processing'}</button>
             <button className="button button-outline" disabled={busy || customerRemark.trim().length < 3} onClick={() => void performAction('return_for_correction')}>Return for correction</button>
             <button className="button button-outline danger" disabled={busy || customerRemark.trim().length < 3} onClick={() => void performAction('reject')}>Reject</button>
           </>}

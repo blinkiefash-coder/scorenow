@@ -2282,12 +2282,6 @@ app.post("/api/admin/crm/applications/:userId/action", requireAdmin, requireAdmi
     return;
   }
   try {
-    const detail = await getCrmApplicationDetail(userId, sessionAdminId(response), role);
-    if (!detail) {
-      response.status(404).json({ message: "Application not found or not assigned to you." });
-      return;
-    }
-    const current = detail.application.application_status as CrmApplicationStatus;
     let status: CrmApplicationStatus;
     let visibility: "customer" | "internal" = "customer";
     let assignedAdminEmail: string | null | undefined;
@@ -2305,12 +2299,12 @@ app.post("/api/admin/crm/applications/:userId/action", requireAdmin, requireAdmi
       send_to_superadmin: { next: "final_review", allowed: ["verification_completed"] },
     };
     const actionSpec = (role === "owner" ? ownerActions : managerActions)[action];
-    if (!actionSpec || !actionSpec.allowed.includes(current)) {
-      response.status(400).json({ message: "This action is not available at the application's current stage." });
+    if (!actionSpec) {
+      response.status(400).json({ message: "This action is not available." });
       return;
     }
     status = actionSpec.next;
-    if (action === "assign_admin") {
+    if (action === "assign_admin" || (action === "approve" && request.body.adminEmail)) {
       const email = String(request.body.adminEmail || "").trim().toLowerCase();
       if (!/^\S+@\S+\.\S+$/.test(email)) {
         response.status(400).json({ message: "Choose an admin email to assign this application." });
