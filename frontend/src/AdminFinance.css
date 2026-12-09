@@ -38,3 +38,17 @@
   .fin-drawer { padding: 14px; }
   .fin-filters > * { flex: 1 1 140px; }
 }
+
+/* Customer name picker */
+.fin-picker { position: relative; display: grid; gap: 4px; }
+.fin-picker input { width: 100%; box-sizing: border-box; }
+.fin-picked { color: var(--crm-ok, #14683a); font-weight: 600; }
+.fin-picked.new { color: #8a5a00; }
+.fin-picker-list { position: absolute; z-index: 20; top: 42px; left: 0; right: 0; max-height: 280px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--crm-line); border-radius: 12px; background: #fff; box-shadow: 0 12px 28px rgba(20, 40, 90, .18); }
+.fin-picker-list button { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; font: inherit; text-align: left; cursor: pointer; }
+.fin-picker-list button:hover, .fin-picker-list button:focus { background: var(--crm-infobg, #eef3fb); outline: none; }
+.fin-picker-list b { color: #10234e; font-size: 13px; }
+.fin-picker-list span { grid-column: 1; color: var(--crm-mute); font-size: 12px; font-weight: 500; }
+.fin-picker-list em { grid-column: 2; grid-row: 1 / span 2; align-self: center; padding: 2px 8px; border-radius: 99px; background: #eef3fb; color: #0b2a5b; font-size: 10px; font-style: normal; font-weight: 700; }
+.fin-picker-list .fin-picker-new { display: block; color: #0b2a5b; font-size: 13px; font-weight: 700; }
+.fin-picker-empty { padding: 10px; color: var(--crm-mute); font-size: 12px; }

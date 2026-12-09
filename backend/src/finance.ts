@@ -589,6 +589,35 @@ export const createFinanceRouter = ({ requireAdmin, requireOwner, actor, audit }
     response.set({ "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="transactions-${todayIso()}.csv"` }).send(toCsv(rows));
   }));
 
+  // Suggestions for the "Customer name" box: platform customers plus people already billed.
+  router.get("/customer-lookup", route(async (request, response) => {
+    const q = text(request.query.q, 100);
+    const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+    const [platform, billed] = await Promise.all([
+      pool.query<{ id: string; name: string; email: string | null; mobile: string | null }>(
+        `SELECT id::text, full_name AS name, email, mobile FROM users
+          WHERE $1 = '%%' OR full_name ILIKE $1 OR email ILIKE $1 OR mobile ILIKE $1
+          ORDER BY full_name LIMIT 8`, [like]),
+      pool.query<{ name: string; email: string | null; mobile: string | null; gstin: string | null; user_id: string | null }>(
+        `SELECT DISTINCT ON (lower(customer_name), coalesce(customer_email, customer_mobile, ''))
+                customer_name AS name, customer_email AS email, customer_mobile AS mobile, customer_gstin AS gstin, user_id::text
+           FROM finance_invoices
+          WHERE $1 = '%%' OR customer_name ILIKE $1 OR customer_email ILIKE $1 OR customer_mobile ILIKE $1
+          ORDER BY lower(customer_name), coalesce(customer_email, customer_mobile, ''), created_at DESC LIMIT 8`, [like]),
+    ]);
+    const seen = new Set<string>();
+    const results: { name: string; email: string | null; mobile: string | null; gstin: string | null; userId: string | null; source: "customer" | "billed" }[] = [];
+    const add = (name: string, email: string | null, mobile: string | null, gstin: string | null, userId: string | null, source: "customer" | "billed") => {
+      const key = (email || mobile || name).toLowerCase();
+      if (!name || seen.has(key)) return;
+      seen.add(key);
+      results.push({ name, email, mobile, gstin, userId, source });
+    };
+    for (const row of billed.rows) add(row.name, row.email, row.mobile, row.gstin, row.user_id, "billed");
+    for (const row of platform.rows) add(row.name, row.email, row.mobile, null, row.id, "customer");
+    response.json({ customers: results.slice(0, 10) });
+  }));
+
   // ----- Customer ledger: billed / received / pending per customer -----
   router.get("/customers", route(async (request, response) => {
     const q = text(request.query.q, 100).toLowerCase();

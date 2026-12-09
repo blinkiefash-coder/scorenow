@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import './AdminCrm.css'
 import './AdminFinance.css'
 
@@ -65,10 +65,63 @@ const Dialog = ({ title, onClose, children }: { title: string; onClose: () => vo
   </div>
 )
 
+type CustomerHit = { name: string; email: string | null; mobile: string | null; gstin: string | null; source: 'customer' | 'billed' }
+
+// Customer name box: suggests existing customers (and people already billed), but any new name can still be typed.
+const CustomerPicker = ({ token, name, required, defaultValue }: { token: string; name: string; required?: boolean; defaultValue?: string }) => {
+  const [text, setText] = useState(defaultValue ?? '')
+  const [hits, setHits] = useState<CustomerHit[]>([])
+  const [open, setOpen] = useState(false)
+  const [picked, setPicked] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    let live = true
+    const timer = setTimeout(() => {
+      call<{ customers: CustomerHit[] }>(token, `/customer-lookup?q=${encodeURIComponent(text.trim())}`).then((result) => { if (live) setHits(result.customers) }).catch(() => { if (live) setHits([]) })
+    }, 200)
+    return () => { live = false; clearTimeout(timer) }
+  }, [token, text, open])
+  const choose = (hit: CustomerHit) => {
+    setText(hit.name); setPicked(true); setOpen(false)
+    const form = box.current?.closest('form')
+    const fill = (field: string, value: string | null) => {
+      const input = form?.elements.namedItem(field)
+      if (input instanceof HTMLInputElement && value) input.value = value
+    }
+    fill('customerEmail', hit.email); fill('customerMobile', hit.mobile); fill('customerGstin', hit.gstin)
+  }
+  // Editing the name after picking someone must not leave that person's contact details behind.
+  const clearFilled = () => {
+    if (!picked) return
+    const form = box.current?.closest('form')
+    for (const field of ['customerEmail', 'customerMobile', 'customerGstin']) {
+      const input = form?.elements.namedItem(field)
+      if (input instanceof HTMLInputElement) input.value = ''
+    }
+  }
+  const exact = hits.some((hit) => hit.name.toLowerCase() === text.trim().toLowerCase())
+  return (
+    <div className="fin-picker" ref={box} onBlur={(event) => { if (!box.current?.contains(event.relatedTarget as Node | null)) setOpen(false) }}>
+      <input name={name} value={text} required={required} autoComplete="off" placeholder="Type a name or pick an existing customer"
+        onFocus={() => setOpen(true)} onChange={(event) => { clearFilled(); setText(event.target.value); setPicked(false); setOpen(true) }} />
+      {picked && <small className="fin-picked">Existing customer — details filled in</small>}
+      {!picked && text.trim().length >= 2 && !exact && !open && <small className="fin-picked new">New customer — will be added with this bill</small>}
+      {open && <ul className="fin-picker-list" role="listbox">
+        {hits.map((hit) => <li key={`${hit.name}${hit.email}${hit.mobile}`}><button type="button" role="option" aria-selected="false" onMouseDown={(event) => event.preventDefault()} onClick={() => choose(hit)}>
+          <b>{hit.name}</b><span>{[hit.email, hit.mobile].filter(Boolean).join(' · ') || 'No contact saved'}</span><em>{hit.source === 'billed' ? 'In ledger' : 'ScoreNow customer'}</em>
+        </button></li>)}
+        {text.trim().length >= 2 && !exact && <li><button type="button" className="fin-picker-new" onMouseDown={(event) => event.preventDefault()} onClick={() => setOpen(false)}>+ Add “{text.trim()}” as a new customer</button></li>}
+        {!hits.length && text.trim().length < 2 && <li className="fin-picker-empty">No customers yet — type a name to add one.</li>}
+      </ul>}
+    </div>
+  )
+}
+
 // Small form dialog used for every "enter a few values then confirm" action.
-const FormDialog = ({ title, fields, submit, onDone, onClose, confirmText = 'Confirm' }: {
+const FormDialog = ({ title, fields, submit, onDone, onClose, confirmText = 'Confirm', token = '' }: {
   title: string; fields: { name: string; label: string; type?: string; options?: (string | { value: string; label: string })[]; required?: boolean; wide?: boolean; value?: string }[]
-  submit: (values: Row) => Promise<unknown>; onDone: () => void; onClose: () => void; confirmText?: string
+  submit: (values: Row) => Promise<unknown>; onDone: () => void; onClose: () => void; confirmText?: string; token?: string
 }) => {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -83,7 +136,8 @@ const FormDialog = ({ title, fields, submit, onDone, onClose, confirmText = 'Con
       <form className="fin-form" onSubmit={onSubmit}>
         {fields.map((field) => (
           <label key={field.name} className={field.wide ? 'wide' : ''}>{field.label}
-            {field.options ? <select name={field.name} defaultValue={field.value ?? ''} required={field.required}>{!field.value && <option value="">Select…</option>}{field.options.map((o) => typeof o === 'string' ? <option key={o} value={o}>{label(o)}</option> : <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+            {field.type === 'customer' ? <CustomerPicker token={token} name={field.name} required={field.required} defaultValue={field.value} />
+              : field.options ? <select name={field.name} defaultValue={field.value ?? ''} required={field.required}>{!field.value && <option value="">Select…</option>}{field.options.map((o) => typeof o === 'string' ? <option key={o} value={o}>{label(o)}</option> : <option key={o.value} value={o.value}>{o.label}</option>)}</select>
               : field.type === 'textarea' ? <textarea name={field.name} rows={3} required={field.required} defaultValue={field.value} />
                 : <input name={field.name} type={field.type ?? 'text'} required={field.required} defaultValue={field.value} step={field.type === 'number' ? '0.01' : undefined} />}
           </label>
@@ -281,8 +335,8 @@ const Invoices = ({ token, dues }: { token: string; dues: boolean }) => {
       </Table></div>
     </>}
     {open && <InvoiceDrawer token={token} id={open} onClose={() => setOpen(null)} onChange={reload} />}
-    {creating && <FormDialog title="New invoice" confirmText="Create invoice" onClose={() => setCreating(false)} onDone={reload}
-      fields={[{ name: 'customerName', label: 'Customer name', required: true }, { name: 'customerEmail', label: 'Customer email (links their ScoreNow account)', type: 'email' }, { name: 'customerMobile', label: 'Mobile' }, { name: 'billType', label: 'Bill type', options: [{ value: 'non_gst', label: 'Non-GST bill' }, { value: 'gst', label: 'GST bill (tax invoice)' }], value: 'non_gst', required: true }, { name: 'gstRate', label: 'GST rate % (GST bills)', options: [{ value: '18', label: '18%' }, { value: '12', label: '12%' }, { value: '5', label: '5%' }, { value: '28', label: '28%' }, { value: '0', label: '0%' }], value: '18' }, { name: 'supplyType', label: 'Supply', options: [{ value: 'intra', label: 'Same state (CGST + SGST)' }, { value: 'inter', label: 'Other state (IGST)' }], value: 'intra' }, { name: 'customerGstin', label: 'Customer GSTIN (optional)' }, { name: 'total', label: 'Amount (₹) — before GST for GST bills', type: 'number', required: true }, { name: 'dueDate', label: 'Due date', type: 'date', required: true }, { name: 'description', label: 'Description', wide: true }, { name: 'paymentTerms', label: 'Payment terms' }, { name: 'followUpOwner', label: 'Follow-up owner' }]}
+    {creating && <FormDialog title="New invoice" token={token} confirmText="Create invoice" onClose={() => setCreating(false)} onDone={reload}
+      fields={[{ name: 'customerName', label: 'Customer name', type: 'customer', required: true, wide: true }, { name: 'customerEmail', label: 'Customer email (links their ScoreNow account)', type: 'email' }, { name: 'customerMobile', label: 'Mobile' }, { name: 'billType', label: 'Bill type', options: [{ value: 'non_gst', label: 'Non-GST bill' }, { value: 'gst', label: 'GST bill (tax invoice)' }], value: 'non_gst', required: true }, { name: 'gstRate', label: 'GST rate % (GST bills)', options: [{ value: '18', label: '18%' }, { value: '12', label: '12%' }, { value: '5', label: '5%' }, { value: '28', label: '28%' }, { value: '0', label: '0%' }], value: '18' }, { name: 'supplyType', label: 'Supply', options: [{ value: 'intra', label: 'Same state (CGST + SGST)' }, { value: 'inter', label: 'Other state (IGST)' }], value: 'intra' }, { name: 'customerGstin', label: 'Customer GSTIN (optional)' }, { name: 'total', label: 'Amount (₹) — before GST for GST bills', type: 'number', required: true }, { name: 'dueDate', label: 'Due date', type: 'date', required: true }, { name: 'description', label: 'Description', wide: true }, { name: 'paymentTerms', label: 'Payment terms' }, { name: 'followUpOwner', label: 'Follow-up owner' }]}
       submit={(v) => call(token, '/invoices', 'POST', v)} />}
   </>
 }
@@ -309,8 +363,8 @@ const Customers = ({ token }: { token: string }) => {
         <p className="fin-note">To record another payment or send a reminder, open the invoice under Invoices &amp; Tax or Outstanding Dues.</p>
       </> : null })()}
     </aside></div>}
-    {adding && <FormDialog title="Add record" confirmText="Save record" onClose={() => setAdding(false)} onDone={reload}
-      fields={[{ name: 'customerName', label: 'Customer name', required: true }, { name: 'customerEmail', label: 'Email', type: 'email' }, { name: 'customerMobile', label: 'Mobile' }, { name: 'billType', label: 'Bill type', options: [{ value: 'non_gst', label: 'Non-GST bill' }, { value: 'gst', label: 'GST bill (tax invoice)' }], value: 'non_gst', required: true }, { name: 'gstRate', label: 'GST rate % (GST bills)', options: [{ value: '18', label: '18%' }, { value: '12', label: '12%' }, { value: '5', label: '5%' }, { value: '28', label: '28%' }, { value: '0', label: '0%' }], value: '18' }, { name: 'supplyType', label: 'Supply', options: [{ value: 'intra', label: 'Same state (CGST + SGST)' }, { value: 'inter', label: 'Other state (IGST)' }], value: 'intra' }, { name: 'customerGstin', label: 'Customer GSTIN (optional)' }, { name: 'total', label: 'Amount (₹) — before GST for GST bills', type: 'number', required: true }, { name: 'paidNow', label: 'Amount received so far (₹)', type: 'number' }, { name: 'method', label: 'Received by', options: ['upi', 'bank_transfer', 'cash', 'cheque', 'card'] }, { name: 'reference', label: 'Reference / UTR' }, { name: 'dueDate', label: 'Pay-by date', type: 'date', required: true }, { name: 'description', label: 'What is it for?', wide: true }]}
+    {adding && <FormDialog title="Add record" token={token} confirmText="Save record" onClose={() => setAdding(false)} onDone={reload}
+      fields={[{ name: 'customerName', label: 'Customer name', type: 'customer', required: true, wide: true }, { name: 'customerEmail', label: 'Email', type: 'email' }, { name: 'customerMobile', label: 'Mobile' }, { name: 'billType', label: 'Bill type', options: [{ value: 'non_gst', label: 'Non-GST bill' }, { value: 'gst', label: 'GST bill (tax invoice)' }], value: 'non_gst', required: true }, { name: 'gstRate', label: 'GST rate % (GST bills)', options: [{ value: '18', label: '18%' }, { value: '12', label: '12%' }, { value: '5', label: '5%' }, { value: '28', label: '28%' }, { value: '0', label: '0%' }], value: '18' }, { name: 'supplyType', label: 'Supply', options: [{ value: 'intra', label: 'Same state (CGST + SGST)' }, { value: 'inter', label: 'Other state (IGST)' }], value: 'intra' }, { name: 'customerGstin', label: 'Customer GSTIN (optional)' }, { name: 'total', label: 'Amount (₹) — before GST for GST bills', type: 'number', required: true }, { name: 'paidNow', label: 'Amount received so far (₹)', type: 'number' }, { name: 'method', label: 'Received by', options: ['upi', 'bank_transfer', 'cash', 'cheque', 'card'] }, { name: 'reference', label: 'Reference / UTR' }, { name: 'dueDate', label: 'Pay-by date', type: 'date', required: true }, { name: 'description', label: 'What is it for?', wide: true }]}
       submit={(v) => call(token, '/invoices', 'POST', { ...v, idempotencyKey: crypto.randomUUID() })} />}
   </>
 }
