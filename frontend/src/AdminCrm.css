@@ -332,3 +332,21 @@ span.hr-code { width: auto; padding: 0 10px; border-radius: 99px; }
 .case-checks label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 13px; }
 .case-score { width: 140px; padding: 6px 10px; border: 1px solid #cbd6e6; border-radius: 8px; }
 @media (max-width: 640px) { .case-money { grid-template-columns: 1fr; } .case-invoices .right { text-align: left; } .case-pane { padding: 14px; } }
+
+/* Case file: one font, one control style, tidy action rows */
+.case-file, .case-file input, .case-file select, .case-file textarea, .case-file button { font-family: 'Manrope Variable', system-ui, sans-serif; }
+.case-file input, .case-file select, .case-file textarea { box-sizing: border-box; min-height: 40px; padding: 9px 12px; border: 1px solid #cbd6e6; border-radius: 10px; background: #fff; color: #10234e; font-size: 13px; line-height: 1.3; }
+.case-file input:focus, .case-file select:focus, .case-file textarea:focus { outline: 2px solid #0b2a5b33; border-color: #0b2a5b; }
+.case-file select { appearance: none; padding-right: 34px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2343536b' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center; }
+.case-file input[type='datetime-local'], .case-file input[type='date'] { min-width: 210px; color-scheme: light; cursor: pointer; }
+.case-file input[type='datetime-local']::-webkit-calendar-picker-indicator, .case-file input[type='date']::-webkit-calendar-picker-indicator { padding: 4px; border-radius: 6px; cursor: pointer; opacity: .7; }
+.case-file input[type='checkbox'] { min-height: 0; width: 16px; height: 16px; accent-color: #0b2a5b; }
+.case-file .button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 18px; border-radius: 10px; font-size: 13px; font-weight: 700; }
+.case-pane > .button { justify-self: start; }
+.case-pane > .admin-inline-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); align-items: end; gap: 10px; padding: 14px; border: 1px solid #dbe4f0; border-radius: 14px; background: #f8fafd; }
+.case-pane > .admin-inline-form > small { grid-column: 1 / -1; color: #74839a; }
+.case-pane .crm-decision { margin: 0; }
+.case-pane .crm-last-remark { margin: 0; }
+.case-pane { align-content: start; }
+.case-file .case-pane > .button + .button { margin-left: 0; }
+@media (max-width: 640px) { .case-file .button, .case-file input[type='datetime-local'] { width: 100%; } }

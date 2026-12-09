@@ -251,8 +251,8 @@ export function PartnerApplications({ token, role }: { token: string; role: 'own
 
       {tab === 'overview' && <div className="case-pane">
         <div className="case-grid">
-          <div><span>Date of birth</span><strong>{detail.application.date_of_birth || '—'}</strong></div>
-          <div><span>Gender</span><strong>{detail.application.gender || '—'}</strong></div>
+          <div><span>Date of birth</span><strong>{detail.application.date_of_birth ? new Date(`${String(detail.application.date_of_birth).slice(0, 10)}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}</strong></div>
+          <div><span>Gender</span><strong style={{ textTransform: 'capitalize' }}>{detail.application.gender || '—'}</strong></div>
           <div><span>PAN</span><strong>{detail.application.pan_last4 ? `Ending ${detail.application.pan_last4}` : '—'}</strong></div>
           <div><span>Partner</span><strong>{detail.application.partner_email || '—'}</strong></div>
           <div><span>Assigned admin</span><strong>{detail.application.assigned_admin_email || 'Not assigned'}</strong></div>
