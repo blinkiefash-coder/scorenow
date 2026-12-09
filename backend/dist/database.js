@@ -1,11 +1,26 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomInt, scryptSync, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes, randomInt, scrypt, scryptSync, timingSafeEqual } from "node:crypto";
 import { Pool } from "pg";
 import { scoreBand } from "./bureaus.js";
 import { normalizeReport, PARSER_VERSION } from "./reportParser.js";
 import { PARTNER_ACTIVITY_CHANNEL, partnerEvents } from "./realtime.js";
+const POOL_WARM_CONNECTIONS = 4;
+// Opening a TLS connection to the hosted database costs seconds, so keep a few connections open instead of
+// letting the default 10s idle timeout close them (which made the first sign-in after a pause very slow).
 export const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
+    min: POOL_WARM_CONNECTIONS,
+    max: 20,
+    idleTimeoutMillis: 10 * 60 * 1000,
+    connectionTimeoutMillis: 20000,
+    keepAlive: true,
 });
+pool.on("error", (error) => console.error("Idle database connection error", error));
+// Pings every pooled connection so none go stale, and re-opens any that were dropped.
+export const warmDatabasePool = () => Promise.all(Array.from({ length: POOL_WARM_CONNECTIONS }, () => pool.query("SELECT 1"))).then(() => undefined);
+export const startDatabaseKeepAlive = () => {
+    void warmDatabasePool().catch((error) => console.error("Database warm-up failed", error));
+    setInterval(() => { void warmDatabasePool().catch((error) => console.error("Database keep-alive failed", error)); }, 30000).unref();
+};
 export const initializeDatabase = async () => {
     if (!process.env.DATABASE_URL) {
         throw new Error("DATABASE_URL must be configured before the API can start.");
@@ -606,14 +621,19 @@ export const revokeAdminSession = async (token) => {
     await pool.query(`UPDATE admin_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL`, [hashToken(token)]);
 };
 const deriveAdminSecret = (secret, salt) => scryptSync(secret, salt, 64).toString("hex");
+// Async variant for sign-in so password hashing does not block other requests on the single Node thread.
+const deriveAdminSecretAsync = (secret, salt) => new Promise((resolve, reject) => scrypt(secret, salt, 64, (error, key) => (error ? reject(error) : resolve(key.toString("hex")))));
 export const authenticateDatabaseAdmin = async (email, password, pin) => {
     const { rows } = await pool.query(`SELECT email, password_salt, password_hash, pin_salt, pin_hash, role
      FROM admin_accounts WHERE email = $1 AND status = 'active'`, [email.toLowerCase()]);
     const account = rows[0];
     if (!account)
         return null;
-    const passwordCandidate = Buffer.from(deriveAdminSecret(password, account.password_salt), "hex");
-    const pinCandidate = Buffer.from(deriveAdminSecret(pin, account.pin_salt), "hex");
+    const [passwordDerived, pinDerived] = await Promise.all([
+        deriveAdminSecretAsync(password, account.password_salt), deriveAdminSecretAsync(pin, account.pin_salt),
+    ]);
+    const passwordCandidate = Buffer.from(passwordDerived, "hex");
+    const pinCandidate = Buffer.from(pinDerived, "hex");
     const passwordHash = Buffer.from(account.password_hash, "hex");
     const pinHash = Buffer.from(account.pin_hash, "hex");
     if (passwordCandidate.length !== passwordHash.length || pinCandidate.length !== pinHash.length ||
@@ -2112,6 +2132,40 @@ export const getAdminAttention = async () => {
   `);
     return Object.fromEntries(Object.entries(rows[0]).map(([key, value]) => [key, Number(value)]));
 };
+// Pending work for the signed-in account, following the flow Partner -> Super Admin -> Admin -> Agent / Legal Team.
+export const getWorkNotifications = async (email, role) => {
+    const me = email.toLowerCase();
+    const count = async (sql, params = []) => Number((await pool.query(sql, params)).rows[0]?.n ?? 0);
+    const items = [];
+    const add = (id, section, title, detail, n, tone) => {
+        if (n > 0)
+            items.push({ id, section, title, detail, count: n, tone });
+    };
+    if (role === "owner") {
+        add("partner-kyc", "partnerOnboarding", "New partner applications", "Partners waiting for KYC approval", await count(`SELECT COUNT(*) AS n FROM partner_applications WHERE status = 'submitted'`), "warn");
+        add("app-review", "partnerApplications", "Applications to review", "Submitted by partners, waiting for your decision", await count(`SELECT COUNT(*) AS n FROM crm_customer_profiles WHERE application_status IN ('submitted', 'under_review')`), "danger");
+        add("app-assign", "partnerApplications", "Approved, needs an Admin", "Assign an Admin to start processing", await count(`SELECT COUNT(*) AS n FROM crm_customer_profiles WHERE application_status = 'approved_for_processing' AND assigned_admin_email IS NULL`), "warn");
+        add("app-final", "partnerApplications", "Final approval pending", "Verified by the team and sent back to you", await count(`SELECT COUNT(*) AS n FROM crm_customer_profiles WHERE application_status = 'final_review'`), "danger");
+    }
+    if (role === "manager") {
+        add("app-process", "partnerApplications", "Applications to process", "Assign each to an Agent or the Legal Team", await count(`SELECT COUNT(*) AS n FROM crm_customer_profiles WHERE application_status = 'approved_for_processing' AND assigned_admin_email = $1`, [me]), "danger");
+        add("app-verified", "partnerApplications", "Verification completed", "Review and send to Super Admin", await count(`SELECT COUNT(*) AS n FROM crm_customer_profiles WHERE application_status = 'verification_completed' AND assigned_admin_email = $1`, [me]), "warn");
+        add("task-review", "partnerApplications", "Submitted work to review", "Agent or Legal Team findings awaiting your review", await count(`SELECT COUNT(*) AS n FROM crm_tasks t JOIN crm_customer_profiles p ON p.user_id = t.user_id WHERE t.task_kind = 'verification' AND t.review_status = 'submitted' AND p.assigned_admin_email = $1`, [me]), "warn");
+    }
+    if (role === "owner" || role === "manager" || role === "support") {
+        add("tickets", "tickets", "Open helpline tickets", "Customers waiting for a reply", await count(`SELECT COUNT(*) AS n FROM support_tickets WHERE user_id IS NOT NULL AND status IN ('open', 'in_progress') AND ($1 <> 'support' OR assigned_to IS NULL OR lower(assigned_to) = $2)`, [role, me]), "info");
+    }
+    if (role === "agent" || role === "legal_team") {
+        add("my-tasks", "work", "Verification tasks for you", "Assigned by your Admin", await count(`SELECT COUNT(*) AS n FROM crm_tasks WHERE task_kind = 'verification' AND assignee_email = $1 AND review_status IN ('assigned', 'in_progress', 'returned')`, [me]), "danger");
+    }
+    if (role === "legal_team" || role === "owner" || role === "manager") {
+        add("legal-due", "legalCases", "Legal cases due or overdue", "Due within 3 days", await count(`SELECT COUNT(*) AS n FROM legal_cases WHERE status <> 'Closed' AND due_on <= CURRENT_DATE + 3`), "warn");
+    }
+    if (role === "partner") {
+        add("app-correction", "applications", "Applications need correction", "Update and resubmit to continue", await count(`SELECT COUNT(*) AS n FROM crm_customer_profiles p JOIN customer_assignments ca ON ca.user_id = p.user_id WHERE p.application_status = 'correction_required' AND (ca.owner_email = $1 OR ca.owner_email IN (SELECT email FROM admin_accounts WHERE parent_email = $1 AND role = 'agent'))`, [me]), "danger");
+    }
+    return items;
+};
 export const getFailedOperations = async () => {
     const [reports, payments, adminChecks] = await Promise.all([
         pool.query(`SELECT r.id, r.user_id, ${CUSTOMER_DISPLAY_NAME} AS customer, RIGHT(u.mobile, 4) AS mobile_last4, r.bureau, r.status, r.failure_reason, r.requested_at
@@ -2519,10 +2573,11 @@ export const getCrmApplicationDocument = async (userId, documentId, email, role)
 };
 export const listCrmApplicationAssignees = async () => {
     const { rows } = await pool.query(`SELECT email, full_name, role FROM admin_accounts
-     WHERE role IN ('manager', 'agent') AND status = 'active' ORDER BY role, full_name`);
+     WHERE role IN ('manager', 'agent', 'legal_team') AND status = 'active' ORDER BY role, full_name`);
     return {
         admins: rows.filter((row) => row.role === "manager"),
         agents: rows.filter((row) => row.role === "agent"),
+        legal: rows.filter((row) => row.role === "legal_team"),
     };
 };
 export const transitionCrmApplication = async ({ userId, email, role, status, allowedStatuses, eventType, visibility, remark, assignedAdminEmail, }) => {
@@ -2619,9 +2674,9 @@ export const createCrmVerificationTask = async ({ userId, managerEmail, agentEma
         if (!["approved_for_processing", "verification_assigned", "verification_in_progress", "verification_completed"].includes(application.rows[0].application_status)) {
             throw new CrmApplicationConflict("This application is not ready for verification assignment.");
         }
-        const agent = await client.query(`SELECT email FROM admin_accounts WHERE email = $1 AND role = 'agent' AND status = 'active'`, [agentEmail.toLowerCase()]);
+        const agent = await client.query(`SELECT email FROM admin_accounts WHERE email = $1 AND role IN ('agent', 'legal_team') AND status = 'active'`, [agentEmail.toLowerCase()]);
         if (!agent.rows[0])
-            throw new CrmApplicationConflict("Choose an active agent account.");
+            throw new CrmApplicationConflict("Choose an active agent or legal team account.");
         const task = await client.query(`INSERT INTO crm_tasks (user_id, title, due_at, assignee_email, task_kind, review_status, created_by)
        VALUES ($1, $2, $3, $4, 'verification', 'assigned', $5) RETURNING id`, [userId, title, dueAt, agentEmail.toLowerCase(), managerEmail.toLowerCase()]);
         await client.query(`UPDATE crm_customer_profiles SET application_status = 'verification_assigned',

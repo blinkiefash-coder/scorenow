@@ -1,0 +1,33 @@
+.task-bell { position: relative; flex: none; }
+.task-bell-button { position: relative; width: 42px; height: 42px; display: inline-grid; place-items: center; border: 1px solid #d3e0f0; border-radius: 12px; background: #fff; color: #08358a; cursor: pointer; }
+.task-bell-button:hover { background: #edf5ff; }
+.task-bell-button svg { width: 19px; height: 19px; }
+.task-bell-button em { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; display: grid; place-items: center; padding: 0 5px; border: 2px solid #fff; border-radius: 999px; background: #d9362b; color: #fff; font: 800 10px 'Manrope Variable', sans-serif; font-style: normal; }
+.task-bell-panel { position: absolute; top: calc(100% + 10px); right: 0; z-index: 80; width: min(360px, calc(100vw - 24px)); max-height: min(70vh, 480px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #dfe7f1; border-radius: 14px; background: #fff; box-shadow: 0 18px 44px rgba(16, 35, 78, .2); }
+.task-bell-panel header { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid #edf1f7; color: #10234e; font-size: 13px; }
+.task-bell-panel header button { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: #53647c; cursor: pointer; }
+.task-bell-panel header svg { width: 16px; height: 16px; }
+.task-bell-panel ul { margin: 0; padding: 6px; list-style: none; overflow-y: auto; }
+.task-bell-panel li button, .task-toast-body { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px; border: 0; border-radius: 10px; background: transparent; color: #10234e; font-family: 'Manrope Variable', sans-serif; text-align: left; cursor: pointer; }
+.task-bell-panel li button { min-height: 52px; }
+.task-bell-panel li button:hover { background: #f3f7fd; }
+.task-bell-panel strong, .task-toast strong { display: block; font-size: 12px; font-weight: 800; }
+.task-bell-panel small, .task-toast small { display: block; margin-top: 2px; color: #62728a; font-size: 11px; font-weight: 600; }
+.task-count { min-width: 32px; height: 32px; flex: none; display: grid; place-items: center; padding: 0 6px; border-radius: 10px; background: #d9362b; color: #fff; font-size: 12px; font-weight: 800; }
+.danger > .task-count, .task-toast.danger .task-count { background: #d9362b; }
+.warn > .task-count, .task-toast.warn .task-count { background: #e08a00; }
+.info > .task-count, .task-toast.info .task-count { background: #1b6ee6; }
+.task-bell-empty { margin: 0; padding: 22px 16px; color: #62728a; font-size: 12px; text-align: center; }
+.task-toast { position: fixed; top: 84px; right: 18px; z-index: 120; width: min(380px, calc(100vw - 24px)); display: flex; align-items: stretch; border: 1px solid #dfe7f1; border-left: 5px solid #d9362b; border-radius: 12px; background: #fff; box-shadow: 0 16px 40px rgba(16, 35, 78, .22); animation: task-toast-in .28s ease; }
+.task-toast.warn { border-left-color: #e08a00; }
+.task-toast.info { border-left-color: #1b6ee6; }
+.task-toast-body { flex: 1; min-width: 0; }
+.task-toast-close { width: 40px; flex: none; display: grid; place-items: center; border: 0; border-radius: 0 12px 12px 0; background: transparent; color: #62728a; cursor: pointer; }
+.task-toast-close svg { width: 15px; height: 15px; }
+@keyframes task-toast-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .task-toast { animation: none; } }
+@media (max-width: 640px) {
+  .task-bell { position: static; }
+  .task-bell-panel { position: fixed; top: 64px; right: 12px; left: 12px; width: auto; max-height: calc(100vh - 140px); }
+  .task-toast { top: auto; right: 12px; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); left: 12px; width: auto; }
+}

@@ -6,11 +6,12 @@ import multer from "multer";
 import nodemailer from "nodemailer";
 import path from "node:path";
 import { BUREAUS, bureauNames, fetchBureauReport, isBureau, isBureauAvailable, missingApplicantFields, scoreBand, stateCodes, downloadReportPdf, downloadReportPdfFromResponse, callPayprime, isPayprimeV1, reportPdfUrl, } from "./bureaus.js";
-import { completeReportRequest, authenticateCustomerByEmail, authenticateDatabaseAdmin, createDemoReportRequest, createAdminReportAudit, addSupportTicketComment, createAdminSession, completeAdminReportAudit, createOtp, createCustomerInvitation, createAdminInvitation, acceptAdminInvitation, createReportPayment, createSession, failReportRequest, findReportPayment, findReportRequest, findSessionUser, withVerifiedName, findAdminSession, customerScopeOwners, isCustomerInScope, updateAdminAccess, getAdminAccount, assignCustomerToStaff, unassignCustomerFromStaff, listStaffAssignments, listPartnerAgents, setPartnerAgentStatus, assignPartnerCustomer, addCustomerInteraction, listCustomerInteractions, INTERACTION_CHANNELS, INTERACTION_OUTCOMES, extendAdminSession, ADMIN_SESSION_TTL_MS, findUserByEmail, getApplicant, getAdminActivity, getAdminAnalytics, getRevenueReport, getAdminCustomers, getAdminReportDocument, getDashboardStatus, getPrimaryAdminEmail, getPrimaryAdminRow, createPrimaryAdmin, updateAdminCredentials, getReportDetail, getReportPdf, initializeDatabase, listAdminAccounts, listAdminUsers, listCustomerInvitations, listSupportTickets, markEmailVerified, markPaymentFailed, markPaymentPaidAndCreateRequest, recordPaymentFailure, markReportProcessing, revokeSession, revokeAdminSession, setAdminAccountStatus, setCustomerPassword, setCustomerAccountStatus, updateSupportTicket, createSupportTicket, cancelCustomerInvitation, saveAssessment, saveReportPdf, createSubscriptionPayment, findSubscriptionPayment, activateSubscription, getUserSubscriptions, saveReportDocument, saveAdminReportDocument, saveWebsiteInquiry, saveKycProfile, setUserEmailIfMissing, upsertUserByMobile, verifyOtp, exportAdminActivity, recordAdminAudit, listAdminAudit, getAdminCustomerDetail, getCustomerProfileForEdit, updateCustomerProfile, CustomerEditError, findCustomerForFollowUp, findAdminRetryableReport, getAdminAttention, getFailedOperations, getHealthStats, listPartnerAccounts, getPortalCustomers, getPortalEarnings, getPayoutProfile, savePayoutProfile, listCommissions, createCommission, markCommissionPaid, assignCustomerToOwner, unassignCustomer, CRM_ACTIVITY_KINDS, CRM_STAGES, CrmApplicationConflict, addCrmActivity, closeCrmCustomerCase, createCrmApplication, createCrmTask, createCrmVerificationTask, getCrmApplicationDetail, getCrmApplicationDocument, getCrmExportRows, getCrmPipeline, getCrmTimeline, listCrmApplicationAssignees, listCrmApplications, listCrmCustomers, listMyCrmVerificationTasks, listOpenCrmTasks, resubmitCrmApplication, reviewCrmVerificationTask, getMyCrmVerificationTask, addMyCrmVerificationComment, setCrmTaskStatus, transitionCrmApplication, updateMyCrmVerificationTask, updateCrmProfile, submitHealthAssessmentRequest, listHealthAssessmentRequests, updateHealthAssessmentStatus, submitTestimonial, listTestimonials, updateTestimonial, getTestimonialPhoto, setTestimonialPublished, createTestimonial, deleteTestimonial, listSiteContent, saveSiteContent, deleteSiteContent, listPartnerActivity, listCustomerNames, recordPartnerActivity, deleteCustomerAccount, recordConsent, getCurrentConsents, listConsentHistory, getPaymentForUser, listCustomerPayments, createRefundRequest, listRefundRequests, decideRefundRequest, listCustomerNotifications, markCustomerNotificationsRead, savePushToken, listCannedReplies, saveCannedReply, deleteCannedReply, createAdminPasswordReset, acceptAdminPasswordReset, exportRows, getSupportTicketAssignee, createNehaConversation, getNehaConversation, listNehaConversations, listAllNehaConversations, saveNehaMessage, getNehaMessages, updateAgentStatus, getAvailableAgents, shareAdminReportWithCustomer, shareCustomerProgress, getCustomerSharedItems, getSharedReportForCustomer, changeCustomerPassword, CustomerShareError, DEFAULT_CUSTOMER_PASSWORD, listAgentTypes, createAgentType, updateAgentType, deleteAgentType, listAgentsWithTypes, setAgentType, } from "./database.js";
+import { completeReportRequest, authenticateCustomerByEmail, authenticateDatabaseAdmin, createDemoReportRequest, createAdminReportAudit, addSupportTicketComment, createAdminSession, completeAdminReportAudit, createOtp, createCustomerInvitation, createAdminInvitation, acceptAdminInvitation, createReportPayment, createSession, failReportRequest, findReportPayment, findReportRequest, findSessionUser, withVerifiedName, findAdminSession, customerScopeOwners, isCustomerInScope, updateAdminAccess, getAdminAccount, assignCustomerToStaff, unassignCustomerFromStaff, listStaffAssignments, listPartnerAgents, setPartnerAgentStatus, assignPartnerCustomer, addCustomerInteraction, listCustomerInteractions, INTERACTION_CHANNELS, INTERACTION_OUTCOMES, extendAdminSession, ADMIN_SESSION_TTL_MS, findUserByEmail, getApplicant, getAdminActivity, getAdminAnalytics, getRevenueReport, getAdminCustomers, getAdminReportDocument, getDashboardStatus, getPrimaryAdminEmail, getPrimaryAdminRow, createPrimaryAdmin, updateAdminCredentials, getReportDetail, getReportPdf, initializeDatabase, startDatabaseKeepAlive, listAdminAccounts, listAdminUsers, listCustomerInvitations, listSupportTickets, markEmailVerified, markPaymentFailed, markPaymentPaidAndCreateRequest, recordPaymentFailure, markReportProcessing, revokeSession, revokeAdminSession, setAdminAccountStatus, setCustomerPassword, setCustomerAccountStatus, updateSupportTicket, createSupportTicket, cancelCustomerInvitation, saveAssessment, saveReportPdf, createSubscriptionPayment, findSubscriptionPayment, activateSubscription, getUserSubscriptions, saveReportDocument, saveAdminReportDocument, saveWebsiteInquiry, saveKycProfile, setUserEmailIfMissing, upsertUserByMobile, verifyOtp, exportAdminActivity, recordAdminAudit, listAdminAudit, getAdminCustomerDetail, getCustomerProfileForEdit, updateCustomerProfile, CustomerEditError, findCustomerForFollowUp, findAdminRetryableReport, getAdminAttention, getWorkNotifications, getFailedOperations, getHealthStats, listPartnerAccounts, getPortalCustomers, getPortalEarnings, getPayoutProfile, savePayoutProfile, listCommissions, createCommission, markCommissionPaid, assignCustomerToOwner, unassignCustomer, CRM_ACTIVITY_KINDS, CRM_STAGES, CrmApplicationConflict, addCrmActivity, closeCrmCustomerCase, createCrmApplication, createCrmTask, createCrmVerificationTask, getCrmApplicationDetail, getCrmApplicationDocument, getCrmExportRows, getCrmPipeline, getCrmTimeline, listCrmApplicationAssignees, listCrmApplications, listCrmCustomers, listMyCrmVerificationTasks, listOpenCrmTasks, resubmitCrmApplication, reviewCrmVerificationTask, getMyCrmVerificationTask, addMyCrmVerificationComment, setCrmTaskStatus, transitionCrmApplication, updateMyCrmVerificationTask, updateCrmProfile, submitHealthAssessmentRequest, listHealthAssessmentRequests, updateHealthAssessmentStatus, submitTestimonial, listTestimonials, updateTestimonial, getTestimonialPhoto, setTestimonialPublished, createTestimonial, deleteTestimonial, listSiteContent, saveSiteContent, deleteSiteContent, listPartnerActivity, listCustomerNames, recordPartnerActivity, deleteCustomerAccount, recordConsent, getCurrentConsents, listConsentHistory, getPaymentForUser, listCustomerPayments, createRefundRequest, listRefundRequests, decideRefundRequest, listCustomerNotifications, markCustomerNotificationsRead, savePushToken, listCannedReplies, saveCannedReply, deleteCannedReply, createAdminPasswordReset, acceptAdminPasswordReset, exportRows, getSupportTicketAssignee, createNehaConversation, getNehaConversation, listNehaConversations, listAllNehaConversations, saveNehaMessage, getNehaMessages, updateAgentStatus, getAvailableAgents, shareAdminReportWithCustomer, shareCustomerProgress, getCustomerSharedItems, getSharedReportForCustomer, changeCustomerPassword, CustomerShareError, DEFAULT_CUSTOMER_PASSWORD, listAgentTypes, createAgentType, updateAgentType, deleteAgentType, listAgentsWithTypes, setAgentType, } from "./database.js";
 import { createPartnerApplication, getPartnerApplication, getPartnerApplicationDocument, initializePartnerApplications, listPartnerApplications, PARTNER_APPLICATION_STATUSES, PARTNER_TYPES, PartnerApplicationConflict, partnerApplicationDatabaseId, reviewPartnerApplication, } from "./partnerApplications.js";
 import { addPartnerTicketComment, completeWalletTopup, createPartnerTicket, createWalletTopup, failWalletTopup, FEEDBACK_TOPICS, findWalletTopup, getPartnerProfile, getPartnerTicket, getPartnerWallet, initializePartnerWorkspace, listOwnAdminSessions, listPartnerTickets, PARTNER_TICKET_CATEGORIES, revokeOtherAdminSessions, savePartnerFeedback, WALLET_MAX_TOPUP_RUPEES, WALLET_MIN_TOPUP_RUPEES, } from "./partnerWorkspace.js";
 import { createCallbackRequest, createProductEnquiry, createScoreBuildRequest, initializeScoreBuilding, listAdminCustomerRequests, listCustomerRequests, listScoreBuildRequests, openScoreBuildChat, ScoreBuildError, updateCustomerRequest } from "./customerRequests.js";
 import { notifyCustomer } from "./notifications.js";
+import { createFinanceRouter, initializeFinance, setFinanceMailer, setFinanceNotifier } from "./finance.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents } from "./realtime.js";
 import { gstIncluded } from "./subscriptions.js";
@@ -84,7 +85,7 @@ const requireAdmin = async (request, response, next) => {
     response.locals.adminAgentTypeLabel = admin.agent_type_label ?? null;
     response.locals.adminCanCheckBureau = admin.role === "owner" || admin.role === "manager" || (admin.role === "agent" && admin.can_check_bureau);
     const path = request.baseUrl + request.path;
-    if (admin.role === "legal_team" && !/^\/api\/admin\/(?:session(?:\/extend)?|logout|legal(?:\/|$))$/.test(path)) {
+    if (admin.role === "legal_team" && !/^\/api\/admin\/(?:session(?:\/extend)?|logout|notifications|legal(?:\/.*)?|crm\/(?:my-tasks(?:\/stream|\/[^/]+)?|tasks\/[^/]+\/(?:start|submit|comments)))$/.test(path)) {
         response.status(403).json({ message: "Legal Team accounts can only access legal cases and documents." });
         return;
     }
@@ -336,9 +337,12 @@ app.post("/api/admin/login", async (request, response) => {
     const submittedId = String(request.body.id || "").trim();
     const submittedPassword = String(request.body.password || "");
     const submittedPin = String(request.body.pin || "");
-    const databaseAdmin = await authenticateDatabaseAdmin(submittedId, submittedPassword, submittedPin);
+    // Independent database round trips run together; each one costs a network hop to the hosted database.
+    const [databaseAdmin, primaryAdminRow] = await Promise.all([
+        authenticateDatabaseAdmin(submittedId, submittedPassword, submittedPin), getPrimaryAdminRow(),
+    ]);
     const envRootValid = Boolean(adminId && password.length >= 12 && /^\d{6}$/.test(pin));
-    const hasPrimaryAdmin = Boolean(await getPrimaryAdminRow());
+    const hasPrimaryAdmin = Boolean(primaryAdminRow);
     const rootConfigured = envRootValid && !hasPrimaryAdmin;
     const isRootAdmin = rootConfigured &&
         equalSecret(submittedId, adminId) &&
@@ -424,6 +428,19 @@ app.get("/api/admin/activity/export", requireAdmin, requireAdminRoles("owner", "
     catch (error) {
         console.error("Admin activity export failed", error);
         response.status(500).json({ message: "Unable to export activity." });
+    }
+});
+app.use("/api/admin/finance", createFinanceRouter({
+    requireAdmin, requireOwner: requireAdminRoles("owner"), actor: sessionAdminId, audit: auditAdmin,
+}));
+app.get("/api/admin/notifications", requireAdmin, async (_request, response) => {
+    try {
+        const items = await getWorkNotifications(sessionAdminId(response), sessionAdminRole(response));
+        response.set("Cache-Control", "private, no-store").json({ items, total: items.reduce((sum, item) => sum + item.count, 0) });
+    }
+    catch (error) {
+        console.error("Admin notifications load failed", error);
+        response.status(500).json({ message: "Unable to load pending tasks." });
     }
 });
 app.get("/api/admin/attention", requireAdmin, requireAdminRoles("owner", "manager", "support", "analyst"), async (_request, response) => {
@@ -1773,7 +1790,7 @@ app.get("/api/admin/crm/applications", requireAdmin, requireAdminRoles("owner", 
 app.get("/api/admin/crm/application-assignees", requireAdmin, requireAdminRoles("owner", "manager"), async (_request, response) => {
     try {
         const assignees = await listCrmApplicationAssignees();
-        response.json(sessionAdminRole(response) === "owner" ? assignees : { admins: [], agents: assignees.agents });
+        response.json(sessionAdminRole(response) === "owner" ? assignees : { admins: [], agents: assignees.agents, legal: assignees.legal });
     }
     catch (error) {
         console.error("CRM application assignee list failed", error);
@@ -1978,7 +1995,7 @@ app.post("/api/admin/crm/applications/:userId/tasks", requireAdmin, requireAdmin
         response.status(500).json({ message: "Unable to assign this verification." });
     }
 });
-app.get("/api/admin/crm/my-tasks", requireAdmin, requireAdminRoles("agent"), async (_request, response) => {
+app.get("/api/admin/crm/my-tasks", requireAdmin, requireAdminRoles("agent", "legal_team"), async (_request, response) => {
     try {
         response.json({ tasks: await listMyCrmVerificationTasks(sessionAdminId(response)) });
     }
@@ -1987,12 +2004,12 @@ app.get("/api/admin/crm/my-tasks", requireAdmin, requireAdminRoles("agent"), asy
         response.status(500).json({ message: "Unable to load your assigned tasks." });
     }
 });
-app.get("/api/admin/crm/my-tasks/stream", requireAdmin, requireAdminRoles("agent"), (request, response) => {
+app.get("/api/admin/crm/my-tasks/stream", requireAdmin, requireAdminRoles("agent", "legal_team"), (request, response) => {
     const email = sessionAdminId(response).toLowerCase();
     streamAdminSnapshots(request, response, () => listMyCrmVerificationTasks(email), (event) => event.target_email === email &&
         ["verification_assigned", "verification_reviewed"].includes(event.event));
 });
-app.get("/api/admin/crm/my-tasks/:taskId", requireAdmin, requireAdminRoles("agent"), async (request, response) => {
+app.get("/api/admin/crm/my-tasks/:taskId", requireAdmin, requireAdminRoles("agent", "legal_team"), async (request, response) => {
     const taskId = Number(request.params.taskId);
     if (!Number.isSafeInteger(taskId) || taskId < 1) {
         response.status(400).json({ message: "Choose a valid verification task." });
@@ -2011,7 +2028,7 @@ app.get("/api/admin/crm/my-tasks/:taskId", requireAdmin, requireAdminRoles("agen
         response.status(500).json({ message: "Unable to load the customer details." });
     }
 });
-app.post("/api/admin/crm/tasks/:taskId/comments", requireAdmin, requireAdminRoles("agent"), async (request, response) => {
+app.post("/api/admin/crm/tasks/:taskId/comments", requireAdmin, requireAdminRoles("agent", "legal_team"), async (request, response) => {
     const taskId = Number(request.params.taskId);
     const comment = String(request.body.comment || "").trim();
     if (!Number.isSafeInteger(taskId) || taskId < 1 || comment.length < 2 || comment.length > 1000) {
@@ -2038,7 +2055,7 @@ app.post("/api/admin/crm/tasks/:taskId/comments", requireAdmin, requireAdminRole
         response.status(500).json({ message: "Unable to save the comment." });
     }
 });
-app.post("/api/admin/crm/tasks/:taskId/start", requireAdmin, requireAdminRoles("agent"), async (request, response) => {
+app.post("/api/admin/crm/tasks/:taskId/start", requireAdmin, requireAdminRoles("agent", "legal_team"), async (request, response) => {
     const taskId = Number(request.params.taskId);
     if (!Number.isSafeInteger(taskId) || taskId < 1) {
         response.status(400).json({ message: "Choose a valid verification task." });
@@ -2073,7 +2090,7 @@ app.post("/api/admin/crm/tasks/:taskId/start", requireAdmin, requireAdminRoles("
         response.status(500).json({ message: "Unable to start this verification." });
     }
 });
-app.post("/api/admin/crm/tasks/:taskId/submit", requireAdmin, requireAdminRoles("agent"), async (request, response) => {
+app.post("/api/admin/crm/tasks/:taskId/submit", requireAdmin, requireAdminRoles("agent", "legal_team"), async (request, response) => {
     const taskId = Number(request.params.taskId);
     const result = String(request.body.result || "").trim();
     if (!Number.isSafeInteger(taskId) || taskId < 1 || result.length < 3 || result.length > 4000) {
@@ -5194,6 +5211,7 @@ app.post("/api/admin/partner-applications/:reference/reject", requireAdmin, requ
 const startServer = async () => {
     try {
         await initializeDatabase();
+        startDatabaseKeepAlive();
         await ensureCmsTables();
         await ensureCmsApiTables();
         await applyIntegrationOverrides();
@@ -5203,6 +5221,15 @@ const startServer = async () => {
         await initializePartnerApplications();
         await initializePartnerWorkspace();
         await initializeHr();
+        await initializeFinance();
+        setFinanceNotifier((userId, title, body) => notifyCustomer({ userId, title, body }));
+        setFinanceMailer(async (to, subject, text) => {
+            const transport = createMailTransport();
+            if (!transport)
+                return false;
+            await transport.sendMail({ from: process.env.SMTP_FROM || process.env.SMTP_USER || "Scorenow <no-reply@scorenow.in>", to, subject, text });
+            return true;
+        });
         setHrMailer(async (to, subject, text) => {
             const transport = createMailTransport();
             if (!transport)

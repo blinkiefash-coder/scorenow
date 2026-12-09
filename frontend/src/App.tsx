@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type JSX, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { BrandLoader } from './BrandLoader'
 import {
-  AlertTriangle, ArrowLeft, ArrowRight, BadgeIndianRupee, BarChart3,
+  AlertTriangle, ChevronRight, ArrowLeft, ArrowRight, BadgeIndianRupee, BarChart3,
   Briefcase, Building2, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, CreditCard, Download, ExternalLink,
   Copy, Eye, EyeOff, FileCheck2, FileSearch, Gift, Handshake, Headphones,
   Gauge, House, Landmark, Layers, Lightbulb, LockKeyhole, Mail, MapPin, Menu, MessageCircle, Pause,
@@ -10,11 +10,14 @@ import {
 } from 'lucide-react'
 import { PartnerManagement, PartnerMonitor, PartnerPortal } from './AdminPartners'
 import { AgentWorkQueue, CrmManagement, PartnerApplications } from './AdminCrm'
+import { FinanceModule, type FinancePage } from './AdminFinance'
 import { PortalLogin } from './PortalLogin'
 import { PartnerApply } from './PartnerApply'
 import { CustomerRequests } from './CustomerRequests'
 import { PartnerOnboarding } from './PartnerOnboarding'
 import { PartnerWorkspace, type LegacySection } from './partner/PartnerWorkspace'
+import { NotificationBell, NotificationToast } from './TaskNotifications'
+import { useWorkNotifications } from './workNotifications'
 import { preventPrefill } from './preventPrefill'
 import { ForcePasswordReset, SharedUpdatesCard } from './CustomerShared'
 import { AgentTypeSelect, AgentTypesManager, ShareReportButton } from './AgentTypes'
@@ -4649,7 +4652,7 @@ type AdminAnalytics = {
   bureaus: { bureau: string; paid_orders: number; revenue: number; completed: number; failed: number }[]
 }
 
-type AdminSectionId = 'leads' | 'agentTypes' | 'overview' | 'customers' | 'reports' | 'analytics' | 'tickets' | 'journey' | 'team' | 'failed' | 'health' | 'audit' | 'partners' | 'portal' | 'applications' | 'earnings' | 'monitor' | 'crm' | 'partnerApplications' | 'work' | 'content' | 'website' | 'mobileApp' | 'testimonials' | 'assessments' | 'ops' | 'neha' | 'agents' | 'followups' | 'hr' | 'legalCases' | 'partnerOnboarding' | 'customerRequests'
+type AdminSectionId = 'leads' | 'agentTypes' | 'overview' | 'customers' | 'reports' | 'analytics' | 'tickets' | 'journey' | 'team' | 'failed' | 'health' | 'audit' | 'partners' | 'portal' | 'applications' | 'earnings' | 'monitor' | 'crm' | 'partnerApplications' | 'work' | 'content' | 'website' | 'mobileApp' | 'testimonials' | 'assessments' | 'ops' | 'neha' | 'agents' | 'followups' | 'hr' | 'legalCases' | 'partnerOnboarding' | 'customerRequests' | FinancePage
 const defaultAdminSection = (role?: AdminRole): AdminSectionId => role === 'legal_team' ? 'legalCases' : role === 'support' ? 'customers' : role === 'analyst' ? 'analytics' : role === 'agent' ? 'crm' : role === 'partner' ? 'portal' : 'overview'
 // Falls back to the first page a narrowed staff account can still open.
 const firstAllowedSection = (role: AdminRole | undefined, modules: string[] | null): AdminSectionId => {
@@ -4775,6 +4778,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   const [adminModules, setAdminModules] = useState<string[] | null>(null)
   const [accessTarget, setAccessTarget] = useState<AdminTeamMember | null>(null)
   const [activeSection, setActiveSection] = useState<AdminSectionId>('overview')
+  const [financeOpen, setFinanceOpen] = useState(false)
   const [mobileAdminMenuOpen, setMobileAdminMenuOpen] = useState(false)
   const [authState, setAuthState] = useState<'checking' | 'signed-out' | 'signed-in'>(token ? 'checking' : 'signed-out')
   const [loginError, setLoginError] = useState('')
@@ -4943,6 +4947,8 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
       .catch(() => undefined)
     return () => { cancelled = true }
   }, [authState, token, activityRefresh, sectionRefresh, activeSection, isPartnerRole, adminRole])
+
+  const workNotifications = useWorkNotifications(apiUrl, token, authState === 'signed-in' && adminRole !== 'partner')
 
   useEffect(() => {
     if (authState !== 'signed-in') return
@@ -5512,7 +5518,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   }, [nehaSelectedConversation, authState, token])
 
   const failedOpsCount = attention ? attention.failed_reports + attention.stuck_reports + attention.stuck_payments : 0
-  const adminSections: {
+  const baseAdminSections: {
     id: AdminSectionId
     label: string
     icon: typeof House
@@ -5534,8 +5540,21 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
     { id: 'agentTypes', label: 'Agent types', icon: Users, roles: ['owner', 'manager'] },
     { id: 'crm', label: 'CRM', icon: Users, roles: ['owner', 'manager', 'support', 'agent', 'partner'] },
     { id: 'hr', label: hrAccess === 'admin' ? 'People & HR' : 'My HR', icon: Briefcase, roles: hrAccess ? ['owner', 'manager', 'support', 'analyst', 'agent'] : [] },
+    { id: 'finOverview', label: 'Finance Overview', icon: BadgeIndianRupee, roles: ['owner'] },
+    { id: 'finCustomers', label: 'Customer Ledger', icon: BadgeIndianRupee, roles: ['owner'] },
+    { id: 'finTransactions', label: 'Transactions', icon: BadgeIndianRupee, roles: ['owner'] },
+    { id: 'finDues', label: 'Outstanding Dues', icon: BadgeIndianRupee, roles: ['owner'] },
+    { id: 'finInvoices', label: 'Invoices & Tax', icon: BadgeIndianRupee, roles: ['owner'] },
+    { id: 'finPayroll', label: 'Payroll & Salaries', icon: BadgeIndianRupee, roles: ['owner'] },
+    { id: 'finCommissions', label: 'Commissions', icon: BadgeIndianRupee, roles: ['owner'] },
+    { id: 'finExpenses', label: 'Expenses', icon: BadgeIndianRupee, roles: ['owner'] },
+    { id: 'finVendors', label: 'Vendor Payments', icon: BadgeIndianRupee, roles: ['owner'] },
+    { id: 'finReconciliation', label: 'Reconciliation', icon: BadgeIndianRupee, roles: ['owner'] },
+    { id: 'finReports', label: 'Financial Reports', icon: BadgeIndianRupee, roles: ['owner'] },
+    { id: 'finBudgets', label: 'Budget Management', icon: BadgeIndianRupee, roles: ['owner'] },
+    { id: 'finSettings', label: 'Finance Settings', icon: BadgeIndianRupee, roles: ['owner'] },
     { id: 'partnerApplications', label: 'Partner Application Review', icon: FileCheck2, roles: ['owner', 'manager'] },
-    { id: 'work', label: 'My verification tasks', icon: FileCheck2, roles: ['agent'] },
+    { id: 'work', label: 'My verification tasks', icon: FileCheck2, roles: ['agent', 'legal_team'] },
     { id: 'content', label: 'Site content', icon: Settings, roles: ['owner', 'manager'] },
     { id: 'website', label: 'Website editor', icon: Settings, roles: ['owner'] },
     { id: 'mobileApp', label: 'Mobile app', icon: Smartphone, roles: ['owner'] },
@@ -5552,6 +5571,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
     { id: 'agents', label: 'My agents', icon: Users, roles: ['partner'] },
     { id: 'followups', label: 'Follow-ups', icon: CalendarDays, roles: ['partner', 'agent'] },
   ]
+  const adminSections = baseAdminSections.map((section) => section.badge ? section : { ...section, badge: workNotifications.countsBySection[section.id] })
   // Sections that need a module the Super Admin has not granted this account are hidden; the API enforces the same rule.
   const sectionModules: Partial<Record<AdminSectionId, string[]>> = {
     overview: ['overview'], customers: ['customers'], reports: ['reports'], analytics: ['analytics'], tickets: ['tickets'],
@@ -5559,7 +5579,19 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
     content: ['content'], website: ['content'], monitor: ['monitor'], customerRequests: ['crm'], partnerApplications: ['crm'], assessments: ['assessments'], ops: ['ops'],
   }
   const sectionAllowedByModules = (id: AdminSectionId) => !adminModules || (sectionModules[id] ?? []).every((module) => adminModules.includes(module))
-  const visibleAdminSections = adminSections.filter((section) => (section.roles.includes(adminRole) && sectionAllowedByModules(section.id)) || (isPartnerRole && partnerPages.includes(section.id)))
+  const filteredAdminSections = adminSections.filter((section) => (section.roles.includes(adminRole) && sectionAllowedByModules(section.id)) || (isPartnerRole && partnerPages.includes(section.id)))
+  // Super Admin sees CRM right after Overview and Partner Application Review right after Analytics.
+  const visibleAdminSections = (() => {
+    if (adminRole !== 'owner') return filteredAdminSections
+    const rest = filteredAdminSections.filter((section) => section.id !== 'crm' && section.id !== 'partnerApplications')
+    const placeAfter = (list: typeof rest, afterId: AdminSectionId, id: AdminSectionId) => {
+      const moved = filteredAdminSections.find((section) => section.id === id)
+      const index = list.findIndex((section) => section.id === afterId)
+      if (!moved) return list
+      return index < 0 ? [...list, moved] : [...list.slice(0, index + 1), moved, ...list.slice(index + 1)]
+    }
+    return placeAfter(placeAfter(rest, 'overview', 'crm'), 'analytics', 'partnerApplications')
+  })()
   const mobileAdminPriority: AdminSectionId[] = ['overview', 'customers', 'reports', 'tickets', 'legalCases', 'portal', 'applications', 'earnings', 'work', 'crm', 'followups']
   const mobileAdminSections = [
     ...mobileAdminPriority.map((id) => visibleAdminSections.find((section) => section.id === id))
@@ -5573,6 +5605,9 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
     tickets: '/icons-3d/image-7e7a446b84557e61.png',
     legalCases: '/icons-3d/image-595dc8b28b982a37.png',
     portal: '/icons-3d/image-1d4a9bf1ec71ab79.png',
+  }
+  const openNotificationSection = (section: string) => {
+    if (visibleAdminSections.some((item) => item.id === section)) changeAdminSection(section as AdminSectionId)
   }
   const changeAdminSection = (section: AdminSectionId) => {
     setMobileAdminMenuOpen(false)
@@ -5594,7 +5629,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
   const sectionHasData: Record<AdminSectionId, boolean> = {
     overview: Boolean(activity), reports: Boolean(report), customers: customers.length > 0, analytics: Boolean(analytics),
     journey: Boolean(analytics) && journeyCustomers.length > 0, tickets: tickets.length > 0, team: team.length > 0 || Boolean(primaryAdmin), neha: nehaConversations.length > 0, legalCases: true, customerRequests: true, website: true, mobileApp: true,
-    failed: Boolean(failedOps), health: Boolean(health), audit: Boolean(auditLog), partners: true, partnerOnboarding: true, portal: true, applications: true, earnings: true, monitor: true, crm: true, leads: true, partnerApplications: true, agentTypes: true, work: true, content: true, agents: true, followups: true, testimonials: true, assessments: true, ops: true, hr: true,
+    failed: Boolean(failedOps), health: Boolean(health), audit: Boolean(auditLog), partners: true, partnerOnboarding: true, portal: true, applications: true, earnings: true, monitor: true, crm: true, leads: true, partnerApplications: true, agentTypes: true, work: true, content: true, agents: true, followups: true, testimonials: true, assessments: true, ops: true, hr: true, finOverview: true, finCustomers: true, finTransactions: true, finDues: true, finInvoices: true, finPayroll: true, finCommissions: true, finExpenses: true, finVendors: true, finReconciliation: true, finReports: true, finBudgets: true, finSettings: true,
   }
   const sectionIsLoading = activeSection === 'overview' ? activityLoading : activeSection === 'reports' ? loading : sectionLoading
   const canManageCustomers = adminRole === 'owner' || adminRole === 'manager'
@@ -5673,14 +5708,16 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
 
   return (
     <main className={`admin-shell${isAgentShell ? ' agent-shell' : ''}`}>
+      <NotificationToast toast={workNotifications.toast} onOpen={openNotificationSection} onDismiss={workNotifications.dismissToast} />
       {isAgentShell ? <header className="agent-top">
         <a className="agent-brand" href={window.location.pathname}><img src="/scorenow-logo-2026-transparent.png" alt="Scorenow – Improve Your Credit Score" /></a>
         <nav className="agent-pills" aria-label="Agent sections">
           {agentPills.map((pill) => <button key={pill.key} type="button" className={pill.active ? 'on' : ''} aria-current={pill.active ? 'page' : undefined} onClick={pill.onClick}>{pill.label}{Boolean(pill.badge) && <em>{pill.badge}</em>}</button>)}
         </nav>
         <div className="agent-desk"><b>Agent desk</b><span>{agentAccess.label || adminId}</span></div>
+        <NotificationBell items={workNotifications.items} total={workNotifications.total} onOpenSection={openNotificationSection} />
         <button className="agent-signout" type="button" onClick={() => void signOut()}><LockKeyhole /> Sign out</button>
-      </header> : <header className="admin-header"><Brand href={window.location.pathname} />{authState === 'signed-in' && serviceMode && (serviceMode.paymentsMode === 'simulated' || serviceMode.demoMode) && <span className="admin-mode-badge" title="Payments or reports are not live. Revenue and reports shown may be test data."><AlertTriangle /> Test mode{serviceMode.paymentsMode === 'simulated' ? ' · simulated payments' : ''}{serviceMode.demoMode ? ' · demo reports' : ''}</span>}<div><span>SECURE OPERATIONS</span><strong>{authState === 'signed-in' ? adminId : 'Administrator access'}</strong></div>{authState === 'signed-in' && <button className="button button-outline" type="button" onClick={() => void signOut()}><LockKeyhole /> Sign out</button>}</header>}
+      </header> : <header className="admin-header"><Brand href={window.location.pathname} />{authState === 'signed-in' && serviceMode && (serviceMode.paymentsMode === 'simulated' || serviceMode.demoMode) && <span className="admin-mode-badge" title="Payments or reports are not live. Revenue and reports shown may be test data."><AlertTriangle /> Test mode{serviceMode.paymentsMode === 'simulated' ? ' · simulated payments' : ''}{serviceMode.demoMode ? ' · demo reports' : ''}</span>}<div><span>SECURE OPERATIONS</span><strong>{authState === 'signed-in' ? adminId : 'Administrator access'}</strong></div>{authState === 'signed-in' && <NotificationBell items={workNotifications.items} total={workNotifications.total} onOpenSection={openNotificationSection} />}{authState === 'signed-in' && <button className="button button-outline" type="button" onClick={() => void signOut()}><LockKeyhole /> Sign out</button>}</header>}
       {authState === 'signed-out' ? <section className="admin-login-wrap">
         {teamInviteToken ? <>
           <div className="admin-heading"><span>ADMIN INVITATION</span><h1>Set up your admin account</h1><p>Create your private password and 6-digit PIN to accept this one-time invitation.</p></div>
@@ -5696,7 +5733,18 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
         <aside className={`admin-sidebar${mobileAdminMenuOpen ? ' is-mobile-menu-open' : ''}`}>
           <div className="admin-sidebar-identity"><span>ADMINISTRATOR</span><strong>{adminId}</strong><small>{adminRole}{adminRole === 'agent' && agentAccess.label ? ` · ${agentAccess.label}` : ''}</small></div>
           <AdminSessionExpiryBanner token={token} onExpired={signOut} />
-          <nav id="admin-mobile-sections" aria-label="Admin sections">{visibleAdminSections.map((section) => { const Icon = section.icon; return <button key={section.id} type="button" className={activeSection === section.id ? 'active' : ''} onClick={() => changeAdminSection(section.id)}><Icon /><span>{section.label}</span>{Boolean(section.badge) && <em className="admin-nav-badge" aria-label={`${section.badge} need attention`}>{section.badge}</em>}</button> })}</nav>
+          <nav id="admin-mobile-sections" aria-label="Admin sections">{visibleAdminSections.map((section) => {
+            const Icon = section.icon
+            if (section.id.startsWith('fin')) {
+              if (section.id !== 'finOverview') return null
+              const open = financeOpen
+              return <div key="finance-group" className="admin-nav-group">
+                <button type="button" className={activeSection.startsWith('fin') ? 'active' : ''} aria-expanded={open} onClick={() => { if (open) setFinanceOpen(false); else { setFinanceOpen(true); changeAdminSection('finOverview') } }}><Icon /><span>Finance</span><ChevronRight className={open ? 'admin-nav-chevron open' : 'admin-nav-chevron'} /></button>
+                {open && <ul className="admin-nav-sub">{visibleAdminSections.filter((item) => item.id.startsWith('fin')).map((item) => <li key={item.id}><button type="button" className={activeSection === item.id ? 'active' : ''} onClick={() => changeAdminSection(item.id)}>{item.label}</button></li>)}</ul>}
+              </div>
+            }
+            return <button key={section.id} type="button" className={activeSection === section.id ? 'active' : ''} onClick={() => changeAdminSection(section.id)}><Icon /><span>{section.label}</span>{Boolean(section.badge) && <em className="admin-nav-badge" aria-label={`${section.badge} need attention`}>{section.badge}</em>}</button>
+          })}</nav>
           <p>Private operations workspace</p>
         </aside>
         <div className="admin-content">
@@ -6042,6 +6090,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
             </article>
           )}
         </>
+        : activeSection.startsWith('fin') && adminRole === 'owner' ? <FinanceModule token={token} page={activeSection as FinancePage} go={(page) => setActiveSection(page)} />
         : activeSection === 'work' ? <AgentWorkQueue token={token} />
         : activeSection === 'legalCases' ? <LegalCases token={token} refreshKey={sectionRefresh} />
         : activeSection === 'customerRequests' ? <CustomerRequests token={token} refreshKey={sectionRefresh} />

@@ -5856,3 +5856,11 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
 .insights-cta{display:flex;width:fit-content;margin:32px 0 0}@media (max-width:849px){.insights-cta{margin-inline:auto}}
 
 .help-topics{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.help-topic{display:grid;gap:6px;padding:16px;border:1px solid #e1e7f4;border-radius:12px;background:#fff}.help-topic strong{color:var(--navy)}.help-topic span{color:var(--muted);font-size:14px}.help-topic:hover{border-color:var(--blue)}
+
+.admin-nav-group { display: grid; gap: 2px; }
+.admin-nav-chevron { margin-left: auto; transition: transform .15s; }
+.admin-nav-chevron.open { transform: rotate(90deg); }
+.admin-nav-sub { list-style: disc; margin: 0 0 4px; padding: 0 0 0 34px; display: grid; gap: 1px; color: inherit; }
+.admin-nav-sub li::marker { color: #f2b01e; }
+.admin-nav-sub button { width: 100%; padding: 6px 8px; min-height: 0; background: transparent; border: 0; box-shadow: none; text-align: left; font-size: 12px; opacity: .85; }
+.admin-nav-sub button.active { opacity: 1; font-weight: 700; }

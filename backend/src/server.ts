@@ -76,6 +76,7 @@ import {
   getReportDetail,
   getReportPdf,
   initializeDatabase,
+  startDatabaseKeepAlive,
   listAdminAccounts,
   listAdminUsers,
   listCustomerInvitations,
@@ -116,6 +117,7 @@ import {
   findCustomerForFollowUp,
   findAdminRetryableReport,
   getAdminAttention,
+  getWorkNotifications,
   getFailedOperations,
   getHealthStats,
   listPartnerAccounts,
@@ -246,6 +248,7 @@ import {
 } from "./partnerWorkspace.js";
 import { createCallbackRequest, createProductEnquiry, createScoreBuildRequest, initializeScoreBuilding, listAdminCustomerRequests, listCustomerRequests, listScoreBuildRequests, openScoreBuildChat, ScoreBuildError, updateCustomerRequest } from "./customerRequests.js";
 import { notifyCustomer } from "./notifications.js";
+import { createFinanceRouter, initializeFinance, setFinanceMailer, setFinanceNotifier } from "./finance.js";
 import { ticketSla } from "./sla.js";
 import { PARTNER_ACTIVITY_CHANNEL, NEHA_MESSAGE_CHANNEL, AGENT_STATUS_CHANNEL, partnerEvents, type PartnerActivityEvent } from "./realtime.js";
 import { gstIncluded } from "./subscriptions.js";
@@ -352,7 +355,7 @@ const requireAdmin = async (request: Request, response: Response, next: NextFunc
   response.locals.adminAgentTypeLabel = admin.agent_type_label ?? null;
   response.locals.adminCanCheckBureau = admin.role === "owner" || admin.role === "manager" || (admin.role === "agent" && admin.can_check_bureau);
   const path = request.baseUrl + request.path;
-  if (admin.role === "legal_team" && !/^\/api\/admin\/(?:session(?:\/extend)?|logout|legal(?:\/|$))$/.test(path)) {
+  if (admin.role === "legal_team" && !/^\/api\/admin\/(?:session(?:\/extend)?|logout|notifications|legal(?:\/.*)?|crm\/(?:my-tasks(?:\/stream|\/[^/]+)?|tasks\/[^/]+\/(?:start|submit|comments)))$/.test(path)) {
     response.status(403).json({ message: "Legal Team accounts can only access legal cases and documents." });
     return;
   }
@@ -639,9 +642,12 @@ app.post("/api/admin/login", async (request, response) => {
   const submittedId = String(request.body.id || "").trim();
   const submittedPassword = String(request.body.password || "");
   const submittedPin = String(request.body.pin || "");
-  const databaseAdmin = await authenticateDatabaseAdmin(submittedId, submittedPassword, submittedPin);
+  // Independent database round trips run together; each one costs a network hop to the hosted database.
+  const [databaseAdmin, primaryAdminRow] = await Promise.all([
+    authenticateDatabaseAdmin(submittedId, submittedPassword, submittedPin), getPrimaryAdminRow(),
+  ]);
   const envRootValid = Boolean(adminId && password.length >= 12 && /^\d{6}$/.test(pin));
-  const hasPrimaryAdmin = Boolean(await getPrimaryAdminRow());
+  const hasPrimaryAdmin = Boolean(primaryAdminRow);
   const rootConfigured = envRootValid && !hasPrimaryAdmin;
   const isRootAdmin = rootConfigured &&
     equalSecret(submittedId, adminId) &&
@@ -730,6 +736,20 @@ app.get("/api/admin/activity/export", requireAdmin, requireAdminRoles("owner", "
   } catch (error) {
     console.error("Admin activity export failed", error);
     response.status(500).json({ message: "Unable to export activity." });
+  }
+});
+
+app.use("/api/admin/finance", createFinanceRouter({
+  requireAdmin, requireOwner: requireAdminRoles("owner"), actor: sessionAdminId, audit: auditAdmin,
+}));
+
+app.get("/api/admin/notifications", requireAdmin, async (_request, response) => {
+  try {
+    const items = await getWorkNotifications(sessionAdminId(response), sessionAdminRole(response));
+    response.set("Cache-Control", "private, no-store").json({ items, total: items.reduce((sum, item) => sum + item.count, 0) });
+  } catch (error) {
+    console.error("Admin notifications load failed", error);
+    response.status(500).json({ message: "Unable to load pending tasks." });
   }
 });
 
@@ -2098,7 +2118,7 @@ app.get("/api/admin/crm/applications", requireAdmin, requireAdminRoles("owner", 
 app.get("/api/admin/crm/application-assignees", requireAdmin, requireAdminRoles("owner", "manager"), async (_request, response) => {
   try {
     const assignees = await listCrmApplicationAssignees();
-    response.json(sessionAdminRole(response) === "owner" ? assignees : { admins: [], agents: assignees.agents });
+    response.json(sessionAdminRole(response) === "owner" ? assignees : { admins: [], agents: assignees.agents, legal: assignees.legal });
   } catch (error) {
     console.error("CRM application assignee list failed", error);
     response.status(500).json({ message: "Unable to load application assignees." });
@@ -2307,7 +2327,7 @@ app.post("/api/admin/crm/applications/:userId/tasks", requireAdmin, requireAdmin
   }
 });
 
-app.get("/api/admin/crm/my-tasks", requireAdmin, requireAdminRoles("agent"), async (_request, response) => {
+app.get("/api/admin/crm/my-tasks", requireAdmin, requireAdminRoles("agent", "legal_team"), async (_request, response) => {
   try {
     response.json({ tasks: await listMyCrmVerificationTasks(sessionAdminId(response)) });
   } catch (error) {
@@ -2316,7 +2336,7 @@ app.get("/api/admin/crm/my-tasks", requireAdmin, requireAdminRoles("agent"), asy
   }
 });
 
-app.get("/api/admin/crm/my-tasks/stream", requireAdmin, requireAdminRoles("agent"), (request, response) => {
+app.get("/api/admin/crm/my-tasks/stream", requireAdmin, requireAdminRoles("agent", "legal_team"), (request, response) => {
   const email = sessionAdminId(response).toLowerCase();
   streamAdminSnapshots(
     request, response, () => listMyCrmVerificationTasks(email),
@@ -2325,7 +2345,7 @@ app.get("/api/admin/crm/my-tasks/stream", requireAdmin, requireAdminRoles("agent
   );
 });
 
-app.get("/api/admin/crm/my-tasks/:taskId", requireAdmin, requireAdminRoles("agent"), async (request, response) => {
+app.get("/api/admin/crm/my-tasks/:taskId", requireAdmin, requireAdminRoles("agent", "legal_team"), async (request, response) => {
   const taskId = Number(request.params.taskId);
   if (!Number.isSafeInteger(taskId) || taskId < 1) {
     response.status(400).json({ message: "Choose a valid verification task." });
@@ -2344,7 +2364,7 @@ app.get("/api/admin/crm/my-tasks/:taskId", requireAdmin, requireAdminRoles("agen
   }
 });
 
-app.post("/api/admin/crm/tasks/:taskId/comments", requireAdmin, requireAdminRoles("agent"), async (request, response) => {
+app.post("/api/admin/crm/tasks/:taskId/comments", requireAdmin, requireAdminRoles("agent", "legal_team"), async (request, response) => {
   const taskId = Number(request.params.taskId);
   const comment = String(request.body.comment || "").trim();
   if (!Number.isSafeInteger(taskId) || taskId < 1 || comment.length < 2 || comment.length > 1000) {
@@ -2371,7 +2391,7 @@ app.post("/api/admin/crm/tasks/:taskId/comments", requireAdmin, requireAdminRole
   }
 });
 
-app.post("/api/admin/crm/tasks/:taskId/start", requireAdmin, requireAdminRoles("agent"), async (request, response) => {
+app.post("/api/admin/crm/tasks/:taskId/start", requireAdmin, requireAdminRoles("agent", "legal_team"), async (request, response) => {
   const taskId = Number(request.params.taskId);
   if (!Number.isSafeInteger(taskId) || taskId < 1) {
     response.status(400).json({ message: "Choose a valid verification task." });
@@ -2406,7 +2426,7 @@ app.post("/api/admin/crm/tasks/:taskId/start", requireAdmin, requireAdminRoles("
   }
 });
 
-app.post("/api/admin/crm/tasks/:taskId/submit", requireAdmin, requireAdminRoles("agent"), async (request, response) => {
+app.post("/api/admin/crm/tasks/:taskId/submit", requireAdmin, requireAdminRoles("agent", "legal_team"), async (request, response) => {
   const taskId = Number(request.params.taskId);
   const result = String(request.body.result || "").trim();
   if (!Number.isSafeInteger(taskId) || taskId < 1 || result.length < 3 || result.length > 4000) {
@@ -5597,6 +5617,7 @@ app.post("/api/admin/partner-applications/:reference/reject", requireAdmin, requ
 const startServer = async () => {
   try {
     await initializeDatabase();
+    startDatabaseKeepAlive();
     await ensureCmsTables();
     await ensureCmsApiTables();
     await applyIntegrationOverrides();
@@ -5606,6 +5627,14 @@ const startServer = async () => {
     await initializePartnerApplications();
     await initializePartnerWorkspace();
     await initializeHr();
+    await initializeFinance();
+    setFinanceNotifier((userId, title, body) => notifyCustomer({ userId, title, body }));
+    setFinanceMailer(async (to, subject, text) => {
+      const transport = createMailTransport();
+      if (!transport) return false;
+      await transport.sendMail({ from: process.env.SMTP_FROM || process.env.SMTP_USER || "Scorenow <no-reply@scorenow.in>", to, subject, text });
+      return true;
+    });
     setHrMailer(async (to, subject, text) => {
       const transport = createMailTransport();
       if (!transport) return false;

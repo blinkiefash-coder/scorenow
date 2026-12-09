@@ -79,7 +79,7 @@ const applicationStatusLabel = applicationProgressLabel
 
 export function PartnerApplications({ token, role }: { token: string; role: 'owner' | 'manager' }) {
   const [applications, setApplications] = useState<ApplicationRow[]>([])
-  const [assignees, setAssignees] = useState<{ admins: CrmAssignee[]; agents: CrmAssignee[] }>({ admins: [], agents: [] })
+  const [assignees, setAssignees] = useState<{ admins: CrmAssignee[]; agents: CrmAssignee[]; legal?: CrmAssignee[] }>({ admins: [], agents: [], legal: [] })
   const [selectedId, setSelectedId] = useState('')
   const [detail, setDetail] = useState<ApplicationDetail | null>(null)
   const [adminEmail, setAdminEmail] = useState('')
@@ -119,7 +119,7 @@ export function PartnerApplications({ token, role }: { token: string; role: 'own
       onError: (message) => { if (active) setNotice({ tone: 'error', text: message }) },
       onExpired: () => { if (active) setNotice({ tone: 'error', text: 'Your session has ended. Sign in again.' }) },
     })
-    request<{ admins: CrmAssignee[]; agents: CrmAssignee[] }>('/api/admin/crm/application-assignees', token)
+    request<{ admins: CrmAssignee[]; agents: CrmAssignee[]; legal?: CrmAssignee[] }>('/api/admin/crm/application-assignees', token)
       .then((next) => { if (active) setAssignees(next) })
       .catch((error) => { if (active) setNotice({ tone: 'error', text: errorText(error, 'Unable to load assignees.') }) })
     return () => { active = false; stop() }
@@ -245,8 +245,9 @@ export function PartnerApplications({ token, role }: { token: string; role: 'own
         {['approved_for_processing', 'verification_assigned', 'verification_in_progress', 'verification_completed'].includes(status) && <>
           <form className="admin-inline-form" onSubmit={(event) => void createVerification(event)}>
             <input value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} maxLength={200} required aria-label="Verification name" />
-            <select value={agentEmail} onChange={(event) => setAgentEmail(event.target.value)} required><option value="">Assign agent</option>
-              {assignees.agents.map((agent) => <option key={agent.email} value={agent.email}>{agent.full_name} · {agent.email}</option>)}
+            <select value={agentEmail} onChange={(event) => setAgentEmail(event.target.value)} required><option value="">Assign agent or legal team</option>
+              <optgroup label="Agents">{assignees.agents.map((agent) => <option key={agent.email} value={agent.email}>{agent.full_name} · {agent.email}</option>)}</optgroup>
+              {Boolean(assignees.legal?.length) && <optgroup label="Legal Team">{assignees.legal?.map((member) => <option key={member.email} value={member.email}>{member.full_name} · {member.email}</option>)}</optgroup>}
             </select>
             <input type="datetime-local" value={taskDue} onChange={(event) => setTaskDue(event.target.value)} aria-label="Due date" />
             <button className="button button-primary" type="submit" disabled={busy || !agentEmail}>Assign verification</button>
@@ -399,7 +400,7 @@ export function AgentWorkQueue({ token }: { token: string }) {
           <div className="wide"><span>Address</span><strong>{[detail.task.address_line1, detail.task.city, detail.task.state, detail.task.pincode].filter(Boolean).join(', ') || '—'}</strong></div>
         </div>
         <div className="admin-agent-section"><div className="admin-agent-section-title"><strong>Internal work notes</strong><small>Visible to the verification team and admin only</small></div>
-          <div className="admin-agent-comments">{detail.comments.length ? detail.comments.map((item) => <div className="admin-agent-comment" key={item.id}><div><strong>{item.actor_role === 'agent' ? 'You' : item.actor_email}</strong><time>{formatDate(item.created_at)}</time></div><p>{item.remark}</p></div>) : <span className="admin-muted">No comments yet. Add the first update for the admin.</span>}</div>
+          <div className="admin-agent-comments">{detail.comments.length ? detail.comments.map((item) => <div className="admin-agent-comment" key={item.id}><div><strong>{item.actor_role === 'agent' || item.actor_role === 'legal_team' ? 'You' : item.actor_email}</strong><time>{formatDate(item.created_at)}</time></div><p>{item.remark}</p></div>) : <span className="admin-muted">No comments yet. Add the first update for the admin.</span>}</div>
           <form className="admin-agent-comment-form" onSubmit={(event) => void addComment(event)}><textarea value={comment} onChange={(event) => setComment(event.target.value)} maxLength={1000} rows={2} placeholder="Add a progress update or question for the admin…" disabled={busyId === selectedId} /><button className="button button-outline" type="submit" disabled={busyId === selectedId || !comment.trim()}>Add comment</button></form>
         </div>
         <div className="admin-agent-section"><div className="admin-agent-section-title"><strong>Verification findings</strong><small>Complete this before submitting the case to admin</small></div>

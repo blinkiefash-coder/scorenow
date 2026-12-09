@@ -1,0 +1,40 @@
+.fin .fin-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.fin .fin-kpis .crm-kpi b { font-size: 22px; }
+.fin .fin-kpis .crm-kpi small { display: block; }
+.fin-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.fin-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+.fin-filters input, .fin-filters select, .fin-form input, .fin-form select, .fin-form textarea { min-height: 38px; padding: 6px 10px; border: 1px solid var(--crm-line); border-radius: 10px; background: #fff; }
+.fin-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.fin-form label { display: grid; gap: 4px; font-size: 12px; color: var(--crm-mute); font-weight: 600; }
+.fin-form .wide { grid-column: 1 / -1; }
+.fin-chip { display: inline-block; padding: 2px 10px; border-radius: 99px; background: var(--crm-infobg); color: var(--crm-blue); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.fin-chip.ok { background: var(--crm-okbg); color: var(--crm-ok); }
+.fin-chip.warn { background: var(--crm-warnbg); color: #8a5a00; }
+.fin-chip.bad { background: #fde4e1; color: var(--crm-bad); }
+.fin-alert { padding: 10px 14px; border-radius: 12px; margin-bottom: 8px; font-size: 13px; background: var(--crm-infobg); display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.fin-alert.danger { background: #fde4e1; } .fin-alert.warn { background: var(--crm-warnbg); }
+.fin-note { color: var(--crm-mute); font-size: 12px; margin: 6px 0; }
+.fin-error { color: var(--crm-bad); font-weight: 600; margin: 8px 0; }
+.fin-ok { color: var(--crm-ok); font-weight: 600; margin: 8px 0; }
+.fin-bars { display: grid; gap: 6px; }
+.fin-bar { display: grid; grid-template-columns: 90px 1fr 110px; gap: 8px; align-items: center; font-size: 12px; }
+.fin-bar span.track { height: 10px; background: #e7ebf5; border-radius: 6px; overflow: hidden; display: block; }
+.fin-bar span.track i { display: block; height: 100%; background: var(--crm-blue2); }
+.fin-bar span.track i.out { background: var(--crm-gold); }
+.fin-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.fin-tabs button { padding: 6px 14px; border: 1px solid var(--crm-line); border-radius: 99px; background: #fff; cursor: pointer; }
+.fin-tabs button.on { background: var(--crm-blue); color: #fff; border-color: var(--crm-blue); }
+.fin-drawer-back { position: fixed; inset: 0; background: rgba(12, 31, 85, .45); z-index: 80; display: flex; justify-content: flex-end; }
+.fin-drawer { width: min(640px, 100%); height: 100%; overflow-y: auto; background: #fff; padding: 18px; box-shadow: -8px 0 30px rgba(0, 0, 0, .2); }
+.fin-dialog { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(12, 31, 85, .5); padding: 12px; }
+.fin-dialog > div { width: min(460px, 100%); background: #fff; border-radius: 16px; padding: 18px; max-height: 90vh; overflow-y: auto; }
+.fin-row-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.fin-msg { white-space: pre-wrap; padding: 10px; border: 1px dashed var(--crm-line); border-radius: 10px; background: var(--crm-bg); font-size: 13px; }
+.fin-progress { height: 8px; background: #e7ebf5; border-radius: 6px; overflow: hidden; margin: 6px 0; }
+.fin-progress i { display: block; height: 100%; background: var(--crm-ok); }
+@media (max-width: 640px) {
+  .fin-bar { grid-template-columns: 70px 1fr 90px; }
+  .fin .crm-top h1 { font-size: 22px; }
+  .fin-drawer { padding: 14px; }
+  .fin-filters > * { flex: 1 1 140px; }
+}
