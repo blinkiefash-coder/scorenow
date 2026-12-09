@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type JSX, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type JSX, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
 import { BrandLoader } from './BrandLoader'
 import {
   AlertTriangle, ChevronRight, ArrowLeft, ArrowRight, BadgeIndianRupee, BarChart3,
@@ -8,9 +8,7 @@ import {
   PiggyBank, Pencil, Percent, Phone, Play, RotateCcw, Search, Settings, ShieldCheck, Smartphone, Sparkles, Star,
   ArrowUpDown, ArrowUpRight, ArrowDownLeft, Bell, Info, Target, TrendingUp, Users, Volume2, VolumeX, UserRound, WalletCards, X, Zap,
 } from 'lucide-react'
-import { PartnerManagement, PartnerMonitor, PartnerPortal } from './AdminPartners'
-import { AgentWorkQueue, CrmManagement, PartnerApplications } from './AdminCrm'
-import { FinanceModule, type FinancePage } from './AdminFinance'
+import type { FinancePage } from './AdminFinance'
 import { PortalLogin } from './PortalLogin'
 import { PartnerApply } from './PartnerApply'
 import { CustomerRequests } from './CustomerRequests'
@@ -22,16 +20,9 @@ import { preventPrefill } from './preventPrefill'
 import { ForcePasswordReset, SharedUpdatesCard } from './CustomerShared'
 import { AgentTypeSelect, AgentTypesManager, ShareReportButton } from './AgentTypes'
 import { portalForPath, portalForRole, type PortalConfig } from './portalConfig'
-import { AdminSiteContent } from './AdminSiteContent'
-import { AdminWebsiteEditor } from './AdminWebsiteEditor'
-import { AdminMobileEditor } from './AdminMobileEditor'
 import { CmsBlocks, findCmsPage, useCms } from './cms'
-import { AdminTestimonials } from './AdminTestimonials'
-import { AccessEditor, FollowUpsPanel, PartnerAgentsPanel, StaffAssignmentPanel, type TeamMember } from './AdminAccess'
+import type { TeamMember } from './AdminAccess'
 import { accessSummary, roleLabel } from './adminAccessShared'
-import { CrmHub, LeadDesk } from './AdminLeads'
-import { LegalCases } from './LegalCases'
-import { PeopleHub } from './AdminHr'
 import { CustomerEditDialog } from './CustomerEditDialog'
 import { AdminOpsPanel, AdminSessionExpiryBanner, CannedReplyPicker, CustomerPaymentsPanel, CustomerPrivacyPanel } from './AccountOps'
 import { AdminHealthAssessmentManagement, HealthAssessmentForm, TestimonialsSection } from './WebFeatures'
@@ -41,6 +32,28 @@ import {
   formatRupees, formatSubscriptionDuration, useSiteContent,
 } from './siteContent'
 import './App.css'
+
+// Admin screens load on demand so the public site and customer dashboard ship a much smaller bundle.
+const PartnerManagement = lazy(() => import('./AdminPartners').then((module) => ({ default: module.PartnerManagement })))
+const PartnerMonitor = lazy(() => import('./AdminPartners').then((module) => ({ default: module.PartnerMonitor })))
+const PartnerPortal = lazy(() => import('./AdminPartners').then((module) => ({ default: module.PartnerPortal })))
+const AgentWorkQueue = lazy(() => import('./AdminCrm').then((module) => ({ default: module.AgentWorkQueue })))
+const CrmManagement = lazy(() => import('./AdminCrm').then((module) => ({ default: module.CrmManagement })))
+const PartnerApplications = lazy(() => import('./AdminCrm').then((module) => ({ default: module.PartnerApplications })))
+const FinanceModule = lazy(() => import('./AdminFinance').then((module) => ({ default: module.FinanceModule })))
+const AdminSiteContent = lazy(() => import('./AdminSiteContent').then((module) => ({ default: module.AdminSiteContent })))
+const AdminWebsiteEditor = lazy(() => import('./AdminWebsiteEditor').then((module) => ({ default: module.AdminWebsiteEditor })))
+const AdminMobileEditor = lazy(() => import('./AdminMobileEditor').then((module) => ({ default: module.AdminMobileEditor })))
+const AdminTestimonials = lazy(() => import('./AdminTestimonials').then((module) => ({ default: module.AdminTestimonials })))
+const AccessEditor = lazy(() => import('./AdminAccess').then((module) => ({ default: module.AccessEditor })))
+const FollowUpsPanel = lazy(() => import('./AdminAccess').then((module) => ({ default: module.FollowUpsPanel })))
+const PartnerAgentsPanel = lazy(() => import('./AdminAccess').then((module) => ({ default: module.PartnerAgentsPanel })))
+const StaffAssignmentPanel = lazy(() => import('./AdminAccess').then((module) => ({ default: module.StaffAssignmentPanel })))
+const CrmHub = lazy(() => import('./AdminLeads').then((module) => ({ default: module.CrmHub })))
+const LeadDesk = lazy(() => import('./AdminLeads').then((module) => ({ default: module.LeadDesk })))
+const LegalCases = lazy(() => import('./LegalCases').then((module) => ({ default: module.LegalCases })))
+const PeopleHub = lazy(() => import('./AdminHr').then((module) => ({ default: module.PeopleHub })))
+const preloadAdminScreens = () => { void import('./AdminPartners'); void import('./AdminCrm'); void import('./AdminFinance'); void import('./AdminSiteContent'); void import('./AdminWebsiteEditor'); void import('./AdminMobileEditor'); void import('./AdminTestimonials'); void import('./AdminAccess'); void import('./AdminLeads'); void import('./LegalCases'); void import('./AdminHr') }
 
 const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 
@@ -4763,6 +4776,7 @@ const formatAdminTimestamp = (value: string | null) => value
   : '—'
 
 function AdminPage({ portal }: { portal: PortalConfig }) {
+  useEffect(() => { preloadAdminScreens() }, [])
   const [token, setToken] = useState(() => sessionStorage.getItem('scorenow-admin-token') || '')
   const [adminId, setAdminId] = useState('')
   const [adminRole, setAdminRole] = useState<AdminRole>('owner')
@@ -5703,10 +5717,11 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
       ...(enabled.has('agents') ? { agents: <PartnerAgentsPanel token={token} refreshKey={sectionRefresh} /> } : {}),
       ...(enabled.has('followups') ? { follow: <FollowUpsPanel token={token} refreshKey={sectionRefresh} role="partner" /> } : {}),
     }
-    return <PartnerWorkspace token={token} adminId={adminId} legacy={legacy} onSignOut={() => void signOut()} banner={<AdminSessionExpiryBanner token={token} onExpired={signOut} />} />
+    return <Suspense fallback={<BrandLoader label="Loading your workspace" />}><PartnerWorkspace token={token} adminId={adminId} legacy={legacy} onSignOut={() => void signOut()} banner={<AdminSessionExpiryBanner token={token} onExpired={signOut} />} /></Suspense>
   }
 
   return (
+    <Suspense fallback={<BrandLoader label="Loading" />}>
     <main className={`admin-shell${isAgentShell ? ' agent-shell' : ''}`}>
       <NotificationToast toast={workNotifications.toast} onOpen={openNotificationSection} onDismiss={workNotifications.dismissToast} />
       {isAgentShell ? <header className="agent-top">
@@ -6210,6 +6225,7 @@ function AdminPage({ portal }: { portal: PortalConfig }) {
         </nav>
       </div>}
     </main>
+    </Suspense>
   )
 }
 

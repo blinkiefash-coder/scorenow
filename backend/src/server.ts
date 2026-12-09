@@ -1,4 +1,5 @@
 import cors from "cors";
+import compression from "compression";
 import "dotenv/config";
 import { createHash, timingSafeEqual } from "node:crypto";
 import express, { type NextFunction, type Request, type Response } from "express";
@@ -304,6 +305,8 @@ const allowedCorsOrigins = new Set([
 ]);
 const isAllowedCorsOrigin = (origin: string) =>
   allowedCorsOrigins.has(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+// Never compress live event streams; buffering would delay every update.
+app.use(compression({ filter: (request, response) => !/stream/.test(request.path) && !String(request.headers.accept || "").includes("text/event-stream") && compression.filter(request, response) }));
 app.use(cors({ origin: (origin, callback) => callback(null, !origin || isAllowedCorsOrigin(origin)) }));
 app.use((_request, response, next) => {
   response.setHeader("X-Content-Type-Options", "nosniff");

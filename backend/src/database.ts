@@ -664,8 +664,25 @@ export const createAdminSession = async ({ adminId, role = "owner", ipAddress, u
   return token;
 };
 
+// Every admin request checks the session; with a remote database that lookup alone costs a full round trip, so
+// remember a valid session for a few seconds. Sign-out clears it at once; other revocations apply within the TTL.
+const ADMIN_SESSION_CACHE_MS = 15000;
+const adminSessionCache = new Map<string, { value: NonNullable<Awaited<ReturnType<typeof findAdminSessionFromDatabase>>>; checkedAt: number }>();
+
 export const findAdminSession = async (token: string) => {
   if (!/^[0-9a-f]{64}$/.test(token)) return null;
+  const key = hashToken(token);
+  const cached = adminSessionCache.get(key);
+  if (cached && Date.now() - cached.checkedAt < ADMIN_SESSION_CACHE_MS && new Date(cached.value.expires_at).getTime() > Date.now()) return cached.value;
+  const value = await findAdminSessionFromDatabase(token);
+  if (value) {
+    if (adminSessionCache.size > 500) adminSessionCache.clear();
+    adminSessionCache.set(key, { value, checkedAt: Date.now() });
+  } else adminSessionCache.delete(key);
+  return value;
+};
+
+const findAdminSessionFromDatabase = async (token: string) => {
   const { rows } = await pool.query<{
     admin_id: string; role: AdminRole; expires_at: Date; permissions: string[] | null; customer_scope: "all" | "assigned";
     agent_type: string | null; agent_type_label: string | null; can_check_bureau: boolean;
@@ -683,6 +700,7 @@ export const findAdminSession = async (token: string) => {
 };
 
 export const extendAdminSession = async (token: string) => {
+  adminSessionCache.delete(hashToken(token));
   const expiresAt = new Date(Date.now() + ADMIN_SESSION_TTL_MS);
   const { rowCount } = await pool.query(
     `UPDATE admin_sessions SET expires_at = $2
@@ -693,6 +711,7 @@ export const extendAdminSession = async (token: string) => {
 };
 
 export const revokeAdminSession = async (token: string) => {
+  adminSessionCache.delete(hashToken(token));
   await pool.query(`UPDATE admin_sessions SET revoked_at = NOW() WHERE token_hash = $1 AND revoked_at IS NULL`, [hashToken(token)]);
 };
 
