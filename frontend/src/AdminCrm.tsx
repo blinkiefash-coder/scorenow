@@ -127,6 +127,11 @@ export function PartnerApplications({ token, role }: { token: string; role: 'own
 
   const performAction = async (action: string, extra: Record<string, unknown> = {}) => {
     if (!selectedId) return
+    const remarkLength = customerRemark.trim().length
+    if (remarkLength > 0 && remarkLength < 3) {
+      setNotice({ tone: 'error', text: 'Customer-facing update must be at least 3 characters, or leave it empty.' })
+      return
+    }
     setBusy(true)
     setNotice(null)
     try {
@@ -218,16 +223,20 @@ export function PartnerApplications({ token, role }: { token: string; role: 'own
       <p>{detail.application.date_of_birth || '—'} · {detail.application.gender || '—'} · {detail.application.address_line1}, {detail.application.city}, {detail.application.state} {detail.application.pincode}</p>
       <ApplicationProgress status={status} />
       <ShareProgressButton key={selectedId} token={token} customerId={selectedId} />
-      <p><strong>Customer-facing remark:</strong> {detail.application.customer_remark || '—'}</p>
-      <label>Customer-facing update<textarea value={customerRemark} onChange={(event) => setCustomerRemark(event.target.value)} maxLength={500} rows={2} /></label>
-
+      {detail.application.customer_remark && <p className="crm-last-remark"><strong>Last message to customer</strong>{detail.application.customer_remark}</p>}
+      <div className="crm-decision">
+        <label htmlFor="crm-remark"><span>Customer-facing update</span><small>{customerRemark.length}/500 · shown to the customer. Required to return or reject.</small></label>
+        <textarea id="crm-remark" value={customerRemark} onChange={(event) => setCustomerRemark(event.target.value)} maxLength={500} rows={3} placeholder="Write a short, clear message for the customer…" />
+        {role === 'owner' && <div className="crm-decision-actions">
+          {['submitted', 'correction_required'].includes(status) && <button className="button button-outline" disabled={busy} onClick={() => void performAction('start_review')}>Start review</button>}
+          {['submitted', 'under_review', 'correction_required'].includes(status) && <>
+            <button className="button button-primary" disabled={busy} onClick={() => void performAction('approve')}>Approve for processing</button>
+            <button className="button button-outline" disabled={busy || customerRemark.trim().length < 3} onClick={() => void performAction('return_for_correction')}>Return for correction</button>
+            <button className="button button-outline danger" disabled={busy || customerRemark.trim().length < 3} onClick={() => void performAction('reject')}>Reject</button>
+          </>}
+        </div>}
+      </div>
       {role === 'owner' && <>
-        {['submitted', 'correction_required'].includes(status) && <button className="button button-outline" disabled={busy} onClick={() => void performAction('start_review')}>Start review</button>}
-        {['submitted', 'under_review', 'correction_required'].includes(status) && <>
-          <button className="button button-primary" disabled={busy} onClick={() => void performAction('approve')}>Approve for processing</button>
-          <button className="button button-outline" disabled={busy || !customerRemark.trim()} onClick={() => void performAction('return_for_correction')}>Return for correction</button>
-          <button className="button button-outline danger" disabled={busy || !customerRemark.trim()} onClick={() => void performAction('reject')}>Reject</button>
-        </>}
         {status === 'approved_for_processing' && <form className="admin-inline-form" onSubmit={(event) => { event.preventDefault(); void performAction('assign_admin', { adminEmail }) }}>
           <select value={adminEmail} onChange={(event) => setAdminEmail(event.target.value)} required><option value="">Assign to admin</option>
             {assignees.admins.map((admin) => <option key={admin.email} value={admin.email}>{admin.full_name} · {admin.email}</option>)}

@@ -1829,7 +1829,7 @@ app.post("/api/admin/crm/applications/:userId/action", requireAdmin, requireAdmi
     const remark = customerRemarkFrom(request.body.customerRemark);
     const role = sessionAdminRole(response);
     if (!userId || remark === undefined || (request.body.customerRemark !== undefined && String(request.body.customerRemark).trim().length < 3)) {
-        response.status(400).json({ message: "Choose a valid application and a customer-facing remark of up to 500 characters." });
+        response.status(400).json({ message: "The customer-facing remark must be between 3 and 500 characters (or left empty)." });
         return;
     }
     try {

@@ -5864,3 +5864,14 @@ button.admin-attention-item:hover { transform: translateY(-1px); box-shadow: 0 8
 .admin-nav-sub li::marker { color: #f2b01e; }
 .admin-nav-sub button { width: 100%; padding: 6px 8px; min-height: 0; background: transparent; border: 0; box-shadow: none; text-align: left; font-size: 12px; opacity: .85; }
 .admin-nav-sub button.active { opacity: 1; font-weight: 700; }
+
+.crm-decision { display: grid; gap: 8px; margin: 14px 0; padding: 16px; border: 1px solid #dbe4f0; border-radius: 14px; background: #f8fafd; }
+.crm-decision label { display: grid; gap: 2px; font-weight: 700; font-size: 13px; color: #0b2a5b; }
+.crm-decision label small { font-weight: 500; font-size: 11px; color: #74839a; }
+.crm-decision textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd6e6; border-radius: 10px; font: inherit; font-size: 13px; resize: vertical; background: #fff; }
+.crm-decision textarea:focus { outline: 2px solid #0b2a5b33; border-color: #0b2a5b; }
+.crm-decision-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.crm-decision-actions .button { margin: 0; min-height: 40px; }
+.crm-last-remark { display: grid; gap: 2px; margin: 10px 0; padding: 10px 14px; border-left: 3px solid #0b2a5b; background: #eef3fb; border-radius: 8px; font-size: 13px; }
+.crm-last-remark strong { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #74839a; }
+@media (max-width: 640px) { .crm-decision-actions .button { flex: 1 1 100%; } }
